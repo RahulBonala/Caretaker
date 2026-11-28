@@ -52,7 +52,7 @@ export function languagesMarkup(langs) {
             <span class="ct-eyebrow">Your language</span>
             <h2 id="lang-title" class="ct-section-title-lg"><span class="ct-langtitle__line">Speak your language.</span> <span class="ct-langtitle__line"><span class="ct-nowrap">Care Taker</span> answers in it.</span></h2>
             <p class="ct-section-lead">Pick a language or just start talking. Care Taker hears which one you answer in and switches the call and the app to it.</p>
-            <ul class="ct-checks">
+            <ul class="ct-checks" data-reveal-group>
               <li>${icon('tick')}<span>${indian} Indian languages and English, mixed the way people speak</span></li>
               <li>${icon('tick')}<span>Switches language mid-call, from the reply itself</span></li>
               <li>${icon('tick')}<span>${third}</span></li>

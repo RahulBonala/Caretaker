@@ -161,8 +161,8 @@ export async function mount(root, params) {
             <p class="muted">Explore the interactive mobile application with onboarding tour, sample OTP sign-in, first-time setup, and live call and triage tabs.</p>
           </div>
         </div>
-        <div class="ct-grid">
-          <section class="ct-card ct-col-6 ct-persona ct-reveal ct-reveal--delay-1">
+        <div class="ct-grid" data-reveal-group>
+          <section class="ct-card ct-col-6 ct-persona">
             <span class="ct-eyebrow">Tour, login, setup, call</span>
             <h3 class="ct-section-title">${icon('phone')}Patient and family mobile app</h3>
             <p class="muted">Walk through language selection, discharge code sign-in, meal-slot setup, family sharing control, and a live spoken or keypad dose call for Lakshmi Devi, Arjun, or Meena.</p>
@@ -177,7 +177,7 @@ export async function mount(root, params) {
             </div>
           </section>
 
-          <section class="ct-card ct-col-6 ct-persona ct-reveal ct-reveal--delay-2">
+          <section class="ct-card ct-col-6 ct-persona">
             <span class="ct-eyebrow">Tour, ward login, triage</span>
             <h3 class="ct-section-title">${icon('stethoscope')}Doctor and nurse clinician app</h3>
             <p class="muted">Built for ward nurses verifying discharge schedules and doctors checking course completion and patient-reported flags between rounds.</p>
@@ -203,7 +203,7 @@ export async function mount(root, params) {
           <h2 id="cmp-title" class="ct-section-title-lg">Explicit about what is confirmed, and what requires a human.</h2>
           <p class="muted">How Care Taker compares with typical smartphone reminder apps and manual nurse follow-up calls.</p>
         </div>
-        <div class="ct-compare ct-reveal ct-reveal--delay-1" role="region" aria-label="Care Taker comparison">
+        <div class="ct-compare" role="region" aria-label="Care Taker comparison" data-reveal-group>
           <div class="ct-compare__row ct-compare__row--head">
             <div class="ct-compare__cell">Dimension</div>
             <div class="ct-compare__cell ct-compare__cell--ours">With Care Taker</div>
@@ -228,7 +228,7 @@ export async function mount(root, params) {
             <h2 id="faq-title" class="ct-section-title-lg">Frequently asked questions</h2>
             <p class="muted">Everything judges, clinicians, and patients ask before testing a voice call.</p>
           </div>
-          <div class="ct-faq__list ct-reveal ct-reveal--delay-1">
+          <div class="ct-faq__list" data-reveal-group>
             ${FAQS.map((f) => `
               <details class="ct-faq__item">
                 <summary class="ct-faq__q">${esc(f.q)}</summary>

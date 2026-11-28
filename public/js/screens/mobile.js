@@ -1,9 +1,10 @@
 // Mobile application prototype (#mobile) for both Patients/Families and Doctors/Nurses.
 // Covers the complete mobile flow: 1. Onboarding tour -> 2. Login -> 3. First-time setup -> 4. Live 4-tab app,
 // wired directly to the live Express REST API and shared data/db.json store.
-import { api, post, esc, icon, hm, when, dayName, toast, busy, config, status, slotStatus, intentStatus, flagStatus, progress, empty, SLOT_LABEL, store, clockTime } from '../lib.js';
+import { api, post, esc, icon, hm, when, dayName, toast, busy, config, status, slotStatus, intentStatus, flagStatus, progress, empty, skeleton, SLOT_LABEL, store, clockTime } from '../lib.js';
 import * as voice from '../voice.js';
 import { renderDoseChip } from './phone.js';
+import { handset, MEANING } from '../handset.js';
 
 let el = null;
 let cfg = null;
@@ -11,6 +12,7 @@ let token = 0;
 
 // Mobile prototype state
 let persona = 'patient';          // 'patient' | 'doctor'
+let device = 'phone';             // 'phone' | 'tablet' | 'laptop' | 'keypad' (keypad: patient only)
 let stage = 'tour';               // 'tour' | 'login' | 'setup' | 'app'
 let slideIdx = 0;                 // 0..2 onboarding carousel
 let appTab = 'today';             // patient: today|call|family|more ; doctor: triage|courses|enroll|more
@@ -81,6 +83,25 @@ const DOCTOR_SLIDES = [
   },
 ];
 
+// The devices the app is shown on, with the label the navbar uses for each.
+export const DEVICES = [
+  ['phone', 'phone', 'Phone', 'Phone app'],
+  ['tablet', 'list', 'Tablet', 'Tablet app'],
+  ['laptop', 'chart', 'Laptop', 'Laptop app'],
+  ['keypad', 'keypad', 'Keypad phone', 'Keypad phone'],
+];
+export const deviceLabel = (d) => (DEVICES.find((x) => x[0] === d) || DEVICES[0])[3];
+// A tablet or a laptop cannot be drawn readably inside a phone-width screen: there the app shows
+// on the phone, and the toggle offers Phone and Keypad phone only.
+const narrowMq = window.matchMedia('(max-width: 719px)');
+const shown = () => (narrowMq.matches && (device === 'tablet' || device === 'laptop') ? 'phone' : device);
+const DEVICE_NOTE = {
+  phone: 'The patient and clinician apps on a smartphone.',
+  tablet: 'The same app on a tablet: wider cards, two columns, the tab bar at the bottom.',
+  laptop: 'The same app in a laptop browser: tabs in a side bar, two columns of cards.',
+  keypad: 'A keypad phone has no app. Care Taker calls it: answer with the green key, reply by voice or keys 1, 2, 3 and 9.',
+};
+
 const STAGE_GUIDE = {
   patient: {
     tour: {
@@ -132,42 +153,56 @@ export async function mount(root, params) {
   if (qPersona === 'doctor' || qPersona === 'patient') persona = qPersona;
   else persona = store('ct.mobile.persona') || 'patient';
 
+  const qDevice = params && params.get('device');
+  device = DEVICES.some((d) => d[0] === qDevice) ? qDevice : (store('ct.app.device') || 'phone');
+  if (!DEVICES.some((d) => d[0] === device) || (device === 'keypad' && persona === 'doctor')) device = 'phone';
+  store('ct.app.device', device);
+  window.dispatchEvent(new CustomEvent('ct:device', { detail: { device } }));
+
   if (['tour', 'login', 'setup', 'app'].includes(qStage)) stage = qStage;
   else stage = 'tour';
 
   slideIdx = 0;
   appTab = persona === 'patient' ? 'today' : 'triage';
+  narrowMq.onchange = () => { if (el) renderAll(); };
 
   el.innerHTML = `
-      <div class="ct-mobile-showcase">
+      <div class="ct-mobile-showcase" data-device="${device}">
         <div class="ct-mobile-showcase__device">
-          <div class="ct-device" aria-label="Care Taker mobile app on a phone">
+          <div class="ct-device ct-device--${device}" id="mb-device" aria-label="Care Taker app">
             <div class="ct-device__notch" aria-hidden="true"></div>
             <div class="ct-device__screen">
               <div class="ct-device__statusbar">
+                <span class="ct-device__dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span class="ct-device__url" aria-hidden="true">${icon('lock')}<span>app.caretaker.in</span></span>
                 <span id="mb-clock" class="tabular">--:--</span>
                 <span class="ct-device__icons" aria-hidden="true"><span class="ct-device__signal"><span></span><span></span><span></span><span></span></span><span class="ct-device__battery"></span></span>
                 <span id="mb-badge" class="visually-hidden">Care Taker</span>
               </div>
-              <div class="ct-device__body" id="mb-body"></div>
+              <div class="ct-device__body" id="mb-body" aria-busy="true">${skeleton(4)}${skeleton(3)}</div>
               <nav class="ct-device__nav" id="mb-nav" aria-label="Mobile app tabs" hidden></nav>
               <span class="ct-device__home" aria-hidden="true"></span>
             </div>
+            <span class="ct-device__base" aria-hidden="true"></span>
           </div>
+          <div class="ct-mb-keypad" id="mb-keypad" hidden></div>
         </div>
 
         <div class="ct-stack--lg ct-mobile-showcase__side">
           <div class="ct-mobile-showcase__head">
-            <span class="ct-eyebrow">Interactive mobile prototype</span>
-            <h1>Mobile application</h1>
-            <p class="muted">The complete mobile flow, tour, login, setup and the live app, for patients and for clinicians.</p>
+            <span class="ct-eyebrow">Interactive app prototype</span>
+            <h1>Care Taker on every device</h1>
+            <p class="muted" id="mb-device-note"></p>
+            <div class="ct-segmented ct-segmented--fill ct-mb-devices" role="radiogroup" aria-label="Device" id="mb-devices">
+              ${DEVICES.map(([k, ic, lbl]) => `<button type="button" class="ct-segmented__item" role="radio" data-device="${k}">${icon(ic)}<span>${esc(lbl)}</span></button>`).join('')}
+            </div>
             <div class="ct-row">
               <a class="ct-btn ct-btn--secondary" href="#tour">${icon('compass')}Application tour</a>
               <a class="ct-btn ct-btn--ghost" href="#home">Back to website</a>
             </div>
           </div>
           <section class="ct-card ct-stack">
-            <div class="ct-card__head"><h2>1. Choose who is holding the phone</h2></div>
+            <div class="ct-card__head"><h2>1. Choose who is holding the device</h2></div>
             <div class="ct-segmented" role="tablist" aria-label="Mobile persona">
               <button type="button" class="ct-segmented__item" data-persona="patient">${icon('phone')}Patient &amp; family</button>
               <button type="button" class="ct-segmented__item" data-persona="doctor">${icon('stethoscope')}Doctor &amp; nurse</button>
@@ -187,7 +222,7 @@ export async function mount(root, params) {
             <div class="ct-row">
               <a class="ct-btn ct-btn--secondary ct-btn--sm" href="#desk">Hospital desk</a>
               <a class="ct-btn ct-btn--secondary ct-btn--sm" href="#nurse">Nurse board</a>
-              <a class="ct-btn ct-btn--secondary ct-btn--sm" href="#phone">Keypad phone</a>
+              <a class="ct-btn ct-btn--secondary ct-btn--sm" href="#phone">Patient phone</a>
               <a class="ct-btn ct-btn--secondary ct-btn--sm" href="#family">Family</a>
               <a class="ct-btn ct-btn--secondary ct-btn--sm" href="#doctor">Doctor</a>
             </div>
@@ -212,39 +247,40 @@ export function unmount() {
   el = null;
 }
 
+// Every load is numbered; only the newest one may change what is shown. A poll that started before a
+// change (a new language, a new patient) can no longer land after it and flash the old state.
+let loadSeq = 0;
+let acting = 0; // user actions in flight: the poll waits for them
+
 async function loadData(t = token) {
+  const seq = ++loadSeq;
   const [pts, m, fl] = await Promise.all([
     api('/api/patients'),
     api('/api/measures'),
     api('/api/flags'),
   ]);
-  if (t !== token || !el) return;
-  patients = pts;
-  measuresData = m;
-  flagsData = fl;
+  if (t !== token || !el || seq !== loadSeq) return false;
+  const verified = pts.filter((p) => p.verified);
+  let nextPid = pid;
+  if (!nextPid || !pts.some((p) => p.id === nextPid)) nextPid = (verified[0] || pts[0] || {}).id || null;
+  let nextCourse = selectedCoursePid;
+  if (!nextCourse || !verified.some((p) => p.id === nextCourse)) nextCourse = (verified[0] || {}).id || null;
 
-  const verified = patients.filter((p) => p.verified);
-  if (!pid || !patients.some((p) => p.id === pid)) {
-    pid = (verified[0] || patients[0] || {}).id || null;
-  }
-  if (!selectedCoursePid || !verified.some((p) => p.id === selectedCoursePid)) {
-    selectedCoursePid = (verified[0] || {}).id || null;
-  }
-
-  if (pid) {
-    const [rep, calls, health] = await Promise.all([
-      api(`/api/report/${encodeURIComponent(pid)}`),
-      api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`),
-      api(`/api/health/${encodeURIComponent(pid)}?lang=${encodeURIComponent((patients.find((x) => x.id === pid) || {}).lang || 'en')}`),
+  let rep = patientReport; let health = patientHealth; let call = activeCall; let course = selectedCourseReport;
+  if (nextPid) {
+    const lang = (pts.find((x) => x.id === nextPid) || {}).lang || 'en';
+    [rep, call, health] = await Promise.all([
+      api(`/api/report/${encodeURIComponent(nextPid)}`),
+      api(`/api/calls?patientId=${encodeURIComponent(nextPid)}&limit=1`).then((c) => c[0] || null),
+      api(`/api/health/${encodeURIComponent(nextPid)}?lang=${encodeURIComponent(lang)}`),
     ]);
-    if (t !== token || !el) return;
-    patientReport = rep;
-    patientHealth = health;
-    activeCall = calls[0] || null;
   }
-  if (selectedCoursePid) {
-    selectedCourseReport = await api(`/api/report/${encodeURIComponent(selectedCoursePid)}`);
-  }
+  if (nextCourse) course = await api(`/api/report/${encodeURIComponent(nextCourse)}`);
+  if (t !== token || !el || seq !== loadSeq) return false;
+  patients = pts; measuresData = m; flagsData = fl;
+  pid = nextPid; selectedCoursePid = nextCourse;
+  patientReport = rep; patientHealth = health; activeCall = call; selectedCourseReport = course;
+  return true;
 }
 
 export async function refresh() {
@@ -253,18 +289,30 @@ export async function refresh() {
   if (mbClk) mbClk.textContent = clockTime();
 
   // Do not overwrite form inputs while the user is typing or on static onboarding steps.
-  if (stage !== 'app' || speakingCall) return;
+  if ((stage !== 'app' && device !== 'keypad') || speakingCall) return;
   const focused = document.activeElement;
   if (focused && el.contains(focused) && ['INPUT', 'SELECT', 'TEXTAREA'].includes(focused.tagName)) return;
 
-  await loadData(token);
-  if (el && stage === 'app' && !speakingCall) renderDevice();
+  if (acting) return;
+  const fresh = await loadData(token);
+  if (fresh && el && (stage === 'app' || device === 'keypad') && !speakingCall && !acting) renderDevice();
 }
 
 // ---- rendering --------------------------------------------------------------
 
 function renderAll() {
   if (!el) return;
+  const d = shown();
+  el.querySelector('.ct-mobile-showcase').dataset.device = d;
+  const frame = el.querySelector('#mb-device');
+  frame.className = `ct-device ct-device--${d}`;
+  el.querySelector('#mb-device-note').textContent = DEVICE_NOTE[d];
+  for (const b of el.querySelectorAll('#mb-devices [data-device]')) {
+    b.setAttribute('aria-checked', String(b.dataset.device === d));
+    b.hidden = (b.dataset.device === 'keypad' && persona === 'doctor')
+      || (narrowMq.matches && (b.dataset.device === 'tablet' || b.dataset.device === 'laptop'));
+  }
+  el.querySelector('#mb-stages').closest('.ct-stack').hidden = device === 'keypad';
   for (const b of el.querySelectorAll('[data-persona]')) {
     if (b.dataset.persona === persona) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -278,7 +326,9 @@ function renderAll() {
   el.querySelector('#mb-stages').innerHTML = stages.map(([k, label]) => `
     <button type="button" class="ct-stage-pill" data-stage="${k}" ${stage === k ? 'aria-current="step"' : ''}>${esc(label)}</button>`).join('');
 
-  const g = STAGE_GUIDE[persona][stage];
+  const g = d === 'keypad'
+    ? { title: 'A dose call on a keypad phone', desc: 'Press Ring this phone, answer with the green key, then reply by voice, by typing what the patient says, or with keys 1, 2, 3 and 9. Every call updates the hospital screens.' }
+    : STAGE_GUIDE[persona][stage];
   el.querySelector('#mb-guide').innerHTML = `
     <strong>${esc(g.title)}</strong>
     <p class="small muted">${esc(g.desc)}</p>`;
@@ -286,8 +336,23 @@ function renderAll() {
   renderDevice();
 }
 
+// Writes a part of the phone only when its markup changed: the poll then leaves the screen alone,
+// with no flash, and the scroll position inside the phone stays where the person left it.
+function paint(node, html) {
+  node.removeAttribute('aria-busy');
+  if (node.dataset.html === html) return;
+  const top = node.scrollTop;
+  node.innerHTML = html;
+  node.dataset.html = html;
+  node.scrollTop = top;
+}
+
 function renderDevice() {
   if (!el) return;
+  const kp = el.querySelector('#mb-keypad');
+  el.querySelector('#mb-device').hidden = device === 'keypad';
+  kp.hidden = device !== 'keypad';
+  if (device === 'keypad') { renderKeypad(kp); return; }
   el.querySelector('#mb-clock').textContent = clockTime();
 
   const p = patients.find((x) => x.id === pid);
@@ -301,17 +366,17 @@ function renderDevice() {
 
   if (stage === 'tour') {
     nav.hidden = true;
-    body.innerHTML = renderTourSlide();
+    paint(body, renderTourSlide());
     return;
   }
   if (stage === 'login') {
     nav.hidden = true;
-    body.innerHTML = persona === 'patient' ? renderPatientLogin() : renderDoctorLogin();
+    paint(body, persona === 'patient' ? renderPatientLogin() : renderDoctorLogin());
     return;
   }
   if (stage === 'setup') {
     nav.hidden = true;
-    body.innerHTML = persona === 'patient' ? renderPatientSetup() : renderDoctorSetup();
+    paint(body, persona === 'patient' ? renderPatientSetup() : renderDoctorSetup());
     return;
   }
 
@@ -325,9 +390,9 @@ function renderDevice() {
       ['family', 'users', ui.tabFamily || 'Family'],
       ['more', 'globe', ui.tabMore || 'More'],
     ];
-    nav.innerHTML = tabs.map(([k, ic, lbl]) => `
-      <button type="button" class="ct-device__tab" data-tab="${k}" aria-selected="${appTab === k ? 'true' : 'false'}">${icon(ic)}<span>${esc(lbl)}</span></button>`).join('');
-    body.innerHTML = renderPatientApp();
+    paint(nav, tabs.map(([k, ic, lbl]) => `
+      <button type="button" class="ct-device__tab" data-tab="${k}" aria-selected="${appTab === k ? 'true' : 'false'}">${icon(ic)}<span>${esc(lbl)}</span></button>`).join(''));
+    paint(body, renderPatientApp());
   } else {
     const tabs = [
       ['triage', 'flag', 'Triage'],
@@ -335,9 +400,9 @@ function renderDevice() {
       ['enroll', 'mic', 'Enroll'],
       ['more', 'compass', 'Guide'],
     ];
-    nav.innerHTML = tabs.map(([k, ic, lbl]) => `
-      <button type="button" class="ct-device__tab" data-tab="${k}" aria-selected="${appTab === k ? 'true' : 'false'}">${icon(ic)}<span>${lbl}</span></button>`).join('');
-    body.innerHTML = renderDoctorApp();
+    paint(nav, tabs.map(([k, ic, lbl]) => `
+      <button type="button" class="ct-device__tab" data-tab="${k}" aria-selected="${appTab === k ? 'true' : 'false'}">${icon(ic)}<span>${lbl}</span></button>`).join(''));
+    paint(body, renderDoctorApp());
   }
 }
 
@@ -624,7 +689,7 @@ function renderPatientApp() {
 
   if (appTab === 'health') {
     const h = patientHealth;
-    if (!h) return empty('Loading readings.', 'watch');
+    if (!h) return skeleton(4);
     const n = (v) => (v === null || v === undefined ? 'None' : Number(v).toLocaleString('en-IN'));
     const tile = (v, label) => `<div class="ct-metric"><span class="ct-metric__value">${esc(v)}</span><span class="ct-metric__label">${esc(label)}</span></div>`;
     const tiles = [];
@@ -826,12 +891,97 @@ function renderDoctorApp() {
     </div>`;
 }
 
+// ---- devices ----------------------------------------------------------------
+
+function setDevice(next) {
+  if (!DEVICES.some((d) => d[0] === next) || (next === 'keypad' && persona === 'doctor')) return;
+  device = next;
+  store('ct.app.device', next);
+  window.dispatchEvent(new CustomEvent('ct:device', { detail: { device } }));
+  const kp = el.querySelector('#mb-keypad');
+  kp.dataset.html = '';
+  renderAll();
+}
+
+// One line of the call, in the patient's language with the English under it.
+function callLine(t, l) {
+  if (t.who === 'system') return `<p class="ct-phone__line ct-phone__line--system">${esc(t.text)}</p>`;
+  if (t.who === 'bot') {
+    const isEn = l.code === 'en';
+    const mainText = (isEn && t.en) ? t.en : t.text;
+    const subEn = (!isEn && t.en && t.en !== mainText) ? `<span class="ct-phone__line-en">${esc(t.en)}</span>` : '';
+    return `<p class="ct-phone__line ct-phone__line--bot" lang="${esc(l.code)}">${esc(mainText)}${subEn}</p>`;
+  }
+  return `<p class="ct-phone__line ct-phone__line--patient">${esc(t.text || '(silence)')}<span class="ct-phone__line-en">${esc(t.label || '')}</span></p>`;
+}
+
+// Keypad phone: no app, just the call. The same handset as the Patient phone screen, with working
+// green and red keys and keys 1, 2, 3 and 9; ringing it and replying by voice sit beside it.
+function renderKeypad(box) {
+  const p = patients.find((x) => x.id === pid);
+  if (!p) { paint(box, empty('No patient selected.', 'user')); return; }
+  const l = cfg.langs.find((x) => x.code === p.lang) || cfg.langs[0];
+  const ui = l.ui || {};
+  const c = activeCall;
+  const ringing = !!c && c.status === 'ringing';
+  const live = !!c && c.status === 'active';
+  const sub = ringing ? `${ui.stCalling || 'Incoming call'} ${c.rings}/${cfg.maxRings}` : live ? 'On call' : (p.nextDue ? `Next call ${hm(p.nextDue)}` : 'No call due');
+  const state = ringing ? `${icon('phone')}Press the green key to answer`
+    : live ? `${icon('keypad')}Speak, or press 1, 2, 3 or 9`
+      : `${icon('clock')}Ring this phone to start the call`;
+  const lines = c && c.transcript && c.transcript.length ? c.transcript.slice(-6).map((t) => callLine(t, l)).join('') : '<p class="ct-phone__line ct-phone__line--system">No call yet</p>';
+  const labels = Object.fromEntries(['keyTaken', 'keyLater', 'keyNurse', 'keyStop', 'answer', 'decline'].filter((k) => ui[k]).map((k) => [k, ui[k]]));
+  const screen = `
+    <div class="ct-phone__status"><span>${esc(p.name)}, keypad phone</span><span class="tabular">${esc(clockTime())}</span></div>
+    <div class="ct-phone__caller"><div class="ct-phone__caller-name">Care Taker</div><div class="muted small">${esc(sub)}</div></div>
+    <div class="ct-phone__transcript" aria-live="polite">${lines}</div>
+    <div class="ct-phone__state" role="status">${state}</div>`;
+  paint(box, `
+    ${handset({ kind: 'keypad', id: 'mbk', live: true, screen, labels })}
+    <div class="ct-mb-keypad__side ct-stack">
+      ${c ? `<div class="ct-phone__chip" aria-hidden="true">${renderDoseChip(c)}</div>` : ''}
+      ${lastHeard ? `<div class="ct-phone__heard"><strong>Heard:</strong> <span>${esc(lastHeard.text || '(silence)')}</span> -&gt; ${intentStatus(lastHeard.intent, lastHeard.label)}</div>` : ''}
+      ${live ? `
+        <form class="ct-stack" id="mb-reply-form">
+          <label class="ct-field"><span class="ct-field__label">${esc(p.name.split(' ')[0])} says</span>
+            <input class="ct-input" id="mb-reply-in" placeholder="Type or tap a phrase" autocomplete="off"></label>
+          <div class="ct-row">
+            <button type="submit" class="ct-btn ct-btn--primary ct-btn--sm">Send</button>
+            <button type="button" class="ct-btn ct-btn--secondary ct-btn--sm" data-act="mic-reply">${icon('mic')}Speak</button>
+          </div>
+          <div class="ct-choices">${(l.samples || []).map((x) => `<button type="button" class="ct-chip" data-sample="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+        </form>`
+        : `<button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="ring-next" ${ringing || p.callsStopped ? 'disabled' : ''}>${icon('phone')}Ring this phone${p.nextDue ? `, ${esc(hm(p.nextDue))}` : ''}</button>
+           <select class="ct-select" id="mb-switch-pat" aria-label="Switch patient">${patients.filter((x) => x.verified).map((x) => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`}
+    </div>`);
+  const hs = box.querySelector('.ct-hs');
+  hs.classList.toggle('is-ringing', ringing);
+  hs.classList.toggle('is-oncall', live);
+  box.querySelector('#mbk-answer').disabled = !ringing;
+  box.querySelector('#mbk-decline').disabled = !ringing;
+  box.querySelectorAll('.ct-hs__key').forEach((k) => { k.disabled = !live; });
+  const tr = box.querySelector('.ct-phone__transcript');
+  tr.scrollTop = tr.scrollHeight;
+}
+
 // ---- events -----------------------------------------------------------------
 
 async function onClick(e) {
+  acting += 1;
+  try { await handleClick(e); } finally { acting -= 1; }
+}
+
+async function handleClick(e) {
+  const devBtn = e.target.closest('#mb-devices [data-device]');
+  if (devBtn) { setDevice(devBtn.dataset.device); return; }
+  if (e.target.closest('#mbk-answer')) return handleAct('call-answer', e.target.closest('#mbk-answer'));
+  if (e.target.closest('#mbk-decline')) return handleAct('call-decline', e.target.closest('#mbk-decline'));
+  const hsKey = e.target.closest('.ct-hs__key[data-key]');
+  if (hsKey && !MEANING[hsKey.dataset.key]) { toast(`Key ${hsKey.dataset.key} does nothing here. Press 1, 2, 3 or 9.`); return; }
   const perBtn = e.target.closest('[data-persona]');
   if (perBtn) {
     persona = perBtn.dataset.persona;
+    if (persona === 'doctor' && device === 'keypad') { device = 'phone'; store('ct.app.device', device); window.dispatchEvent(new CustomEvent('ct:device', { detail: { device } })); }
     store('ct.mobile.persona', persona);
     stage = 'tour';
     slideIdx = 0;
@@ -851,6 +1001,7 @@ async function onClick(e) {
   if (tabBtn) {
     appTab = tabBtn.dataset.tab;
     renderDevice();
+    el.querySelector('#mb-body').scrollTop = 0;
     return;
   }
 
@@ -887,8 +1038,10 @@ async function onClick(e) {
 
   const actEl = e.target.closest('[data-act]');
   if (!actEl) return;
-  const act = actEl.dataset.act;
+  await handleAct(actEl.dataset.act, actEl);
+}
 
+async function handleAct(act, actEl) {
   if (act === 'slide-prev' && slideIdx > 0) { slideIdx -= 1; renderDevice(); }
   else if (act === 'slide-next') {
     if (slideIdx < 2) { slideIdx += 1; renderDevice(); }
@@ -985,6 +1138,11 @@ async function onClick(e) {
 }
 
 async function onChange(e) {
+  acting += 1;
+  try { await handleChange(e); } finally { acting -= 1; }
+}
+
+async function handleChange(e) {
   if (e.target.id === 'mb-pat-select' || e.target.id === 'mb-switch-pat') {
     pid = e.target.value;
     lastHeard = null;

@@ -1,10 +1,11 @@
 // Router, polling and the app bar. Each screen exports mount(el) and optional refresh() / unmount().
-import { api, setClock, clockLabel, icon } from './lib.js';
+import { api, setClock, clockLabel, icon, pageSkeleton } from './lib.js';
 import { initMotion, resetScroll, entryId, savedY, restoreY, scrollToSection } from './motion.js';
 import { mountSignature } from './signature.js';
 import * as home from './screens/home.js';
 import * as tour from './screens/tour.js';
 import * as mobile from './screens/mobile.js';
+import { deviceLabel } from './screens/mobile.js';
 import * as desk from './screens/desk.js';
 import * as nurse from './screens/nurse.js';
 import * as phone from './screens/phone.js';
@@ -16,7 +17,7 @@ const SCREENS = { home, tour, mobile, devices, desk, nurse, phone, family, docto
 const TITLES = {
   home: 'Voice-first hospital after-care for India',
   tour: 'Interactive application tour',
-  mobile: 'Mobile app prototype',
+  mobile: 'App on every device',
   desk: 'Hospital desk',
   nurse: 'Nurse board',
   phone: 'Patient phone',
@@ -70,6 +71,8 @@ function doRoute() {
     view.innerHTML = `<p class="ct-simclock">${icon('clock')}Simulated time <strong data-clock>${clockLabel()}</strong></p><div></div>`;
     root = view.lastElementChild;
   }
+  // Every screen starts as a skeleton; screens that wait for data replace it when they are ready.
+  root.innerHTML = pageSkeleton();
   const mounted = current.mount(root, params);
   focusHeading(view);
   const land = () => {
@@ -144,6 +147,16 @@ const dd = document.querySelector('.ct-nav-dd');
 let hoverTimer = null;
 dd.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !narrow()) { clearTimeout(hoverTimer); if (!ddPanel.classList.contains('is-open')) hoverOpenedAt = Date.now(); setFeatures(true); } });
 dd.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !narrow()) hoverTimer = setTimeout(() => setFeatures(false), 180); });
+
+// The navbar names the app after the device chosen on the app screen: Phone app, Tablet app,
+// Laptop app or Keypad phone.
+function labelApp() {
+  let d = 'phone';
+  try { d = localStorage.getItem('ct.app.device') || 'phone'; } catch { /* ignore */ }
+  document.getElementById('nav-app').textContent = deviceLabel(d);
+}
+window.addEventListener('ct:device', labelApp);
+labelApp();
 
 initMotion();
 mountSignature();

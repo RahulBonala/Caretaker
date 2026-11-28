@@ -26,6 +26,9 @@ export function initMotion() {
       if (!e.isIntersecting) continue;
       e.target.setAttribute('data-revealed', '');
       io.unobserve(e.target);
+      // Once the staggered entrance is over, drop the delays so hover reacts at once.
+      const settle = e.target;
+      setTimeout(() => settle.setAttribute('data-settled', ''), 1200);
     }
   }, { rootMargin: '0px 0px -15% 0px', threshold: 0 });
   scan();
