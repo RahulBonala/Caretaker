@@ -1,14 +1,15 @@
 // Care cards: the one widget Care Taker uses to show what a call produced for each role.
-// Naming: "<Role> card" (Nurse card, Doctor card, Family card, Patient card). Class: ct-care-card.
+// Naming: each card is named after the screen it lands on (Nurse board, Doctor review, Family view,
+// Patient), the same names as the navigation. Class: ct-care-card.
 // Every card has: role emoji, role name, a state chip, one line of what happened, and a time.
 // States (fixed list): received, reviewing, urgent, logged, shared, private, scheduled.
 import { esc, icon } from './lib.js';
 
 export const ROLES = {
-  nurse: { emoji: '\u{1F469}‍⚕️', name: 'Nurse card' },
-  doctor: { emoji: '\u{1F9D1}‍⚕️', name: 'Doctor card' },
-  family: { emoji: '\u{1F46A}', name: 'Family card' },
-  patient: { emoji: '\u{1F475}', name: 'Patient card' },
+  nurse: { emoji: '\u{1F469}‍⚕️', name: 'Nurse board' },
+  doctor: { emoji: '\u{1F9D1}‍⚕️', name: 'Doctor review' },
+  family: { emoji: '\u{1F46A}', name: 'Family view' },
+  patient: { emoji: '\u{1F475}', name: 'Patient' },
 };
 export const STATES = {
   received: ['taken', 'check', 'Received'],

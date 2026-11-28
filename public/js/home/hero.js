@@ -23,8 +23,8 @@ const PEOPLE = [
   },
   {
     photo: 'family-daughter', who: 'Anita, in Pune',
-    text: 'Sees every confirmed dose on the Family card, far from home.',
-    alt: 'Drawing of a young woman by an office window looking at her phone, with a Family card showing a dose taken.',
+    text: 'Sees every confirmed dose in the Family view, far from home.',
+    alt: 'Drawing of a young woman by an office window looking at her phone, with the Family view showing a dose taken.',
   },
 ];
 
@@ -130,7 +130,7 @@ const ART = {
     <path class="p-link" d="M146 112 C156 102 162 94 170 90"/>
     <rect class="p-white" x="170" y="56" width="138" height="66" rx="12"/>
     <circle class="p-green p-dot" cx="190" cy="89" r="11"/><path class="p-tick" d="M184.5 89 l4 4 l7.5 -7.5"/>
-    <text class="p-text" x="208" y="84">Family card</text><text class="p-text p-text--muted" x="208" y="102">Taken, 09:02</text>
+    <text class="p-text" x="208" y="84">Family view</text><text class="p-text p-text--muted" x="208" y="102">Taken, 09:02</text>
     <rect class="p-sand" x="196" y="156" width="112" height="8" rx="3"/><path d="M204 164 V204 M300 164 V204"/>
     <path class="p-teal" d="M226 156 L230 140 L258 140 L262 156 Z"/>
     <path class="p-green" d="M244 140 C236 126 236 116 244 108 C252 116 252 126 244 140 Z M244 140 C232 132 226 124 226 116 C236 120 242 128 244 140 Z"/>`,
@@ -141,7 +141,7 @@ export function peopleMarkup() {
     <section class="ct-band ct-people" aria-labelledby="people-title">
       <div class="ct-people__inner">
         <div class="ct-people__head" data-reveal="up">
-          <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Who it is for</span>
+          <span class="ct-eyebrow">Who it is for</span>
           <h2 id="people-title" class="ct-section-title-lg">Made for the people who need it most.</h2>
           <p class="ct-section-lead">Older patients on a basic phone, and the families who look after them from near and far.</p>
         </div>
@@ -192,7 +192,7 @@ export function heroMarkup() {
   return `
     <section class="ct-hero2" aria-labelledby="home-title" data-hero-scene data-phase="idle">
       <div class="ct-hero2__copy">
-        <div class="ct-voice-badge"><span class="ct-voice-badge__pulse" aria-hidden="true"></span><span>Voice-first after-care for India</span></div>
+        <p class="ct-eyebrow">Voice-first after-care for India</p>
         <h1 id="home-title" class="ct-hero2__title">
           <span class="ct-hero__sentence">Just answer the call.</span>
           <span class="ct-hero__sentence"><em class="ct-hero__serif-italic">Every dose, confirmed.</em></span>
@@ -201,7 +201,7 @@ export function heroMarkup() {
         <p class="ct-hero2__one">In your language, by voice or keypad, on any phone.</p>
         <p class="ct-hero2__lead">Care Taker calls patients at every dose time after they leave hospital. It reads each dose back, logs it only after a yes, and turns every call into Care cards for the nurse, doctor and family.</p>
         <div class="ct-hero__ctas">
-          <a class="ct-btn ct-btn--hero-cta" href="#phone">${icon('phone')}<span>Try a call</span><span class="ct-btn__pill-badge">Live</span></a>
+          <a class="ct-btn ct-btn--hero-cta" href="#phone">${icon('phone')}<span>Try a call</span></a>
           <a class="ct-btn ct-btn--secondary" href="#how">${icon('compass')}<span>See how it works</span></a>
         </div>
         <p class="ct-hero2__note">${icon('info')}Sample data. Not medical advice.</p>

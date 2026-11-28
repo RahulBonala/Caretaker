@@ -23,20 +23,24 @@ export async function mount(root) {
   failCount = 0;
   el.innerHTML = `
   <div class="ct-stack--lg">
-    <div class="ct-row ct-row--between">
-      <div data-reveal="up">
+    <div class="ct-page-head">
+      <div class="ct-page-head__title">
         <h1>Health devices</h1>
         <p class="muted">Blood pressure, sugar, steps, calories, heart rate and sleep, next to the dose record.</p>
       </div>
-      <label class="ct-field"><span class="ct-field__label">Patient</span><select class="ct-select" id="dv-patient"></select></label>
+      <div class="ct-page-head__tools">
+        <label class="ct-field ct-field--picker"><span class="ct-field__label">Patient</span><select class="ct-select" id="dv-patient"></select></label>
+      </div>
     </div>
     <div class="ct-notice">${icon('info')}<p>Care Taker shows readings next to the ranges your doctor set. It does not give health advice. A reading outside a range goes to your nurse.</p></div>
+
+    <section class="ct-card" aria-labelledby="dv-today-t">
+      <div class="ct-card__head"><h2 id="dv-today-t" class="ct-section-title">${icon('chart')}Today</h2><p id="dv-synced"></p></div>
+      <div class="ct-metrics ct-metrics--fill" id="dv-today" aria-busy="true">${skeleton(3)}</div>
+    </section>
+
     <div class="ct-grid">
-      <div class="ct-col-8 ct-stack--lg">
-        <section class="ct-card" aria-labelledby="dv-today-t">
-          <div class="ct-card__head"><h2 id="dv-today-t" class="ct-section-title">${icon('chart')}Today</h2><p id="dv-synced"></p></div>
-          <div class="ct-metrics" id="dv-today" aria-busy="true">${skeleton(3)}</div>
-        </section>
+      <div class="ct-col-7 ct-stack--lg">
         <section class="ct-card" aria-labelledby="dv-fb-t">
           <div class="ct-card__head"><h2 id="dv-fb-t" class="ct-section-title">${icon('list')}What your devices show</h2><p>Facts only, against your doctor's ranges</p></div>
           <ul class="ct-feedback" id="dv-feedback" aria-busy="true"><li>${skeleton(3)}</li></ul>
@@ -50,18 +54,9 @@ export async function mount(root) {
           </div>
         </section>
       </div>
-      <aside class="ct-col-4 ct-stack--lg">
-        <section class="ct-card" aria-labelledby="dv-con-t">
-          <div class="ct-card__head"><h2 id="dv-con-t">Connected</h2></div>
-          <ul class="ct-list" id="dv-devices" aria-busy="true"><li>${skeleton(2)}</li></ul>
-        </section>
-        <section class="ct-card" aria-labelledby="dv-add-t">
-          <div class="ct-card__head"><h2 id="dv-add-t">Add a device</h2></div>
-          <ul class="ct-list" id="dv-kinds" aria-busy="true"><li>${skeleton(2)}</li></ul>
-          <p class="small muted" id="dv-ble-note"></p>
-        </section>
+      <div class="ct-col-5 ct-stack--lg">
         <section class="ct-card" aria-labelledby="dv-read-t">
-          <div class="ct-card__head"><h2 id="dv-read-t">Add a reading</h2><p>Say it or type it</p></div>
+          <div class="ct-card__head"><h2 id="dv-read-t" class="ct-section-title">${icon('mic')}Add a reading</h2><p>Say it or type it</p></div>
           <form class="ct-stack" id="dv-read">
             <label class="ct-field"><span class="ct-field__label">Reading</span>
               <input class="ct-input" id="dv-read-text" autocomplete="off" placeholder="BP 130 by 85, or sugar 145 after food"></label>
@@ -72,14 +67,24 @@ export async function mount(root) {
             <p class="small muted" id="dv-read-note" aria-live="polite"></p>
           </form>
         </section>
+        <section class="ct-card" aria-labelledby="dv-con-t">
+          <div class="ct-card__head"><h2 id="dv-con-t" class="ct-section-title">${icon('watch')}Connected</h2></div>
+          <ul class="ct-list" id="dv-devices" aria-busy="true"><li>${skeleton(2)}</li></ul>
+        </section>
         <section class="ct-card" aria-labelledby="dv-rng-t">
-          <div class="ct-card__head"><h2 id="dv-rng-t">Doctor's ranges</h2></div>
+          <div class="ct-card__head"><h2 id="dv-rng-t" class="ct-section-title">${icon('stethoscope')}Doctor's ranges</h2></div>
           <dl class="ct-dl" id="dv-ranges" aria-busy="true">${skeleton(3)}</dl>
           <p class="small muted" id="dv-ranges-by"></p>
           <a class="ct-btn ct-btn--ghost ct-btn--sm" href="#doctor">Change on the doctor screen</a>
         </section>
-      </aside>
+      </div>
     </div>
+
+    <section class="ct-card" aria-labelledby="dv-add-t">
+      <div class="ct-card__head"><h2 id="dv-add-t" class="ct-section-title">${icon('ring')}Add a device</h2><p>Monitors pair here; watches and rings come through the phone</p></div>
+      <ul class="ct-dv-kinds" id="dv-kinds" aria-busy="true"><li>${skeleton(2)}</li></ul>
+      <p class="small muted" id="dv-ble-note"></p>
+    </section>
   </div>`;
 
   el.querySelector('#dv-patient').addEventListener('change', (e) => { pid = e.target.value; store('ct.devices.pid', pid); loaded = false; refresh(); });
@@ -106,8 +111,8 @@ function renderKinds() {
     const how = v.via === 'bluetooth' ? 'Pairs here over Bluetooth' : `Through ${v.app} on the phone`;
     const pairBtn = v.via === 'bluetooth'
       ? `<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-pair="${esc(k)}" ${ble.bluetoothAvailable() ? '' : 'disabled'}>Pair</button>` : '';
-    return `<li><span class="ct-dv-kind">${icon(KIND_ICON[k] || 'mark')}<span><strong>${esc(v.label)}</strong><br><span class="small muted">${esc(how)}</span></span></span>
-      <span class="ct-row">${pairBtn}<button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-sample="${esc(k)}">Add sample</button></span></li>`;
+    return `<li class="ct-dv-kinds__item"><span class="ct-dv-kind">${icon(KIND_ICON[k] || 'mark')}<span><strong>${esc(v.label)}</strong><span class="small muted">${esc(how)}</span></span></span>
+      <span class="ct-row">${pairBtn}<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-sample="${esc(k)}">Add sample</button></span></li>`;
   }).join('');
 }
 

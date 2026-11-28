@@ -139,35 +139,33 @@ export async function mount(root, params) {
   appTab = persona === 'patient' ? 'today' : 'triage';
 
   el.innerHTML = `
-    <div class="ct-stack--lg">
-      <div class="ct-row ct-row--between">
-        <div>
-          <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Interactive mobile prototype</span>
-          <h1>Mobile application</h1>
-          <p class="muted">Experience the complete mobile flow (tour, login, setup, and live app) for both patients and clinicians.</p>
-        </div>
-        <div class="ct-row">
-          <a class="ct-btn ct-btn--secondary" href="#tour">${icon('compass')}Application tour</a>
-          <a class="ct-btn ct-btn--ghost" href="#home">Back to website</a>
-        </div>
-      </div>
-
       <div class="ct-mobile-showcase">
-        <div>
-          <div class="ct-device" aria-label="Care Taker mobile app frame">
+        <div class="ct-mobile-showcase__device">
+          <div class="ct-device" aria-label="Care Taker mobile app on a phone">
             <div class="ct-device__notch" aria-hidden="true"></div>
             <div class="ct-device__screen">
               <div class="ct-device__statusbar">
-                <span id="mb-clock">--:--</span>
-                <span id="mb-badge">Care Taker</span>
+                <span id="mb-clock" class="tabular">--:--</span>
+                <span class="ct-device__icons" aria-hidden="true"><span class="ct-device__signal"><span></span><span></span><span></span><span></span></span><span class="ct-device__battery"></span></span>
+                <span id="mb-badge" class="visually-hidden">Care Taker</span>
               </div>
               <div class="ct-device__body" id="mb-body"></div>
               <nav class="ct-device__nav" id="mb-nav" aria-label="Mobile app tabs" hidden></nav>
+              <span class="ct-device__home" aria-hidden="true"></span>
             </div>
           </div>
         </div>
 
-        <div class="ct-stack--lg">
+        <div class="ct-stack--lg ct-mobile-showcase__side">
+          <div class="ct-mobile-showcase__head">
+            <span class="ct-eyebrow">Interactive mobile prototype</span>
+            <h1>Mobile application</h1>
+            <p class="muted">The complete mobile flow, tour, login, setup and the live app, for patients and for clinicians.</p>
+            <div class="ct-row">
+              <a class="ct-btn ct-btn--secondary" href="#tour">${icon('compass')}Application tour</a>
+              <a class="ct-btn ct-btn--ghost" href="#home">Back to website</a>
+            </div>
+          </div>
           <section class="ct-card ct-stack">
             <div class="ct-card__head"><h2>1. Choose who is holding the phone</h2></div>
             <div class="ct-segmented" role="tablist" aria-label="Mobile persona">
@@ -195,8 +193,7 @@ export async function mount(root, params) {
             </div>
           </section>
         </div>
-      </div>
-    </div>`;
+      </div>`;
 
   el.addEventListener('click', onClick);
   el.addEventListener('change', onChange);
@@ -348,9 +345,9 @@ function renderTourSlide() {
   const slides = persona === 'patient' ? PATIENT_SLIDES : DOCTOR_SLIDES;
   const s = slides[slideIdx] || slides[0];
   return `
-    <div class="ct-stack--lg">
+    <div class="ct-mob-slide">
       <div class="ct-row ct-row--between">
-        <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>${esc(s.badge)}</span>
+        <span class="ct-eyebrow">${esc(s.badge)}</span>
         <button type="button" class="ct-btn ct-btn--ghost ct-btn--sm" data-act="skip-tour">Skip</button>
       </div>
       <div class="ct-card ct-stack">
@@ -361,7 +358,7 @@ function renderTourSlide() {
       <div class="ct-dots" aria-hidden="true">
         ${slides.map((_, i) => `<span class="ct-dot ${i === slideIdx ? 'ct-dot--active' : ''}"></span>`).join('')}
       </div>
-      <div class="ct-row ct-row--between">
+      <div class="ct-row ct-row--between ct-mob-slide__actions">
         <button type="button" class="ct-btn ct-btn--secondary ct-btn--sm" data-act="slide-prev" ${slideIdx === 0 ? 'disabled' : ''}>Back</button>
         <button type="button" class="ct-btn ct-btn--primary" data-act="slide-next">${slideIdx < slides.length - 1 ? 'Next' : 'Continue to sign in'}${icon('arrow-right')}</button>
       </div>
@@ -372,7 +369,7 @@ function renderPatientLogin() {
   const p = patients.find((x) => x.id === pid) || patients[0];
   return `
     <form class="ct-stack" id="mb-login-form">
-      <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Patient sign-in</span>
+      <span class="ct-eyebrow">Patient sign-in</span>
       <h2>Sign in with your hospital phone</h2>
       <p class="small muted">Choose a sample discharged patient below, then verify with sample code 4210.</p>
       <label class="ct-field">
@@ -406,7 +403,7 @@ function renderDoctorLogin() {
   ];
   return `
     <form class="ct-stack" id="mb-doc-login-form">
-      <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Clinician sign-in</span>
+      <span class="ct-eyebrow">Clinician sign-in</span>
       <h2>Hospital staff access</h2>
       <p class="small muted">Pick a clinician role and enter sample ward PIN 1204.</p>
       <label class="ct-field">
@@ -470,7 +467,7 @@ function renderPatientSetup() {
   const rx = p.prescriptions && p.prescriptions[0];
   return `
     <div class="ct-stack">
-      <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Step 3: Quick setup</span>
+      <span class="ct-eyebrow">Step 3: Quick setup</span>
       <h2>${esc(fillUi(uiFor(p).ui.hello, { name: p.name.split(' ')[0] }))}</h2>
       <p class="small muted">Check your call preferences before opening your schedule.</p>
       ${languagePicker(p)}
@@ -498,7 +495,7 @@ function renderDoctorSetup() {
   const depts = ['General Medicine', 'Dermatology', 'Infectious Disease'];
   return `
     <div class="ct-stack">
-      <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Step 3: Ward setup</span>
+      <span class="ct-eyebrow">Step 3: Ward setup</span>
       <h2>${esc(clinicianRole.split('(')[0].trim())}</h2>
       <p class="small muted">Configure your mobile triage view for this shift.</p>
       <div class="ct-card ct-stack">

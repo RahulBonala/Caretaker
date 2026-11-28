@@ -7,7 +7,7 @@ Calm, trustworthy, warm. Clinical without being cold. It should feel like the af
 - Clean paper background, white cards, thin warm borders.
 - One deep teal for every action. Marigold only as a warm highlight (the banner, quote rules, progress accents).
 - Clear status colors, always paired with an icon and a text label.
-- No gradients, no glassmorphism, no stock illustrations. Emoji appear only as the role mark on Care cards (decision 25); nowhere else.
+- No gradients, no glassmorphism, no stock illustrations. One exception: on home, each white section fades in from the cream page and back out to it (a soft vertical blend), so sections never meet at a hard edge. Emoji appear only as the role mark on Care cards (decision 25); nowhere else.
 - Plain words. Short, second person, sentence case.
 
 ## Files
@@ -154,8 +154,8 @@ Under 720px rows become stacked cards and each cell shows its `data-label`.
 </div>
 ```
 
-### `ct-phone`
-The keypad phone on the patient screen: dark ink body, white screen with `--radius-lg`, caller block, transcript with bot lines (`ct-phone__line--bot`), patient lines (`--patient`), a "Heard:" line (`ct-phone__heard`), a mic level indicator (`ct-mic` with `data-level` 0 to 5), Answer and Decline keys (`ct-key--answer`, `ct-key--decline`) and keys 1, 2, 3, 9 (`ct-key`). `ct-phone--ringing` pulses the avatar; `ct-phone--keypad` lights the number keys.
+### `ct-hs` (handset) and `ct-phone`
+One realistic phone for the Patient phone screen and the tour (`js/handset.js`, `css/handset.css`). Two bodies with the same keys: `ct-hs--keypad` is a candybar keypad phone (small screen, green and red call keys, 12 hard keys); `ct-hs--touch` is a smartphone in a call (9:19 glass, island, on-screen dial pad, round answer and decline). The body matches the patient's own phone (`phoneType`). Every key is there: 1 to 9, * , 0 and #; 1, 2, 3 and 9 carry their meaning under the digit in the patient's language, the rest show their letters and only say "Key N does nothing here". The body has a fixed size and fits the viewport: the transcript scrolls inside the screen, so the phone never grows with the call. States on `.ct-hs`: `is-ringing` (green key pulses), `is-oncall` (caller shrinks to one row), `is-keys` and `is-lit` (1, 2, 3, 9 light up). The call's own pieces keep the `ct-phone__*` names (status, caller, transcript, lines, live, state). What Care Taker heard and the dose chip sit in the `ct-understood` card beside the phone, not on it, because the patient does not see them.
 
 ### `ct-flag-item`
 ```html
@@ -190,7 +190,11 @@ The keypad phone on the patient screen: dark ink body, white screen with `--radi
 
 ### Product website, guided tour, and mobile app shell
 - `ct-primary-nav`: top-bar links for the product website (`#home`), interactive application tour (`#tour`), and mobile app prototype (`#mobile`).
-- `ct-band`, `ct-band--surface`, `ct-hero`, `ct-eyebrow`, `ct-proof-list`: editorial landing page sections alternating warm paper (`--color-bg`) and white (`--color-surface`) separated by 1px sand borders.
+- `ct-band`, `ct-band--surface`, `ct-hero`, `ct-proof-list`: landing page sections alternating warm paper (`--color-bg`) and white (`--color-surface`). There are no borders between sections: on home (`#view.ct-home`) each white section fades in from the paper and back out, and from tablet width up every section is at least one screen tall with its content centred, so each reads as one frame.
+- `ct-eyebrow`: the small section label above a title. Uppercase, `--text-xs`, bold, wide tracking, in `--color-primary` (marigold on the dark stories). Never a pill: no background, border or dot.
+- `ct-page-head`: the head of a role screen. Title on the left; the patient picker (`ct-field--picker`) and page actions on the right, on the title's baseline; under the title, full width, on phones.
+- `ct-persona`: the two persona cards on home. Label, title, text, list, then the actions pinned to the bottom so both cards' buttons share one line.
+- `ct-device`: the mobile app prototype's phone. A 9:19.5 body sized to the viewport with island, side buttons, status bar (time, signal, battery), tab bar and home indicator; the app scrolls inside. Under 480px the bezel goes and the app is the page.
 - `ct-split` and `ct-method`: two-column explanation contrasting deterministic clinical rules with optional, off-by-default keyed adapters.
 - `ct-rail`: three-stage workflow rail (`Discharge`, `Voice follow-up`, `Clinical escalation`).
 - `ct-walk`: the guided product tour (see "Components added on 28 Nov, second round").
@@ -259,7 +263,7 @@ A dotted line loops without stop on the left, carrying "I took my tablet at 1:00
 ## Components added on 28 Nov, second round
 
 ### Care cards (`ct-care-card`)
-The one widget concept. A Care card shows what a call produced for one role. Naming: "<Role> card": Nurse card, Doctor card, Family card, Patient card. Each card has the role emoji (gently animated), the role name, one state chip, one line of what happened and a time. States are a fixed list: received, reviewing, urgent, logged, shared, private, scheduled; each maps to a `ct-status` kind, so colours stay consistent. Built only through `careCard()` in `public/js/care-card.js`; styles in `care-card.css`. Urgent shakes once; reduced motion keeps them still. Cards have no border and no shadow: the emoji tile, the role name and the state chip (icon plus word, for example the people icon with "Shared") carry the structure.
+The one widget concept. A Care card shows what a call produced for one role. Naming: each card carries the name of the screen it lands on: Nurse board, Doctor review, Family view, Patient (the same names as the navigation). Each card has the role emoji (gently animated), the role name, one state chip, one line of what happened and a time. States are a fixed list: received, reviewing, urgent, logged, shared, private, scheduled; each maps to a `ct-status` kind, so colours stay consistent. Built only through `careCard()` in `public/js/care-card.js`; styles in `care-card.css`. Urgent shakes once; reduced motion keeps them still. Cards have no border and no shadow: the emoji tile, the role name and the state chip (icon plus word, for example the people icon with "Shared") carry the structure.
 
 ### `ct-story` role screens and `ct-stepline`
 How it works has four steps (Call, Confirm, Understand and flag, Adapt and update), each with one screen for one role in a frame that fits it: patient phone, nurse board on a laptop, doctor on a tablet, family on a phone. Rows arrive in turn when a step becomes active. While the section is on screen, `ct-stepline` slides into the navbar pill: four icons with labels joined by a line that fills to the active step (`aria-current="step"`); clicking a step scrolls to it. Hidden under 900px, where the steps stack as "n of 4" sections. In the pinned layout, phone and tablet frames take their height from the space left under the step line (`calc(100vh - 17rem)`, phone capped at 32rem) instead of a fixed device shape, so a frame never runs past the dark band; on screens 720px tall or less the phone screen is scaled to 0.94 so step 4 still shows all three Care cards. Styles in `story.css`.
@@ -268,7 +272,7 @@ How it works has four steps (Call, Confirm, Understand and flag, Adapt and updat
 Each language is a pill (native name, English name small) evenly spaced around a circle with the phone logo in the centre and "One call, every language" under it. A count class (`ct-lring--n4` to `--n16`) and `nth-child` rules set every angle, so no inline styles. Two staggered rings when crowded. Pills settle once on scroll in, then stay still. Styles in `langs.css`.
 
 ### `ct-walk` (guided product tour)
-Left: eyebrow, headline, "Start the tour", step count and time, a thin progress bar and four numbered chapters (Patients, Families, Nurses, Doctors) with step counts. Right: a browser-style frame labelled "Live preview . sample data" showing real-looking product screens. The tour moves through 15 steps with a highlight ring and a tooltip card (Back, Next, close); arrow keys step, Escape closes. Styles in `tour.css`.
+Left: eyebrow, headline, "Start the tour", step count and time, a thin progress bar and four numbered chapters (Patients, Families, Nurses, Doctors) with step counts. Right: a browser-style frame labelled "Live preview . sample data" showing real-looking product screens. The tour moves through 15 steps with a highlight ring and a tooltip card (Back, Next, close); arrow keys step, Escape closes. The preview keeps one height on every step (long screens scroll inside it). The card floats over the preview beside the highlighted element (right, else left, below, above, else the corner that covers it least) and glides between steps; starting the tour brings the whole frame under the navbar. On phones the card is a sheet fixed to the bottom of the screen and the preview fits the room above it. Call steps use the same handset as the Patient phone screen. Styles in `tour.css`.
 
 ### `ct-skeleton` and `ct-error-box` (Round 2 polish)
 `ct-skeleton` renders rows of soft bars (`ct-skeleton__bar`) in `--color-surface-sunken` inside async regions (`[aria-busy="true"]`) of Nurse, Family, Doctor, Hospital desk and Health devices until the first data arrives, reserving height so content fades in (`.ct-loaded-fade`, `--dur-3`) with no layout shift. A slow pulse runs only under `prefers-reduced-motion: no-preference`. If the initial load fails, `ct-error-box` shows "Could not load. Check your connection." with a `Retry` button (`data-retry="1"`).

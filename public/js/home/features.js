@@ -15,7 +15,7 @@ export const featuresMarkup = () => `
   <section class="ct-band ct-band--surface" id="features" aria-labelledby="features-title">
     <div class="ct-page">
       <div class="ct-center-head" data-reveal="up">
-        <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Features</span>
+        <span class="ct-eyebrow">Features</span>
         <h2 id="features-title" class="ct-section-title-lg">One screen for every role.</h2>
         <p class="ct-section-lead">Six purpose-built workspaces sharing one verified patient record, from the discharge desk to the family phone.</p>
       </div>

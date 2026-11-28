@@ -7,7 +7,6 @@ import { howMarkup, mountHow, unmountHow } from '../home/how.js';
 import { featuresMarkup } from '../home/features.js';
 import { languagesMarkup, mountLanguages, unmountLanguages } from '../home/languages.js';
 import { mountStories, unmountStories } from '../story.js';
-import { scrollToY } from '../motion.js';
 
 let el = null;
 
@@ -112,7 +111,7 @@ export async function mount(root, params) {
     <section class="ct-band" id="devices-band" aria-labelledby="every-title">
       <div class="ct-page">
         <div class="ct-center-head" data-reveal="up">
-          <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Every device</span>
+          <span class="ct-eyebrow">Every device</span>
           <h2 id="every-title" class="ct-section-title-lg">Works on every device it meets.</h2>
           <p class="ct-section-lead">A keypad phone for the patient, a tablet on the ward, a laptop at the desk. Same record, same rules, laid out for each screen.</p>
         </div>
@@ -128,7 +127,7 @@ export async function mount(root, params) {
 
     <section class="ct-band ct-band--surface" id="promises-section" aria-labelledby="promises-title">
       <div class="ct-page">
-        <span class="ct-eyebrow" data-reveal="up"><span class="ct-eyebrow__dot" aria-hidden="true"></span>On every call</span>
+        <span class="ct-eyebrow" data-reveal="up">On every call</span>
         <h2 id="promises-title" class="ct-section-title-lg" data-reveal="up">Seven rules Care Taker never bends.</h2>
         <p class="ct-section-lead" data-reveal="up">The same fixed rules run for every patient, in every language, with or without API keys.</p>
         <ol class="ct-index" data-reveal-group>
@@ -142,8 +141,8 @@ export async function mount(root, params) {
       <div class="ct-band__inner">
         <div class="ct-section-head ct-reveal">
           <div class="ct-section-head__copy">
-            <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Interactive tour</span>
-            <h2 id="tour-band-title">See Care Taker in three minutes.</h2>
+            <span class="ct-eyebrow">Interactive tour</span>
+            <h2 id="tour-band-title" class="ct-section-title-lg">See Care Taker in three minutes.</h2>
             <p class="muted">Four short chapters: patients, families, nurses and doctors. Sample data, nothing to install.</p>
           </div>
           <a class="ct-btn ct-btn--ghost" href="#tour">Open full-screen tour${icon('arrow-right')}</a>
@@ -157,37 +156,39 @@ export async function mount(root, params) {
       <div class="ct-band__inner">
         <div class="ct-section-head ct-reveal">
           <div class="ct-section-head__copy">
-            <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Mobile Prototypes For Both Personas</span>
-            <h2 id="personas-title">Designed for patients at home and clinicians on the ward.</h2>
+            <span class="ct-eyebrow">Mobile app, both personas</span>
+            <h2 id="personas-title" class="ct-section-title-lg">Designed for patients at home and clinicians on the ward.</h2>
             <p class="muted">Explore the interactive mobile application with onboarding tour, sample OTP sign-in, first-time setup, and live call and triage tabs.</p>
           </div>
         </div>
         <div class="ct-grid">
-          <section class="ct-card ct-col-6 ct-stack ct-reveal ct-reveal--delay-1">
-            <div class="ct-card__head"><h3 class="ct-section-title">${icon('phone')}Patient and family mobile app</h3><span class="ct-tag ct-tag--accent">Tour + Login + Setup + Call</span></div>
+          <section class="ct-card ct-col-6 ct-persona ct-reveal ct-reveal--delay-1">
+            <span class="ct-eyebrow">Tour, login, setup, call</span>
+            <h3 class="ct-section-title">${icon('phone')}Patient and family mobile app</h3>
             <p class="muted">Walk through language selection, discharge code sign-in, meal-slot setup, family sharing control, and a live spoken or keypad dose call for Lakshmi Devi, Arjun, or Meena.</p>
             <ul class="ct-list">
               <li><span>3-slide onboarding tour in plain language</span><span class="small muted">Included</span></li>
               <li><span>Sample 4-digit discharge OTP login (code 4210)</span><span class="small muted">Zero SMS keys</span></li>
               <li><span>Live meal-slot schedule, voice call, and family view</span><span class="small muted">Real API</span></li>
             </ul>
-            <div class="ct-row">
+            <div class="ct-row ct-persona__actions">
               <a class="ct-btn ct-btn--primary" href="#mobile?persona=patient">Launch patient app${icon('arrow-right')}</a>
-              <a class="ct-btn ct-btn--secondary" href="#phone">Keypad phone frame</a>
+              <a class="ct-btn ct-btn--secondary" href="#phone">Try the keypad phone</a>
             </div>
           </section>
 
-          <section class="ct-card ct-col-6 ct-stack ct-reveal ct-reveal--delay-2">
-            <div class="ct-card__head"><h3 class="ct-section-title">${icon('stethoscope')}Doctor and nurse clinician app</h3><span class="ct-tag ct-tag--accent">Tour + Ward Login + Triage</span></div>
+          <section class="ct-card ct-col-6 ct-persona ct-reveal ct-reveal--delay-2">
+            <span class="ct-eyebrow">Tour, ward login, triage</span>
+            <h3 class="ct-section-title">${icon('stethoscope')}Doctor and nurse clinician app</h3>
             <p class="muted">Built for ward nurses verifying discharge schedules and doctors checking course completion and patient-reported flags between rounds.</p>
             <ul class="ct-list">
               <li><span>Clinician tour, staff sign-in, and ward alert setup</span><span class="small muted">Included</span></li>
               <li><span>One-tap Verify and priority flag callbacks with quotes</span><span class="small muted">Live sync</span></li>
               <li><span>Course completion % and mobile voice Rx enrollment</span><span class="small muted">Real API</span></li>
             </ul>
-            <div class="ct-row">
+            <div class="ct-row ct-persona__actions">
               <a class="ct-btn ct-btn--primary" href="#mobile?persona=doctor">Launch clinician app${icon('arrow-right')}</a>
-              <a class="ct-btn ct-btn--secondary" href="#doctor">Desktop Doctor view</a>
+              <a class="ct-btn ct-btn--secondary" href="#doctor">Open the doctor view</a>
             </div>
           </section>
         </div>
@@ -198,8 +199,8 @@ export async function mount(root, params) {
     <section class="ct-band" aria-labelledby="cmp-title">
       <div class="ct-band__inner ct-stack--lg">
         <div class="ct-section-head__copy ct-reveal">
-          <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Clear Boundaries</span>
-          <h2 id="cmp-title">Explicit about what is confirmed, and what requires a human.</h2>
+          <span class="ct-eyebrow">Clear boundaries</span>
+          <h2 id="cmp-title" class="ct-section-title-lg">Explicit about what is confirmed, and what requires a human.</h2>
           <p class="muted">How Care Taker compares with typical smartphone reminder apps and manual nurse follow-up calls.</p>
         </div>
         <div class="ct-compare ct-reveal ct-reveal--delay-1" role="region" aria-label="Care Taker comparison">
@@ -223,8 +224,8 @@ export async function mount(root, params) {
       <div class="ct-band__inner">
         <div class="ct-faq">
           <div class="ct-stack ct-reveal">
-            <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>Questions</span>
-            <h2 id="faq-title">Frequently asked questions</h2>
+            <span class="ct-eyebrow">Questions</span>
+            <h2 id="faq-title" class="ct-section-title-lg">Frequently asked questions</h2>
             <p class="muted">Everything judges, clinicians, and patients ask before testing a voice call.</p>
           </div>
           <div class="ct-faq__list ct-reveal ct-reveal--delay-1">
@@ -244,10 +245,6 @@ export async function mount(root, params) {
   mountHow(el);
   mountLanguages(el);
   mountStories(el);
-  if (params && params.get('section')) {
-    const target = el.querySelector(`#${CSS.escape(params.get('section'))}`);
-    if (target) setTimeout(() => scrollToY(target.getBoundingClientRect().top + window.scrollY - 24), 60);
-  }
 }
 
 function deviceIcon(kind) {
