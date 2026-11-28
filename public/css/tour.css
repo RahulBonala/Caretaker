@@ -80,7 +80,7 @@
 .ct-walk__substep[aria-current="step"] { border-left-color: var(--color-primary); color: var(--color-primary); font-weight: var(--weight-bold); background: var(--color-primary-soft); }
 
 /* ---- Right column: frame ---- */
-.ct-walk__stage { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.ct-walk__stage { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .ct-walk__label {
   display: inline-flex; align-items: center; gap: var(--space-2); align-self: flex-start;
   font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--color-ink-muted);
@@ -113,9 +113,11 @@
 .ct-walk__x:hover:not(:disabled) { background: var(--color-surface); }
 .ct-walk__x:disabled { color: var(--color-ink-muted); cursor: default; opacity: 0.6; }
 
+/* The preview keeps one size on every step, so nothing jumps; long screens scroll inside it. */
 .ct-walk__screen {
   container-type: inline-size; background: var(--color-bg);
-  padding: var(--space-5); min-height: calc(var(--space-8) * 8);
+  padding: var(--space-5); height: clamp(30rem, calc(100svh - 12.5rem), 40rem);
+  overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth;
 }
 
 /* Highlight ring on the element the step is about */
@@ -128,16 +130,22 @@
   animation: ct-wk-ring 260ms var(--ease-out) both;
 }
 
-/* Tooltip card: sits cleanly below the preview frame so it never covers preview content */
+/* Step card: floats over the preview next to the element it is about, and glides to the next
+   one (placed by tour.js through --tip-x and --tip-y). On narrow screens it docks under the frame. */
 .ct-walk__tip {
-  position: relative; z-index: 2; width: 100%;
-  margin: var(--space-2) 0 0;
-  animation: ct-wk-tip 240ms var(--ease-out) both;
+  position: absolute; z-index: 3; top: 0; left: 0; width: var(--tip-w, 21rem);
+  transform: translate(var(--tip-x, 0), var(--tip-y, 0));
+  transition: transform 380ms var(--ease-in-out);
+  animation: ct-wk-fade 220ms var(--ease-out) both;
 }
 .ct-walk__tip[hidden] { display: none; }
-.ct-walk__tip[data-pos$="r"],
-.ct-walk__tip[data-pos$="l"] { align-self: stretch; }
-.ct-walk[data-touring="true"] .ct-walk__screen { padding-bottom: var(--space-5); }
+/* Phones: a sheet fixed to the bottom of the screen; the preview above it is sized to fit. */
+.ct-walk__tip.is-docked {
+  position: fixed; z-index: 30; top: auto; left: var(--space-3); right: var(--space-3); bottom: var(--space-3);
+  width: auto; transform: none; transition: opacity 200ms var(--ease-out);
+}
+.ct-walk__tip.is-docked .ct-walk__tip-card { max-height: 48svh; overflow-y: auto; }
+.ct-walk__tip.is-away { opacity: 0; pointer-events: none; visibility: hidden; }
 .ct-walk__tip:focus-visible { box-shadow: none; }
 .ct-walk__tip:focus-visible .ct-walk__tip-card { box-shadow: var(--focus-ring), var(--shadow-pill); }
 .ct-walk__tip-card {
@@ -222,46 +230,39 @@
 
 /* Call split: phone on the left, dose slot panel on the right */
 .ct-wk-split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-.ct-wk-phone {
-  display: flex; flex-direction: column; gap: var(--space-3);
-  background: var(--color-ink); color: var(--color-ink-inverse); border-radius: var(--radius-lg); padding: var(--space-3);
-  box-shadow: var(--shadow-2);
-}
-.ct-wk-phone__head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-1) 0; }
+.ct-wk-phone { display: flex; justify-content: center; min-width: 0; }
+/* The handset, drawn a little smaller inside the preview. */
+.ct-wk-phone .ct-hs { zoom: 0.86; }
+.ct-wk-phone .ct-hs--touch { --hs-h: 35rem; }
+.ct-wk-phone .ct-hs--keypad .ct-hs__screen { height: 17rem; }
+.ct-wk-phone__head { display: flex; align-items: center; gap: var(--space-2); }
 .ct-wk-phone__avatar {
-  display: inline-grid; place-items: center; width: var(--space-7); height: var(--space-7); flex: none;
-  border-radius: var(--radius-pill); background: var(--color-primary); color: var(--color-ink-inverse);
+  display: inline-grid; place-items: center; width: var(--space-6); height: var(--space-6); flex: none;
+  border-radius: var(--radius-pill); background: var(--color-primary-soft); color: var(--color-primary);
 }
-.ct-wk-phone__who { display: flex; flex-direction: column; min-width: 0; font-size: var(--text-sm); }
-.ct-wk-phone__who span { color: var(--color-ink-inverse); opacity: 0.85; }
+.ct-hs--keypad .ct-wk-phone__avatar { display: none; }
+.ct-wk-phone__who { display: flex; flex-direction: column; min-width: 0; font-size: var(--text-sm); line-height: var(--leading-tight); }
+.ct-wk-phone__who span { color: var(--color-ink-muted); font-size: var(--text-xs); }
 .ct-wk-phone__lang {
   display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-start;
-  padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm);
   background: var(--color-primary-soft); color: var(--color-primary); font-size: var(--text-xs); font-weight: var(--weight-bold);
 }
 .ct-wk-phone__lines {
-  list-style: none; margin: 0; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2);
-  background: var(--color-surface); color: var(--color-ink); border-radius: var(--radius-md);
+  list-style: none; margin: 0; padding: var(--space-1) var(--space-1) var(--space-2); display: flex; flex-direction: column; gap: var(--space-2);
+  flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth;
 }
 .ct-wk-line {
-  display: flex; flex-direction: column; gap: var(--space-1); max-width: 90%;
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm);
+  display: flex; flex-direction: column; gap: 0; max-width: 92%;
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); font-size: var(--text-sm);
 }
 .ct-wk-line--bot { background: var(--color-primary-soft); align-self: flex-start; }
 .ct-wk-line--patient { background: var(--color-accent-soft); align-self: flex-end; }
 .ct-wk-line[data-at]:not(.is-shown) { display: none; }
 .ct-wk-line.is-shown { animation: ct-wk-in 240ms var(--ease-out) both; }
-.ct-wk-line__text { font-size: var(--text-md); line-height: var(--leading-body); }
+.ct-wk-line__text { font-size: var(--text-sm); line-height: var(--leading-body); }
 .ct-wk-line__gloss { font-size: var(--text-xs); color: var(--color-ink-muted); }
 .ct-wk-line__heard { font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-primary); }
-.ct-wk-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-.ct-wk-key {
-  display: flex; flex-direction: column; align-items: center; gap: 0; padding: var(--space-1);
-  border: 1px solid var(--color-ink-muted); border-radius: var(--radius-md); font-size: var(--text-xs); text-align: center;
-  transition: background-color 200ms var(--ease-out);
-}
-.ct-wk-key strong { font-size: var(--text-lg); line-height: var(--leading-tight); }
-.ct-wk-keys--lit .ct-wk-key { background: var(--color-primary); border-color: var(--color-primary); }
 
 .ct-wk-panel {
   display: flex; flex-direction: column; gap: var(--space-3);
@@ -393,15 +394,14 @@
   .ct-walk__title { font-size: var(--text-3xl); }
   .ct-walk__lead { font-size: var(--text-md); }
   .ct-walk__ctas .ct-btn { flex: 1 1 auto; }
-  .ct-walk__screen { padding: var(--space-4); min-height: 0; }
-  .ct-walk__tip, .ct-walk__tip[data-pos] { width: auto; margin: var(--space-2) 0 0; align-self: stretch; }
-  .ct-walk[data-touring="true"] .ct-walk__screen { padding-bottom: var(--space-4); }
-  .ct-walk__links { grid-template-columns: minmax(0, 1fr); }
+  .ct-walk__screen { padding: var(--space-4); height: auto; }
+  .ct-walk[data-touring="true"] .ct-walk__screen { height: var(--wk-screen-h, 24rem); overflow-y: auto; }
+    .ct-walk__links { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---- Motion ---- */
 @keyframes ct-wk-in { from { opacity: 0; transform: translateY(var(--space-2)); } to { opacity: 1; transform: none; } }
-@keyframes ct-wk-tip { from { opacity: 0; transform: translateY(var(--space-2)) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes ct-wk-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ct-wk-ring { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
 @keyframes ct-wk-fill { from { transform: scaleX(0); } to { transform: scaleX(var(--wk-fill, 1)); } }
 

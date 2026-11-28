@@ -3,6 +3,8 @@
 // rings one element and shows a tooltip card. Used on #tour and, compact, on the #home band.
 import { esc, icon, status } from '../lib.js';
 import { renderDoseChip } from './phone.js';
+import { handset } from '../handset.js';
+import { scrollToY } from '../motion.js';
 
 // ---- Steps -------------------------------------------------------------------------
 // screen: which preview to show. stage: how far the call transcript has got. spot: the
@@ -78,25 +80,24 @@ const SCREEN_NAME = { overview: 'Today overview', call: 'Patient call', unwell: 
 // ---- Preview pieces ----------------------------------------------------------------
 const pill = (cls, ic, label) => `<span class="ct-wk-chip ct-wk-chip--${cls}">${icon(ic)}${esc(label)}</span>`;
 const fakeBtn = (label, cls = 'primary') => `<span class="ct-wk-fake ct-wk-fake--${cls}">${esc(label)}</span>`;
-const KEYS = [['1', 'Taken'], ['2', 'Later'], ['3', 'Nurse'], ['9', 'Stop calls']];
 
-function phone({ who, time, lang, lines }) {
-  return `
-    <div class="ct-wk-phone">
-      <div class="ct-wk-phone__head">
-        <span class="ct-wk-phone__avatar" aria-hidden="true">${icon('mark')}</span>
-        <span class="ct-wk-phone__who"><strong>Care Taker</strong><span>Calling ${esc(who)}, ${esc(time)}</span></span>
-      </div>
-      <div class="ct-wk-phone__lang" data-spot="lang">${icon('globe')}${esc(lang)}</div>
-      <ol class="ct-wk-phone__lines">${lines.map((l) => `
-        <li class="ct-wk-line ct-wk-line--${l.from}" data-at="${l.at || 0}"${l.spot ? ` data-spot="${l.spot}"` : ''}>
-          <span class="ct-wk-line__text" lang="${esc(l.lang || 'en')}">${esc(l.text)}</span>
-          ${l.gloss ? `<span class="ct-wk-line__gloss">${esc(l.gloss)}</span>` : ''}
-          ${l.heard ? `<span class="ct-wk-line__heard">Heard: ${esc(l.heard)}</span>` : ''}
-        </li>`).join('')}
-      </ol>
-      <div class="ct-wk-keys" data-spot="keys">${KEYS.map(([k, l]) => `<span class="ct-wk-key"><strong>${k}</strong><span>${l}</span></span>`).join('')}</div>
-    </div>`;
+// The patient's own phone, the same handset as on the Patient phone screen: the words of the
+// call scroll inside its screen, and the full key pad sits under it.
+function phone({ who, time, lang, lines, kind = 'keypad' }) {
+  const screen = `
+    <div class="ct-wk-phone__head">
+      <span class="ct-wk-phone__avatar" aria-hidden="true">${icon('mark')}</span>
+      <span class="ct-wk-phone__who"><strong>Care Taker</strong><span>Calling ${esc(who)}, ${esc(time)}</span></span>
+    </div>
+    <div class="ct-wk-phone__lang" data-spot="lang">${icon('globe')}${esc(lang)}</div>
+    <ol class="ct-wk-phone__lines">${lines.map((l) => `
+      <li class="ct-wk-line ct-wk-line--${l.from}" data-at="${l.at || 0}"${l.spot ? ` data-spot="${l.spot}"` : ''}>
+        <span class="ct-wk-line__text" lang="${esc(l.lang || 'en')}">${esc(l.text)}</span>
+        ${l.gloss ? `<span class="ct-wk-line__gloss">${esc(l.gloss)}</span>` : ''}
+        ${l.heard ? `<span class="ct-wk-line__heard">Heard: ${esc(l.heard)}</span>` : ''}
+      </li>`).join('')}
+    </ol>`;
+  return `<div class="ct-wk-phone">${handset({ kind, screen, spot: 'keys' })}</div>`;
 }
 
 const SCREENS = {
@@ -160,7 +161,7 @@ const SCREENS = {
   unwell: () => `
     <div class="ct-wk-view ct-wk-split">
       ${phone({
-        who: 'Arjun', time: '21:30', lang: 'Hindi, detected from speech',
+        who: 'Arjun', time: '21:30', lang: 'Hindi, detected from speech', kind: 'touch',
         lines: [
           { from: 'bot', lang: 'hi', text: 'क्या आपने अपनी रात की दवाई ली?', gloss: 'Did you take your bedtime medicine?' },
           { from: 'patient', lang: 'hi-Latn', text: 'haan le li, lekin chakkar aa raha hai', gloss: 'Yes I took it, but I feel dizzy', heard: 'Unwell, outranks taken' },
@@ -173,6 +174,7 @@ const SCREENS = {
         <dl class="ct-wk-dl">
           <div><dt>Slot</dt><dd>Bedtime, 21:30</dd></div>
           <div><dt>Course</dt><dd>Day 15 of 60</dd></div>
+          <div><dt>Phone</dt><dd>Smartphone</dd></div>
         </dl>
         <div class="ct-wk-log ct-wk-log--stack" data-spot="urgent">
           ${status('pending', 'No dose logged')}
@@ -371,12 +373,80 @@ export function renderTourWidget(container, opts = {}) {
       line.setAttribute('aria-hidden', on ? 'false' : 'true');
     }
     screenEl.querySelector('.ct-wk-log')?.classList.toggle('is-done', stage >= 3);
-    screenEl.querySelector('.ct-wk-keys')?.classList.toggle('ct-wk-keys--lit', stage === 1);
+    screenEl.querySelector('.ct-hs')?.classList.toggle('is-lit', stage === 1);
     for (const n of screenEl.querySelectorAll('.is-spot')) n.classList.remove('is-spot');
+    // The newest words of the call stay in view on the phone's screen.
+    const lines = screenEl.querySelector('.ct-wk-phone__lines');
+    if (lines) lines.scrollTop = lines.scrollHeight;
     if (step) {
       const target = screenEl.querySelector(`[data-spot="${step.spot}"]`);
       if (target) target.classList.add('is-spot');
     }
+    revealSpot();
+  }
+
+  // Brings the highlighted element into view inside the preview, without moving the page.
+  function revealSpot() {
+    const target = screenEl.querySelector('.is-spot');
+    if (!target) { screenEl.scrollTop = 0; return; }
+    const lines = screenEl.querySelector('.ct-wk-phone__lines');
+    if (lines && lines.contains(target)) lines.scrollTop = Math.max(0, target.offsetTop - lines.offsetTop - 8);
+    const sr = screenEl.getBoundingClientRect();
+    const tr = target.getBoundingClientRect();
+    if (tr.top < sr.top || tr.bottom > sr.bottom) screenEl.scrollTop += tr.top - sr.top - 16;
+  }
+
+  // The step card floats over the preview, next to the element it is about: to its right if
+  // there is room, else its left, below or above; failing all, in the preview's lower corner.
+  // On narrow screens it docks under the preview instead.
+  function placeTip() {
+    const step = STEPS[current];
+    if (!step || tipEl.hidden) return;
+    const stage = root.querySelector('.ct-walk__stage');
+    const docked = window.matchMedia('(max-width: 719px)').matches;
+    tipEl.classList.toggle('is-docked', docked);
+    if (docked) {
+      // Phones: the card is a sheet at the bottom of the screen, and the preview takes the room above it.
+      const head = document.querySelector('.ct-pill-header')?.offsetHeight || 80;
+      const chrome = root.querySelector('.ct-walk__chrome').offsetHeight;
+      const room = window.innerHeight - head - tipEl.offsetHeight - chrome - 40;
+      screenEl.style.setProperty('--wk-screen-h', `${Math.max(220, Math.round(room))}px`);
+      return;
+    }
+    const s = stage.getBoundingClientRect();
+    const f = root.querySelector('.ct-walk__frame').getBoundingClientRect();
+    const sr = screenEl.getBoundingClientRect();
+    const target = screenEl.querySelector('.is-spot');
+    const gap = 16;
+    const w = Math.min(336, f.width - gap * 2);
+    tipEl.style.setProperty('--tip-w', `${w}px`);
+    const h = tipEl.offsetHeight;
+    const box = { l: f.left + gap, r: f.right - gap, t: sr.top + gap / 2, b: f.bottom - gap };
+    let t = target ? target.getBoundingClientRect() : null;
+    if (t) t = { l: Math.max(t.left, sr.left), r: Math.min(t.right, sr.right), t: Math.max(t.top, sr.top), b: Math.min(t.bottom, sr.bottom) };
+    const clampY = (y) => Math.min(Math.max(y, box.t), box.b - h);
+    const clampX = (x) => Math.min(Math.max(x, box.l), box.r - w);
+    const options = t ? [
+      { x: t.r + gap, y: clampY((t.t + t.b) / 2 - h / 2), ok: t.r + gap + w <= box.r },
+      { x: t.l - gap - w, y: clampY((t.t + t.b) / 2 - h / 2), ok: t.l - gap - w >= box.l },
+      { x: clampX((t.l + t.r) / 2 - w / 2), y: t.b + gap, ok: t.b + gap + h <= box.b },
+      { x: clampX((t.l + t.r) / 2 - w / 2), y: t.t - gap - h, ok: t.t - gap - h >= box.t },
+    ] : [];
+    // No clean side: of every side and corner, take the one that covers the least of the element.
+    const cover = (o) => (t ? Math.max(0, Math.min(o.x + w, t.r) - Math.max(o.x, t.l)) * Math.max(0, Math.min(o.y + h, t.b) - Math.max(o.y, t.t)) : 0);
+    const spots = [...options.map((o) => ({ x: clampX(o.x), y: clampY(o.y) })),
+      { x: box.r - w, y: box.b - h }, { x: box.l, y: box.b - h }, { x: box.r - w, y: box.t }, { x: box.l, y: box.t }];
+    const pick = options.find((o) => o.ok) || spots.reduce((a, o) => (cover(o) < cover(a) ? o : a));
+    tipEl.style.setProperty('--tip-x', `${Math.round(pick.x - s.left)}px`);
+    tipEl.style.setProperty('--tip-y', `${Math.round(pick.y - s.top)}px`);
+  }
+
+  // Keeps the whole preview on screen while touring: the frame sits just under the navbar.
+  function frameIntoView() {
+    const f = root.querySelector('.ct-walk__frame').getBoundingClientRect();
+    const head = document.querySelector('.ct-pill-header')?.offsetHeight || 96;
+    const room = tipEl.classList.contains('is-docked') ? tipEl.offsetHeight + 24 : 0;
+    if (f.top < head || f.bottom > window.innerHeight - room) scrollToY(window.scrollY + f.top - head - 12);
   }
 
   function drawTip(focusId) {
@@ -405,14 +475,10 @@ export function renderTourWidget(container, opts = {}) {
         </div>
       </div>`;
     $(`#${id}-live`).textContent = `Step ${current + 1} of ${TOTAL}: ${step.title}`;
+    placeTip();
+    revealSpot();
     const f = focusId && tipEl.querySelector(`#${id}-${focusId}`);
     (f || tipEl).focus({ preventScroll: true });
-    if (!isVisible(tipEl)) tipEl.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  }
-
-  function isVisible(el) {
-    const r = el.getBoundingClientRect();
-    return r.top >= 0 && r.bottom <= window.innerHeight;
   }
 
   function go(idx, focusId) {
@@ -425,6 +491,7 @@ export function renderTourWidget(container, opts = {}) {
     drawChapters();
     drawScreen(STEPS[current].screen);
     drawTip(focusId);
+    frameIntoView();
   }
 
   function close() {
@@ -461,6 +528,14 @@ export function renderTourWidget(container, opts = {}) {
 
   drawChapters();
   drawScreen('overview');
+  const onResize = () => { if (current >= 0) { placeTip(); revealSpot(); } };
+  // The phone sheet hides while the tour is scrolled out of view.
+  new IntersectionObserver((entries) => {
+    tipEl.classList.toggle('is-away', !entries[0].isIntersecting);
+  }).observe(root.querySelector('.ct-walk__frame'));
+  window.addEventListener('resize', onResize);
+  new MutationObserver(() => { if (!root.isConnected) window.removeEventListener('resize', onResize); })
+    .observe(document.getElementById('view') || document.body, { childList: true });
 }
 
 export function mount(el, params) {

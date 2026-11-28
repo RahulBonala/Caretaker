@@ -1,6 +1,7 @@
 // Patient phone: a keypad phone that rings at each dose time and talks in the patient's language.
 import { api, post, esc, icon, hm, toast, busy, config, langTag, intentStatus, SLOT_LABEL, store, clockTime } from '../lib.js';
 import * as voice from '../voice.js';
+import { handset, kindFor, MEANING } from '../handset.js';
 
 const RING_TIMEOUT_MS = 20000;
 const KEY_TIMEOUT_MS = 10000;
@@ -79,17 +80,8 @@ export function renderDoseChip(c, { animate = false } = {}) {
 export function mount(root) {
   el = root;
   token += 1;
-  el.innerHTML = `
-  <div class="ct-stack--lg">
-    <div class="ct-row ct-row--between">
-      <div><h1>Patient phone</h1><p class="muted">What the patient hears and says. Calls follow the simulated clock.</p></div>
-    </div>
-    <div class="ct-grid">
-      <div class="ct-col-5">
-        <div class="ct-phone" id="ph" aria-label="Keypad phone">
-          <div class="ct-phone__speaker"></div>
-          <div class="ct-phone__screen">
-            <div class="ct-phone__status"><span id="ph-who">No patient</span><span id="ph-time"></span></div>
+  const screen = `
+            <div class="ct-phone__status"><span id="ph-who">No patient</span><span id="ph-time" class="tabular"></span></div>
             <div class="ct-phone__caller">
               <div class="ct-phone__avatar">${icon('mark')}</div>
               <div class="ct-phone__caller-name">Care Taker</div>
@@ -97,23 +89,12 @@ export function mount(root) {
             </div>
             <div class="ct-phone__transcript" id="ph-transcript" aria-live="polite"></div>
             <div class="ct-phone__live" id="ph-live"></div>
-            <div class="ct-phone__heard" id="ph-heard"></div>
-            <div class="ct-phone__chip" id="ph-chip" aria-hidden="true"></div>
-          </div>
-          <div class="ct-phone__state" id="ph-state" role="status"></div>
-          <div class="ct-phone__call-keys">
-            <button class="ct-key ct-key--answer" id="ph-answer" type="button">${icon('phone')}<span data-ui="answer">Answer</span></button>
-            <button class="ct-key ct-key--decline" id="ph-decline" type="button">${icon('phone-down')}<span data-ui="decline">Decline</span></button>
-          </div>
-          <div class="ct-phone__keys" id="ph-keys">
-            <button class="ct-key" type="button" data-key="1"><span class="ct-key__num">1</span><span class="ct-key__hint" data-ui="keyTaken">Taken</span></button>
-            <button class="ct-key" type="button" data-key="2"><span class="ct-key__num">2</span><span class="ct-key__hint" data-ui="keyLater">Later</span></button>
-            <button class="ct-key" type="button" data-key="3"><span class="ct-key__num">3</span><span class="ct-key__hint" data-ui="keyNurse">Nurse</span></button>
-            <button class="ct-key ct-key--wide" type="button" data-key="9"><span class="ct-key__num">9</span><span class="ct-key__hint" data-ui="keyStop">Stop calls</span></button>
-          </div>
-        </div>
-      </div>
-      <div class="ct-col-7 ct-stack">
+            <div class="ct-phone__state" id="ph-state" role="status"></div>`;
+  el.innerHTML = `
+  <div class="ct-phone-page">
+    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone">${handset({ kind: 'keypad', id: 'ph', live: true, screen })}</div>
+    <div class="ct-phone-page__side ct-stack">
+        <div><h1>Patient phone</h1><p class="muted">What the patient hears and says. Calls follow the simulated clock. Every key works, as on a real phone.</p></div>
         <section class="ct-card">
           <div class="ct-card__head"><h2>Simulation</h2><p>One press moves the clock to the patient's next dose</p></div>
           <div class="ct-stack">
@@ -131,6 +112,12 @@ export function mount(root) {
             <p class="ct-field__error" id="ph-real-err"></p>
           </div>
         </section>
+        <section class="ct-card ct-understood">
+          <div class="ct-card__head"><h2>What Care Taker understood</h2><p>Logged only after a yes</p></div>
+          <div class="ct-phone__heard" id="ph-heard"></div>
+          <p class="muted small" id="ph-heard-empty">Nothing heard yet. Ring the patient, then reply by voice, text or keys.</p>
+          <div class="ct-phone__chip" id="ph-chip" aria-hidden="true"></div>
+        </section>
         <section class="ct-card">
           <div class="ct-card__head"><h2>Reply without a microphone</h2><p>Type, or tap what the patient says</p></div>
           <form class="ct-stack" id="ph-type">
@@ -145,7 +132,6 @@ export function mount(root) {
           <div class="ct-card__head"><h2>Voice</h2></div>
           <p id="ph-voice" class="small"></p>
         </section>
-      </div>
     </div>
   </div>`;
 
@@ -155,15 +141,11 @@ export function mount(root) {
   el.querySelector('#ph-real').addEventListener('click', (e) => realCall(e.currentTarget));
   el.querySelector('#ph-answer').addEventListener('click', answer);
   el.querySelector('#ph-decline').addEventListener('click', () => decline('Declined'));
-  el.querySelectorAll('[data-key]').forEach((b) => b.addEventListener('click', () => pressKey(b.dataset.key)));
-  el.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-    if (['1', '2', '3', '9'].includes(e.key)) {
-      e.preventDefault();
-      pressKey(e.key);
-    }
+  el.querySelector('#ph-device').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-key]');
+    if (b && !b.disabled) pressKey(b.dataset.key);
   });
+  document.addEventListener('keydown', onKeyboard);
   el.querySelector('#ph-type').addEventListener('submit', (e) => {
     e.preventDefault();
     const input = el.querySelector('#ph-text');
@@ -177,12 +159,27 @@ export function mount(root) {
   init(token);
 }
 
+// The computer keyboard works as the phone's keypad: 0 to 9, * and #.
+function onKeyboard(e) {
+  if (!el || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable) return;
+  if (!/^[0-9*#]$/.test(e.key)) return;
+  const b = el.querySelector(`.ct-hs__key[data-key="${CSS.escape(e.key)}"]`);
+  if (!b || b.disabled) return;
+  e.preventDefault();
+  flashKey(b);
+  pressKey(e.key);
+}
+
 export function unmount() {
+  document.removeEventListener('keydown', onKeyboard);
   token += 1;
   cleanup();
 }
 
 function cleanup() {
+  clearTimeout(hintTimer);
+  hintTimer = 0;
   voice.stopRing();
   voice.stopListening();
   voice.stopSpeaking();
@@ -204,12 +201,16 @@ async function init(t) {
 
 function renderSelect() {
   const sel = el.querySelector('#ph-patient');
-  sel.innerHTML = patients.map((p) => `<option value="${esc(p.id)}" ${p.id === pid ? 'selected' : ''} ${p.verified ? '' : 'disabled'}>${esc(p.name)}${p.verified ? '' : ' (not verified yet)'}${p.callsStopped ? ' (calls stopped)' : ''}</option>`).join('');
+  const opts = patients.map((p) => `<option value="${esc(p.id)}" ${p.verified ? '' : 'disabled'}>${esc(p.name)}${p.verified ? '' : ' (not verified yet)'}${p.callsStopped ? ' (calls stopped)' : ''}</option>`).join('');
+  if (sel.dataset.html !== opts) { sel.innerHTML = opts; sel.dataset.html = opts; }
+  if (pid && sel.value !== pid) sel.value = pid;
   const langSel = el.querySelector('#ph-lang');
   if (langSel && cfg && cfg.langs && !langSel.matches(':focus')) {
     const p = patients.find((x) => x.id === pid);
     const curLang = (p && p.lang) || (L && L.code) || 'en';
-    langSel.innerHTML = cfg.langs.map((l) => `<option value="${esc(l.code)}" ${l.code === curLang ? 'selected' : ''}>${esc(l.name)} (${esc(l.nativeName)})</option>`).join('');
+    const lopts = cfg.langs.map((l) => `<option value="${esc(l.code)}">${esc(l.name)} (${esc(l.nativeName)})</option>`).join('');
+    if (langSel.dataset.html !== lopts) { langSel.innerHTML = lopts; langSel.dataset.html = lopts; }
+    if (langSel.value !== curLang) langSel.value = curLang;
   }
 }
 
@@ -279,9 +280,22 @@ function renderPhone() {
   // Keys and call buttons speak the patient's language too.
   if (L && L.ui) el.querySelectorAll('[data-ui]').forEach((n) => { if (L.ui[n.dataset.ui]) n.textContent = L.ui[n.dataset.ui]; });
   const p = patients.find((x) => x.id === pid);
-  const ph = el.querySelector('#ph');
-  ph.classList.toggle('ct-phone--ringing', phase === 'ringing');
-  ph.classList.toggle('ct-phone--keypad', phase === 'waitingKey');
+  // The handset matches the patient's own phone: a keypad phone or a smartphone.
+  const hs = el.querySelector('.ct-hs');
+  const kind = kindFor(p && p.phoneType);
+  if (hs.dataset.kind !== kind) {
+    hs.classList.replace(`ct-hs--${hs.dataset.kind}`, `ct-hs--${kind}`);
+    hs.dataset.kind = kind;
+  }
+  hs.classList.toggle('is-ringing', phase === 'ringing');
+  hs.classList.toggle('is-oncall', !!call && call.status === 'active' && phase !== 'idle');
+  hs.classList.toggle('is-keys', phase === 'waitingKey');
+  if (L && L.ui) {
+    el.querySelectorAll('.ct-hs__key[data-key]').forEach((b) => {
+      const m = MEANING[b.dataset.key];
+      b.setAttribute('aria-label', m && L.ui[m] ? `${b.dataset.key}, ${L.ui[m]}` : b.dataset.key);
+    });
+  }
   el.querySelector('#ph-who').textContent = p ? `${p.name}, ${p.phoneType === 'keypad' ? 'keypad phone' : 'smartphone'}` : 'No patient';
   el.querySelector('#ph-time').textContent = clockTime();
 
@@ -300,6 +314,7 @@ function renderPhone() {
     box.scrollTop = box.scrollHeight;
   }
   el.querySelector('#ph-live').textContent = phase === 'listening' && interim ? interim : '';
+  el.querySelector('#ph-heard-empty').hidden = !!heard || doseChipState(call) !== 'none';
   el.querySelector('#ph-heard').innerHTML = heard
     ? `<strong>Heard:</strong> <span>${esc(heard.text || '(silence)')}</span> <span aria-hidden="true">&rarr;</span> ${intentStatus(heard.intent, heard.label)}${heard.minutes ? `<span class="tabular">${heard.minutes} min</span>` : ''}`
     : '';
@@ -332,26 +347,39 @@ function renderPhone() {
     ended: endedLabel,
   };
   const stateKey = phase === 'ended' ? `ended:${nextChipState}` : phase;
-  if (state.dataset.phase !== stateKey) { state.innerHTML = states[phase]; state.dataset.phase = stateKey; }
+  if (state.dataset.phase !== stateKey && !hintTimer) { state.innerHTML = states[phase]; state.dataset.phase = stateKey; }
 
   // Controls
   const ringing = phase === 'ringing';
   el.querySelector('#ph-answer').disabled = !ringing;
   el.querySelector('#ph-decline').disabled = !ringing;
   const canKey = ['listening', 'typing', 'waitingKey'].includes(phase);
-  el.querySelectorAll('[data-key]').forEach((b) => { b.disabled = !canKey; });
+  el.querySelectorAll('.ct-hs__key[data-key]').forEach((b) => { b.disabled = !canKey; });
   const canType = phase === 'listening' || phase === 'typing';
   el.querySelector('#ph-text').disabled = !canType;
   el.querySelector('#ph-send').disabled = !canType;
   el.querySelector('#ph-next').disabled = !p || !p.verified || p.callsStopped || !(phase === 'idle' || phase === 'ended');
-  el.querySelector('#ph-samples').innerHTML = (L ? L.samples : []).map((s) => `<button type="button" class="ct-chip" data-sample="${esc(s)}" ${canType ? '' : 'disabled'}>${esc(s)}</button>`).join('');
-  el.querySelector('#ph-micnote').innerHTML = micNote ? `<div class="ct-notice ct-notice--warn">${icon('mic')}<p>${esc(micNote)}</p></div>` : '';
-  el.querySelector('#ph-voice').innerHTML = L ? `${esc(L.name)} (${esc(L.nativeName)}), speech code ${esc(L.speechCode)} ${langTag(L)}<br>${esc(voiceLabel)}<br>Speech recognition: ${voice.canRecognize() ? 'available in this browser' : 'not available in this browser'}` : '';
-  const info = el.querySelector('#ph-info');
+  // The poll re-renders every two seconds: rebuild a part only when it changed, so chips keep
+  // their hover and focus and nothing flickers.
+  const samples = el.querySelector('#ph-samples');
+  const sampleKey = `${L ? L.code : ''}|${(L ? L.samples : []).join('|')}`;
+  if (samples.dataset.key !== sampleKey) {
+    samples.innerHTML = (L ? L.samples : []).map((x) => `<button type="button" class="ct-chip" data-sample="${esc(x)}">${esc(x)}</button>`).join('');
+    samples.dataset.key = sampleKey;
+  }
+  samples.querySelectorAll('.ct-chip').forEach((b) => { b.disabled = !canType; });
+  put('#ph-micnote', micNote ? `<div class="ct-notice ct-notice--warn">${icon('mic')}<p>${esc(micNote)}</p></div>` : '');
+  put('#ph-voice', L ? `${esc(L.name)} (${esc(L.nativeName)}), speech code ${esc(L.speechCode)} ${langTag(L)}<br>${esc(voiceLabel)}<br>Speech recognition: ${voice.canRecognize() ? 'available in this browser' : 'not available in this browser'}` : '');
   if (p) {
     const rx = p.prescriptions[0];
-    info.innerHTML = rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, day ${rx.day} of ${rx.days}. ${p.nextDue ? `Next dose ${esc(hm(p.nextDue))}.` : 'No doses left.'}${p.callsStopped ? ' The patient asked to stop calls.' : ''}` : 'No prescription yet.';
+    put('#ph-info', rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, day ${rx.day} of ${rx.days}. ${p.nextDue ? `Next dose ${esc(hm(p.nextDue))}.` : 'No doses left.'}${p.callsStopped ? ' The patient asked to stop calls.' : ''}` : 'No prescription yet.');
   }
+}
+
+// Sets markup only when it differs from what is shown.
+function put(sel, html) {
+  const n = el.querySelector(sel);
+  if (n && n.dataset.html !== html) { n.innerHTML = html; n.dataset.html = html; }
 }
 
 function line(t) {
@@ -394,6 +422,15 @@ async function realCall(btn) {
 function onRinging() {
   if (phase === 'ringing') return;
   setPhase('ringing');
+  // On a narrow screen the phone sits under the controls: bring it into view as it rings.
+  const dev = el && el.querySelector('#ph-device');
+  if (dev && window.matchMedia('(max-width: 899px)').matches) {
+    const r = dev.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      dev.scrollIntoView({ block: r.height > window.innerHeight ? 'start' : 'center', behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }
   voice.startRing();
   clearTimeout(ringTimer);
   ringTimer = setTimeout(() => decline('No answer'), RING_TIMEOUT_MS);
@@ -533,8 +570,27 @@ function waitForKey(t) {
   }, 250);
 }
 
+// A key press shows on the key itself, as on a real phone.
+function flashKey(b) {
+  b.classList.add('is-pressed');
+  setTimeout(() => b.classList.remove('is-pressed'), 140);
+}
+
+// Keys with no meaning in the call (4 to 8, 0, * and #) do nothing, and say so on the screen.
+let hintTimer = 0;
+function keyHint(k) {
+  const state = el.querySelector('#ph-state');
+  clearTimeout(hintTimer);
+  state.innerHTML = `${icon('keypad')}Key ${esc(k)} does nothing here. Press 1, 2, 3 or 9.`;
+  state.classList.add('is-hint');
+  state.dataset.phase = 'hint';
+  hintTimer = setTimeout(() => { hintTimer = 0; state.classList.remove('is-hint'); renderPhone(); }, 2200);
+}
+
 function pressKey(k) {
   if (!['listening', 'typing', 'waitingKey'].includes(phase)) return;
+  if (!MEANING[k]) { keyHint(k); return; }
+  if (hintTimer) { clearTimeout(hintTimer); hintTimer = 0; el.querySelector('#ph-state').classList.remove('is-hint'); }
   voice.stopListening();
   voice.stopMeter();
   clearInterval(keyTimer);
