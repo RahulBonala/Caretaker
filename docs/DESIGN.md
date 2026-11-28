@@ -190,7 +190,7 @@ One realistic phone for the Patient phone screen and the tour (`js/handset.js`, 
 
 ### Product website, guided tour, and mobile app shell
 - `ct-primary-nav`: top-bar links for the product website (`#home`), interactive application tour (`#tour`), and mobile app prototype (`#mobile`).
-- `ct-band`, `ct-band--surface`, `ct-hero`, `ct-proof-list`: landing page sections alternating warm paper (`--color-bg`) and white (`--color-surface`). There are no borders between sections: on home (`#view.ct-home`) each white section fades in from the paper and back out, and from tablet width up every section is at least one screen tall with its content centred, so each reads as one frame.
+- `ct-band`, `ct-band--surface`, `ct-hero`, `ct-proof-list`: landing page sections alternating warm paper (`--color-bg`) and white (`--color-surface`). There are no borders between sections: on home (`#view.ct-home`) each white section fades in from the paper and back out, and every section keeps the same 48px above and below its content (32px on phones), with no forced height, so sections follow each other without empty bands.
 - `ct-eyebrow`: the small section label above a title. Uppercase, `--text-xs`, bold, wide tracking, in `--color-primary` (marigold on the dark stories). Never a pill: no background, border or dot.
 - `ct-page-head`: the head of a role screen. Title on the left; the patient picker (`ct-field--picker`) and page actions on the right, on the title's baseline; under the title, full width, on phones.
 - `ct-persona`: the two persona cards on home. Label, title, text, list, then the actions pinned to the bottom so both cards' buttons share one line.

@@ -1747,18 +1747,20 @@ html.lenis, html.lenis body { height: auto; }
 
 
 
-/* Home: each section is one full-screen frame on tablet and up. Sections alternate cream and white,
-   and every white one fades in from cream and back out to it, so there is never a hard edge and the
-   page reads as one continuous screen. Phones keep natural heights. */
+/* Home: sections alternate cream and white, and every white one fades in from the cream and back
+   out to it, so there is never a hard edge and the page reads as one continuous screen. Each section
+   keeps one even rhythm: 48px above and below its content (32px on phones), never a forced height. */
 .ct-home > .ct-band, .ct-home > .ct-people { background: var(--color-bg); }
 .ct-home > .ct-band--surface {
-  background: linear-gradient(to bottom, var(--color-bg) 0%, var(--color-surface) 18%, var(--color-surface) 82%, var(--color-bg) 100%);
+  background: linear-gradient(to bottom, var(--color-bg) 0%, var(--color-surface) 14%, var(--color-surface) 86%, var(--color-bg) 100%);
 }
-@media (min-width: 720px) and (min-height: 560px) {
-  .ct-home > .ct-band, .ct-home > .ct-people {
-    min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
+.ct-home > .ct-band > .ct-page, .ct-home > .ct-band > .ct-band__inner, .ct-home > .ct-people > .ct-people__inner {
+  padding-top: var(--space-7); padding-bottom: var(--space-7);
+}
+@media (max-width: 719px) {
+  .ct-home > .ct-band > .ct-page, .ct-home > .ct-band > .ct-band__inner, .ct-home > .ct-people > .ct-people__inner {
+    padding-top: var(--space-6); padding-bottom: var(--space-6);
   }
-  .ct-home > .ct-band > *, .ct-home > .ct-people > * { width: 100%; }
 }
 [id] { scroll-margin-top: calc(var(--space-8) + var(--space-5)); }
 .ct-story[id] { scroll-margin-top: 0; }
