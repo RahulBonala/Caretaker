@@ -100,7 +100,7 @@ Choices made during the build where the specification left room for interpretati
 
 ## 24. Working method: plan first, subagents, project agents, pass or fail
 - **Context:** The owner asked for four habits on every task: plan mode first, subagents for parallel jobs, reusable agents saved in the repo, and a test that returns pass or fail so mistakes are fixed before they reach the owner.
-- **Decision:** `.claude/settings.json` starts sessions in plan mode. Four agents live in `.claude/agents/` (ui-verifier, intent-tester, language-builder, submission-checker). `npm run smoke` starts the app and checks every page, asset and browser module, the notice, "key not set", and that a dose is logged only after a yes; it exits 1 on any failure. There is no CI pipeline (removed on request): the three commands are run locally before every push. CLAUDE.md lists the habits under "How to work".
+- **Decision:** `.claude/settings.json` starts sessions in plan mode. Four agents live in `.claude/agents/` (ui-verifier, intent-tester, language-builder, submission-checker). `npm run smoke` starts the app and checks every page, asset and browser module, the notice, "key not set", and that a dose is logged only after a yes; it exits 1 on any failure. The three commands run locally before every push, and CI runs them again with the Docker start (decision 34). CLAUDE.md lists the habits under "How to work".
 
 
 ## 25. Second design round: readings of the owner's notes
@@ -114,7 +114,7 @@ Choices made during the build where the specification left room for interpretati
   - Health feedback is translated into all 11 languages; clinician screens stay English. Every translation still needs a native speaker: `docs/LANGUAGE_REVIEW.md` (made by `npm run review-sheet`) is the sheet for that.
 - **Consequence:** Translations and the new copy are marked unreviewed until a native speaker ticks them.
 
-## 26. No CI pipeline
+## 26. No CI pipeline (superseded by 34)
 - **Context:** The owner asked to remove the GitHub Actions pipeline as not needed.
 - **Decision:** `.github/workflows/ci.yml` is deleted. `npm test`, `npm run check` and `npm run smoke` run locally before every push, as CLAUDE.md already requires.
 
@@ -148,3 +148,8 @@ Choices made during the build where the specification left room for interpretati
 - **Context:** Owner review on 28 Nov: the Patient phone grew with every line and its keypad fell below the fold, only keys 1, 2, 3 and 9 existed, the poll rebuilt the reply chips every two seconds (hover and focus flickered), the tour card sat under a growing frame, "See how it works" landed 96px short of the pinned story, Back always went to the top, the mobile app frame was a box, section borders and pill labels broke the page into pieces, and the footer stroke flowed back into the phone.
 - **Decision:** One shared handset (`js/handset.js`): a keypad phone or a smartphone to match the patient, all 12 keys plus answer and decline, a fixed body with the transcript scrolling inside; unused keys explain themselves instead of calling the server; the poll only rewrites parts that changed. What Care Taker heard and the dose chip moved beside the phone. The tour preview keeps one height and its card floats beside the highlighted element (a bottom sheet on phones). Pinned stories are reached at their exact top. Each history entry carries an id in `history.state` and its scroll position is kept in `sessionStorage`: Back and refresh return to the same spot, a new link starts at the top (this replaces the "refresh goes to the top" rule from the previous round, which the owner reversed). Home sections are one-screen frames with no borders, white ones fading in from the cream; section labels are small headings, never pills. Care cards are named after the screen they land on (Nurse board, Doctor review, Family view). The footer stroke now carries on to the right, out past the edge, so the whole signature moves one way.
 - **Checks:** `ui-check` group 10 now asserts refresh and Back return to the same section and a new screen starts at the top; groups 3, 4 and 8 run the call through the new handset.
+
+## 34. CI is back, to prove the Docker start
+- **Context:** The submission review needs proof that `docker compose up` starts on a fresh clone. The last CI runs (#17 to #19) failed: at start, `server/index.js` re-copied fonts into `public/`, which the image's `node` user cannot write, so the container exited with EACCES.
+- **Decision:** The start-up copy is wrapped in try/catch (the build already copied the assets). `.github/workflows/ci.yml` is restored: `npm run check` (tests included), `npm run smoke`, then `docker compose up`, `/healthz` and the main page, with the container logs printed on failure. Reproduced and verified locally with the same image running as `node`.
+- **Checks:** `tests/repo-rules.test.js` asserts the guarded start-up copy.
