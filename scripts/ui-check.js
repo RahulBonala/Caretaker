@@ -362,17 +362,27 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     }
     if (!group9Bad) pass('9. How it works frames fit the pinned screen at 5 laptop sizes, all Care cards visible');
 
-    // 10. Refreshing the page while scrolled to the footer resets scroll to the top (scrollY === 0)
+    // 10. Refresh reloads the same view: scrolled to a section mid-page, a reload lands on that
+    //     section again (not the top, not the footer). Back from another screen returns to it too,
+    //     and a new link starts at the top.
     const refCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const refPage = await refCtx.newPage();
     await refPage.goto(`${BASE}/#home`, { waitUntil: 'networkidle' });
-    await refPage.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await refPage.waitForTimeout(100);
+    const target = await refPage.evaluate(() => Math.round(document.getElementById('features').getBoundingClientRect().top + window.scrollY));
+    await refPage.evaluate((y) => window.scrollTo(0, y), target);
+    await refPage.waitForTimeout(400);
     await refPage.reload({ waitUntil: 'networkidle' });
-    await refPage.waitForTimeout(200);
-    const scrollAfterReload = await refPage.evaluate(() => window.scrollY);
-    if (scrollAfterReload === 0) pass('10. Refreshing from the footer resets scroll position to the top (scrollY === 0)');
-    else fail(`10. Refreshing from the footer left scrollY at ${scrollAfterReload}`);
+    await refPage.waitForTimeout(1200);
+    const afterReload = await refPage.evaluate(() => Math.round(window.scrollY));
+    await refPage.evaluate(() => { location.hash = '#nurse'; });
+    await refPage.waitForTimeout(800);
+    const onNew = await refPage.evaluate(() => Math.round(window.scrollY));
+    await refPage.goBack();
+    await refPage.waitForTimeout(1500);
+    const afterBack = await refPage.evaluate(() => Math.round(window.scrollY));
+    const near = (y) => Math.abs(y - target) <= 40;
+    if (near(afterReload) && onNew === 0 && near(afterBack)) pass(`10. Refresh and Back return to the same section (${target}px); a new screen starts at the top`);
+    else fail(`10. Scroll memory: section at ${target}, after reload ${afterReload}, new screen ${onNew}, after back ${afterBack}`);
     await refCtx.close();
   } catch (err) {
     fail(`ui-check crashed: ${err.message}`);
