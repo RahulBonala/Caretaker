@@ -6,7 +6,7 @@
 // data-state on .ct-hcall drives the phone (idle, ringing, speaking, listening, processing, done, urgent).
 import { esc, icon } from './lib.js';
 import { logo } from './logo.js';
-import { careCard } from './care-card.js';
+import { ROLES as CARD_ROLES } from './care-card.js';
 
 const CALLS = [
   {
@@ -135,9 +135,12 @@ export function markup() {
         </div>
       </div>
     </div>
-    <ul class="ct-hcall__cards" id="hc-cards">
-      ${ROLES.map((r) => `<li class="ct-hcall__card" data-role="${r}"></li>`).join('')}
-    </ul>
+    <div class="ct-hcall__aside">
+      <p class="ct-hcall__tag">Every confirmed dose reaches everyone who cares.</p>
+      <ul class="ct-hcall__cards" id="hc-cards">
+        ${ROLES.map((r) => `<li class="ct-hcall__card" data-role="${r}">${liveCard(r)}</li>`).join('')}
+      </ul>
+    </div>
   </div>`;
 }
 
@@ -159,19 +162,63 @@ function setState(state, label) {
 
 function setPhase(p) { scene.dataset.phase = p; }
 
-// Update one Care card in place, so its emoji keeps moving and its fade runs smoothly.
+// The hero's live Care cards: a role mark, the screen the call lands on, one line of what happened
+// and its state. Waiting states carry a clock whose hands keep sweeping; when a card updates, its
+// line crossfades, a light passes over it and a dot runs down the connector from the phone.
+const ROLE_ICON = { nurse: 'flag', doctor: 'stethoscope', family: 'users' };
+const LIVE_STATE = {
+  scheduled: ['later', 'Scheduled', 'clock'], reviewing: ['unclear', 'Reviewing', 'clock'],
+  received: ['taken', 'Received', 'tick'], logged: ['taken', 'Logged', 'tick'], shared: ['taken', 'Shared', 'tick'],
+  urgent: ['urgent', 'Urgent', 'alert'], private: ['missed', 'Private', 'lock'],
+};
+const CLOCK = '<svg class="ct-live__clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="ct-live__hour" d="M12 12h3.2"/><path class="ct-live__minute" d="M12 12V6.6"/></svg>';
+const TICK = '<svg class="ct-live__tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path pathLength="1" d="M8 12.5l2.5 2.5L16 9.5"/></svg>';
+
+function liveMark(mark) {
+  if (mark === 'clock') return CLOCK;
+  if (mark === 'tick') return TICK;
+  return icon(mark);
+}
+
+function liveCard(role) {
+  return `<div class="ct-live" data-state="scheduled">
+    <span class="ct-live__mark" aria-hidden="true">${icon(ROLE_ICON[role])}</span>
+    <span class="ct-live__body">
+      <span class="ct-live__top"><strong>${esc(CARD_ROLES[role].name)}</strong><time class="ct-live__time tabular"></time></span>
+      <span class="ct-live__text"></span>
+      <span class="ct-live__state ct-status ct-status--later"></span>
+    </span>
+    <span class="ct-live__bar" aria-hidden="true"></span>
+  </div>`;
+}
+
 function setCard(role, [state, text, time = ''], on) {
   const li = root.querySelector(`.ct-hcall__card[data-role="${role}"]`);
-  const tpl = document.createElement('template');
-  tpl.innerHTML = careCard({ role, state, text, time, on }).trim();
-  const fresh = tpl.content.firstElementChild;
-  const card = li.querySelector('.ct-care-card');
+  const card = li.querySelector('.ct-live');
+  const [kind, label, mark] = LIVE_STATE[state] || LIVE_STATE.received;
+  const line = card.querySelector('.ct-live__text');
+  const changed = card.dataset.state !== state || line.textContent !== text;
   li.classList.toggle('is-on', on);
-  if (!card) { li.append(fresh); return; }
-  card.className = fresh.className;
-  card.dataset.state = fresh.dataset.state;
-  card.querySelector('.ct-care-card__body').replaceWith(fresh.querySelector('.ct-care-card__body'));
-  card.querySelector('.ct-care-card__meta').replaceWith(fresh.querySelector('.ct-care-card__meta'));
+  card.classList.toggle('is-on', on);
+  card.dataset.state = state;
+  card.querySelector('.ct-live__time').textContent = time;
+  const chip = card.querySelector('.ct-live__state');
+  if (chip.dataset.state !== state) {
+    chip.className = `ct-live__state ct-status ct-status--${kind}`;
+    chip.innerHTML = `${liveMark(mark)}<span>${esc(label)}</span>`;
+    chip.dataset.state = state;
+  }
+  if (line.textContent !== text) {
+    line.classList.remove('is-in');
+    line.textContent = text;
+    void line.offsetWidth;
+    line.classList.add('is-in');
+  }
+  if (changed && on) {
+    li.classList.remove('is-pulse');
+    void li.offsetWidth;
+    li.classList.add('is-pulse');
+  }
 }
 
 function applyCards(step, on = true) {
