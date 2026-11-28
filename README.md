@@ -5,7 +5,7 @@
 Voice-first hospital after-care prototype for India: patients sent home with medicines get a call at each dose time in their own language (ten Indian languages and English, picked or detected from their voice), answer by voice or keypad, and confirm a read-back before any dose is logged. It works on every device: keypad phones, smartphones, tablets, laptops and desktops.
 
 - **Theme:** Healthcare access (Scaler x Wispr Flow Hackathon, Round 2)
-- **Live demo:** `[LIVE DEMO LINK PLACEHOLDER]` (Rahul: paste deployed HTTPS URL before submitting)
+- **Live demo:** https://caretaker-seven.vercel.app
 - **Demo video (3 min):** `[VIDEO LINK PLACEHOLDER]` (Rahul: paste public/unlisted video URL before submitting)
 - **Pitch deck (PDF):** `[PITCH DECK LINK PLACEHOLDER]` (Rahul: paste exported PDF deck URL before submitting)
 - **One-command run:** `docker compose up --build` -> open `http://localhost:3000` (needs no `.env` file and no API keys)
@@ -20,7 +20,15 @@ App notifications fail on keypad phones and across language barriers, while nurs
 
 ## Screenshots
 
-`[SCREENSHOTS PLACEHOLDER: add Hospital desk, Nurse board, Patient phone (360px and desktop), Family view, and Doctor view screenshots here]`
+| Home | Hospital desk |
+|---|---|
+| ![Home: the hero call and live Care cards](docs/screenshots/home.jpg) | ![Hospital desk: register a patient and dictate the prescription](docs/screenshots/hospital-desk.jpg) |
+| **Nurse board** | **Patient phone** |
+| ![Nurse board: measures, flags and verification](docs/screenshots/nurse-board.jpg) | ![Patient phone: a dose call waiting for the read-back yes](docs/screenshots/patient-phone.jpg) |
+| **Family** | **Doctor** |
+| ![Family view: the week in the patient's own words](docs/screenshots/family.jpg) | ![Doctor: course completion, vitals and the patient's words](docs/screenshots/doctor.jpg) |
+
+<img src="docs/screenshots/patient-phone-360.jpg" alt="Patient phone at 360px wide" width="240">
 
 ## Quick start
 
