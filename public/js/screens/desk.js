@@ -158,7 +158,7 @@ export async function refresh() {
     }).join('') : `<li>${empty('No patients yet.', 'user')}</li>`;
   } catch (err) {
     failCount += 1;
-    if (!loaded && el) {
+    if (!loaded && el && failCount >= 3) {
       list.removeAttribute('aria-busy');
       list.innerHTML = `<li>${errorBox()}</li>`;
     } else if (failCount >= 3) {

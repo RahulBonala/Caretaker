@@ -94,6 +94,17 @@ export function skeleton(rows = 3) {
   return `<div class="ct-skeleton" aria-hidden="true">${bars}</div>`;
 }
 
+// A page-shaped placeholder for a screen that is still loading: a title, a line and three cards.
+export function pageSkeleton() {
+  const card = `<div class="ct-page-skeleton__card">${skeleton(4)}</div>`;
+  return `<div class="ct-page ct-page-skeleton" aria-busy="true">
+    <span class="visually-hidden">Loading</span>
+    <span class="ct-skeleton__bar ct-page-skeleton__title"></span>
+    <span class="ct-skeleton__bar ct-page-skeleton__line"></span>
+    <div class="ct-page-skeleton__cards">${card.repeat(3)}</div>
+  </div>`;
+}
+
 export function errorBox(text = 'Could not load. Check your connection.') {
   return `<div class="ct-error-box" role="alert"><span>${icon('alert')}${esc(text)}</span><button type="button" class="ct-btn ct-btn--secondary ct-btn--sm" data-retry="1">${icon('refresh')}Retry</button></div>`;
 }

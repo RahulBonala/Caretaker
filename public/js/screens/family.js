@@ -152,7 +152,7 @@ export async function refresh() {
     prevFlags = nextFlags;
   } catch (err) {
     failCount += 1;
-    if (!loaded && el) {
+    if (!loaded && el && failCount >= 3) {
       body.removeAttribute('aria-busy');
       body.innerHTML = `<section class="ct-card">${errorBox()}</section>`;
     } else if (failCount >= 3) {

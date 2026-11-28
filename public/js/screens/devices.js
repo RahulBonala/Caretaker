@@ -278,7 +278,7 @@ export async function refresh() {
     el.querySelector('#dv-ranges-by').textContent = `Set by ${s.rangesSetBy}.`;
   } catch (err) {
     failCount += 1;
-    if (!loaded && el) {
+    if (!loaded && el && failCount >= 3) {
       for (const selId of ['#dv-today', '#dv-feedback', '#dv-week', '#dv-bp', '#dv-sugar', '#dv-devices', '#dv-kinds', '#dv-ranges']) {
         const node = el.querySelector(selId);
         if (node) node.removeAttribute('aria-busy');

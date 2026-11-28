@@ -151,7 +151,7 @@ export async function refresh() {
     prevPatients = nextPatients;
   } catch (err) {
     failCount += 1;
-    if (!loaded && el) {
+    if (!loaded && el && failCount >= 3) {
       for (const sel of ['#nb-metrics', '#nb-flags', '#nb-verify', '#nb-misheard', '#nb-patients']) {
         const node = el.querySelector(sel);
         if (node) node.removeAttribute('aria-busy');

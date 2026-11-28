@@ -179,7 +179,7 @@ export async function refresh() {
       : `<li>${empty('No flags.')}</li>`;
   } catch (err) {
     failCount += 1;
-    if (!loaded && el) {
+    if (!loaded && el && failCount >= 3) {
       for (const sel of ['#dr-rows', '#dr-vitals', '#dr-r-fields', '#dr-flags']) {
         const node = el.querySelector(sel);
         if (node) node.removeAttribute('aria-busy');
