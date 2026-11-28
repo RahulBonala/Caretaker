@@ -1,7 +1,7 @@
 // Patient phone: a keypad phone that rings at each dose time and talks in the patient's language.
-import { api, post, esc, icon, hm, toast, busy, config, langTag, intentStatus, SLOT_LABEL, store, clockTime } from '../lib.js';
+import { api, post, esc, icon, hm, toast, busy, config, intentStatus, SLOT_LABEL, store, clockTime } from '../lib.js';
 import * as voice from '../voice.js';
-import { handset, kindFor, MEANING } from '../handset.js';
+import { handset, MEANING } from '../handset.js';
 
 const RING_TIMEOUT_MS = 20000;
 const KEY_TIMEOUT_MS = 10000;
@@ -20,7 +20,6 @@ let keyDeadline = 0;
 let interim = '';
 let heard = null;
 let micNote = '';
-let voiceLabel = '';
 let lastTranscriptLen = -1;
 let lastChipState = 'none';
 let lastChipLabel = '';
@@ -92,7 +91,7 @@ export function mount(root) {
             <div class="ct-phone__state" id="ph-state" role="status"></div>`;
   el.innerHTML = `
   <div class="ct-phone-page">
-    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone">${handset({ kind: 'keypad', id: 'ph', live: true, screen })}</div>
+    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone">${handset({ kind: store('ct.phone.kind') === 'keypad' ? 'keypad' : 'touch', id: 'ph', live: true, screen })}</div>
     <div class="ct-phone-page__side ct-stack">
         <div><h1>Patient phone</h1><p class="muted">What the patient hears and says. Calls follow the simulated clock. Every key works, as on a real phone.</p></div>
         <section class="ct-card">
@@ -103,6 +102,13 @@ export function mount(root) {
                 <select class="ct-select" id="ph-patient"></select></label>
               <label class="ct-field"><span class="ct-field__label">Call language</span>
                 <select class="ct-select" id="ph-lang"></select></label>
+            </div>
+            <div class="ct-field">
+              <span class="ct-field__label" id="ph-kind-label">Patient's phone</span>
+              <div class="ct-segmented ct-segmented--fill" role="radiogroup" aria-labelledby="ph-kind-label" id="ph-kind">
+                <button type="button" class="ct-segmented__item" role="radio" data-kind="touch">${icon('phone')}Smartphone</button>
+                <button type="button" class="ct-segmented__item" role="radio" data-kind="keypad">${icon('keypad')}Keypad phone</button>
+              </div>
             </div>
             <div id="ph-info" class="muted small"></div>
             <div class="ct-row">
@@ -128,14 +134,19 @@ export function mount(root) {
             <div class="ct-choices" id="ph-samples"></div>
           </form>
         </section>
-        <section class="ct-card">
-          <div class="ct-card__head"><h2>Voice</h2></div>
-          <p id="ph-voice" class="small"></p>
-        </section>
     </div>
   </div>`;
 
+  // The simulated clock moves from the top of the page to right above the phone.
+  const clock = document.querySelector('#view > .ct-simclock');
+  if (clock) el.querySelector('#ph-device').prepend(clock);
   el.querySelector('#ph-patient').addEventListener('change', (e) => selectPatient(e.target.value));
+  el.querySelector('#ph-kind').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-kind]');
+    if (!b) return;
+    store('ct.phone.kind', b.dataset.kind);
+    renderPhone();
+  });
   el.querySelector('#ph-lang').addEventListener('change', (e) => changeLanguage(e.target.value));
   el.querySelector('#ph-next').addEventListener('click', (e) => nextSlot(e.currentTarget));
   el.querySelector('#ph-real').addEventListener('click', (e) => realCall(e.currentTarget));
@@ -222,8 +233,6 @@ async function changeLanguage(code) {
   patients = await api('/api/patients');
   const p = patients.find((x) => x.id === pid);
   L = cfg.langs.find((l) => l.code === (p && p.lang)) || cfg.langs[0];
-  const clips = (cfg.audio && cfg.audio[L.code]) || [];
-  voiceLabel = (await voice.outputMode(L.speechCode, cfg.keys.sarvam, clips)).label;
   lastTranscriptLen = -1;
   renderSelect();
   await refresh();
@@ -239,9 +248,6 @@ async function selectPatient(id) {
   L = cfg.langs.find((l) => l.code === (p && p.lang)) || cfg.langs[0];
   call = null; phase = 'idle'; heard = null; interim = ''; lastTranscriptLen = -1;
   lastChipState = 'none'; lastChipLabel = ''; lastChipCallId = null;
-  const clips = (cfg.audio && cfg.audio[L.code]) || [];
-  const out = await voice.outputMode(L.speechCode, cfg.keys.sarvam, clips);
-  voiceLabel = out.label;
   micNote = voice.canRecognize() ? '' : (cfg.keys.sarvam ? 'This browser has no speech recognition. Sarvam speech to text will be used.' : 'This browser has no speech recognition. Use Chrome, or type the reply here.');
   renderSelect();
   await refresh();
@@ -255,8 +261,6 @@ export async function refresh() {
   const p = patients.find((x) => x.id === pid);
   if (p && cfg && (!L || L.code !== p.lang)) {
     L = cfg.langs.find((l) => l.code === p.lang) || cfg.langs[0];
-    const clips = (cfg.audio && cfg.audio[L.code]) || [];
-    voiceLabel = (await voice.outputMode(L.speechCode, cfg.keys.sarvam, clips)).label;
     lastTranscriptLen = -1;
   }
   if (!el.querySelector('#ph-patient').matches(':focus')) renderSelect();
@@ -282,13 +286,17 @@ function renderPhone() {
   const p = patients.find((x) => x.id === pid);
   // The handset matches the patient's own phone: a keypad phone or a smartphone.
   const hs = el.querySelector('.ct-hs');
-  const kind = kindFor(p && p.phoneType);
+  // Smartphone by default (most patients have one); the toggle shows the same call on a keypad phone.
+  const kind = store('ct.phone.kind') === 'keypad' ? 'keypad' : 'touch';
+  el.querySelectorAll('#ph-kind [data-kind]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kind === kind)));
   if (hs.dataset.kind !== kind) {
     hs.classList.replace(`ct-hs--${hs.dataset.kind}`, `ct-hs--${kind}`);
     hs.dataset.kind = kind;
   }
   hs.classList.toggle('is-ringing', phase === 'ringing');
-  hs.classList.toggle('is-oncall', !!call && call.status === 'active' && phase !== 'idle');
+  // Compact caller while a call is under way or its words are still on screen; the big caller
+  // only for the idle and ringing screens.
+  hs.classList.toggle('is-oncall', !!call && call.status !== 'ringing' && (call.transcript || []).length > 1);
   hs.classList.toggle('is-keys', phase === 'waitingKey');
   if (L && L.ui) {
     el.querySelectorAll('.ct-hs__key[data-key]').forEach((b) => {
@@ -296,7 +304,7 @@ function renderPhone() {
       b.setAttribute('aria-label', m && L.ui[m] ? `${b.dataset.key}, ${L.ui[m]}` : b.dataset.key);
     });
   }
-  el.querySelector('#ph-who').textContent = p ? `${p.name}, ${p.phoneType === 'keypad' ? 'keypad phone' : 'smartphone'}` : 'No patient';
+  el.querySelector('#ph-who').textContent = p ? `${p.name}, ${kind === 'keypad' ? 'keypad phone' : 'smartphone'}` : 'No patient';
   el.querySelector('#ph-time').textContent = clockTime();
 
   const sub = el.querySelector('#ph-sub');
@@ -369,7 +377,6 @@ function renderPhone() {
   }
   samples.querySelectorAll('.ct-chip').forEach((b) => { b.disabled = !canType; });
   put('#ph-micnote', micNote ? `<div class="ct-notice ct-notice--warn">${icon('mic')}<p>${esc(micNote)}</p></div>` : '');
-  put('#ph-voice', L ? `${esc(L.name)} (${esc(L.nativeName)}), speech code ${esc(L.speechCode)} ${langTag(L)}<br>${esc(voiceLabel)}<br>Speech recognition: ${voice.canRecognize() ? 'available in this browser' : 'not available in this browser'}` : '');
   if (p) {
     const rx = p.prescriptions[0];
     put('#ph-info', rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, day ${rx.day} of ${rx.days}. ${p.nextDue ? `Next dose ${esc(hm(p.nextDue))}.` : 'No doses left.'}${p.callsStopped ? ' The patient asked to stop calls.' : ''}` : 'No prescription yet.');
@@ -480,8 +487,6 @@ async function processTurn(c, t) {
     const next = cfg.langs.find((l) => l.code === c.lang);
     if (next) {
       L = next;
-      const clips = (cfg.audio && cfg.audio[L.code]) || [];
-      voiceLabel = (await voice.outputMode(L.speechCode, cfg.keys.sarvam, clips)).label;
       renderSelect();
       toast(`Language switched to ${L.name} (${L.nativeName})`);
     }

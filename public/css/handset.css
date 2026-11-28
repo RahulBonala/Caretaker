@@ -115,7 +115,8 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
 .ct-hs.is-oncall .ct-phone__avatar { width: var(--space-6); height: var(--space-6); }
 .ct-hs.is-oncall .ct-phone__avatar .ct-icon { width: 1.1em; height: 1.1em; }
 .ct-hs.is-oncall .ct-phone__caller-name { font-size: var(--text-md); }
-.ct-hs.is-oncall #ph-sub { margin-left: auto; }
+.ct-hs.is-oncall .ct-phone__caller-name { white-space: nowrap; }
+.ct-hs.is-oncall #ph-sub { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-hs .ct-phone__transcript { flex: 1; min-height: 3rem; max-height: none; overflow-y: auto; overscroll-behavior: contain; font-size: var(--text-sm); scroll-behavior: smooth; }
 .ct-hs .ct-phone__line { padding: var(--space-1) var(--space-2); }
 .ct-hs .ct-phone__line-en { font-size: var(--text-xs); }
