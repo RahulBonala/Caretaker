@@ -1,5 +1,6 @@
 'use strict';
-require('../scripts/copy-assets');
+// The build already copied the assets; a read-only image (Docker runs as node) must still start.
+try { require('../scripts/copy-assets'); } catch (err) { console.warn(`Asset copy skipped: ${err.code || err.message}`); }
 const { createApp } = require('./app');
 const store = require('./store');
 

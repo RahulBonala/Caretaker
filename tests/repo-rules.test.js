@@ -75,3 +75,8 @@ test('Care cards have no border', () => {
   const rule = css.slice(css.indexOf('.ct-care-card {'), css.indexOf('}', css.indexOf('.ct-care-card {')));
   assert.match(rule, /border:\s*0/, '.ct-care-card must set border: 0');
 });
+
+test('server starts even when public/ is read-only (Docker runs as node)', () => {
+  const src = read('server/index.js');
+  assert.match(src, /try\s*\{\s*require\('\.\.\/scripts\/copy-assets'\);\s*\}\s*catch/, 'copy-assets at start must be wrapped in try/catch');
+});
