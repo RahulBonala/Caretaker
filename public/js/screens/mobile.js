@@ -1,7 +1,7 @@
 // Mobile application prototype (#mobile) for both Patients/Families and Doctors/Nurses.
 // Covers the complete mobile flow: 1. Onboarding tour -> 2. Login -> 3. First-time setup -> 4. Live 4-tab app,
 // wired directly to the live Express REST API and shared data/db.json store.
-import { api, post, esc, icon, hm, when, dayName, toast, busy, config, status, slotStatus, intentStatus, flagStatus, progress, empty, skeleton, SLOT_LABEL, store, clockTime } from '../lib.js';
+import { api, post, esc, icon, hm, when, dayName, toast, busy, config, status, intentStatus, flagStatus, progress, empty, skeleton, SLOT_LABEL, store, clockTime } from '../lib.js';
 import * as voice from '../voice.js';
 import { renderDoseChip } from './phone.js';
 import { handset, MEANING } from '../handset.js';

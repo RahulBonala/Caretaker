@@ -44,7 +44,7 @@ function rankVoice(v, targetCode) {
   return score;
 }
 
-export async function findVoice(speechCode) {
+async function findVoice(speechCode) {
   const voices = await voicesReady();
   const code = String(speechCode || 'en-IN').replace('_', '-').toLowerCase();
   const candidates = voices
@@ -54,7 +54,7 @@ export async function findVoice(speechCode) {
   return candidates[0] ? candidates[0].v : null;
 }
 
-export function resolveClip(lineId, clips = []) {
+function resolveClip(lineId, clips = []) {
   if (!lineId || !Array.isArray(clips) || !clips.length) return null;
   for (const ext of ['.mp4', '.m4a', '.mp3', '.wav', '.ogg']) {
     if (clips.includes(`${lineId}${ext}`)) return `${lineId}${ext}`;
@@ -64,15 +64,6 @@ export function resolveClip(lineId, clips = []) {
 }
 
 // Describes how lines will be voiced, for the screen.
-export async function outputMode(speechCode, sarvamKey, clips = []) {
-  const hasRecorded = Array.isArray(clips) && clips.length > 0;
-  if (hasRecorded) return { mode: 'file', label: 'Recorded voiceover audio (MP4/MP3)' };
-  if (sarvamKey) return { mode: 'sarvam', label: 'Sarvam voice' };
-  const v = await findVoice(speechCode);
-  if (v) return { mode: 'browser', label: `Browser voice: ${v.name}` };
-  return { mode: 'file', label: `No browser voice for ${speechCode}. Audio files, then text.` };
-}
-
 // Prepares text so browser TTS pronounces hospital terms, meal slots, and times naturally.
 function cleanForSpeech(text, langCode) {
   let s = String(text || '');
@@ -159,47 +150,39 @@ function play(src) {
   });
 }
 
-let speaking = false;
-export const isSpeaking = () => speaking;
-
 // Speaks one line. Returns how it was voiced: file, sarvam, browser or text.
 export async function speakLine(line, speechCode, { sarvamKey = false, clips = [] } = {}) {
-  speaking = true;
-  try {
-    const lineLang = (line && line.lang) || 'en';
-    const targetSpeechCode = LANG_SPEECH[lineLang] || speechCode || 'en-IN';
-    const clipFile = resolveClip(line && line.lineId, clips);
-    if (clipFile) {
-      try {
-        await play(`/audio/${lineLang}/${clipFile}`);
-        return 'file';
-      } catch { /* fall through if file cannot play */ }
-    }
-    // Single-sample regional languages (ta, gu, ml, mr, or, pa) include a combined opening sample.mp4:
-    // greeting plays sample.mp4, so skip duplicate robotic TTS for progress/askTaken in the same opening turn.
-    if (resolveClip('sample', clips) && (line.lineId === 'progress' || line.lineId === 'askTaken')) {
-      await wait(navigator.webdriver ? 40 : 250);
+  const lineLang = (line && line.lang) || 'en';
+  const targetSpeechCode = LANG_SPEECH[lineLang] || speechCode || 'en-IN';
+  const clipFile = resolveClip(line && line.lineId, clips);
+  if (clipFile) {
+    try {
+      await play(`/audio/${lineLang}/${clipFile}`);
       return 'file';
-    }
-    if (sarvamKey) {
-      try {
-        const r = await post('/api/tts', { text: line.text, lang: lineLang });
-        if (r && r.audio) { await play(`data:${r.mime || 'audio/wav'};base64,${r.audio}`); return 'sarvam'; }
-      } catch { /* fall through to browser voice */ }
-    }
-    const voice = await findVoice(targetSpeechCode);
-    if (voice) return await speakSynth(line.text, voice, lineLang);
-    // Final fallback if lineId.mp4 or lineId.mp3 was dropped in after config loaded
-    for (const ext of ['.mp4', '.mp3']) {
-      if (clips.includes(line.lineId)) {
-        try { await play(`/audio/${lineLang}/${line.lineId}${ext}`); return 'file'; } catch { /* ignore */ }
-      }
-    }
-    await wait(readingTime(line.text));
-    return 'text';
-  } finally {
-    speaking = false;
+    } catch { /* fall through if file cannot play */ }
   }
+  // Single-sample regional languages (ta, gu, ml, mr, or, pa) include a combined opening sample.mp4:
+  // greeting plays sample.mp4, so skip duplicate robotic TTS for progress/askTaken in the same opening turn.
+  if (resolveClip('sample', clips) && (line.lineId === 'progress' || line.lineId === 'askTaken')) {
+    await wait(navigator.webdriver ? 40 : 250);
+    return 'file';
+  }
+  if (sarvamKey) {
+    try {
+      const r = await post('/api/tts', { text: line.text, lang: lineLang });
+      if (r && r.audio) { await play(`data:${r.mime || 'audio/wav'};base64,${r.audio}`); return 'sarvam'; }
+    } catch { /* fall through to browser voice */ }
+  }
+  const voice = await findVoice(targetSpeechCode);
+  if (voice) return await speakSynth(line.text, voice, lineLang);
+  // Final fallback if lineId.mp4 or lineId.mp3 was dropped in after config loaded
+  for (const ext of ['.mp4', '.mp3']) {
+    if (clips.includes(line.lineId)) {
+      try { await play(`/audio/${lineLang}/${line.lineId}${ext}`); return 'file'; } catch { /* ignore */ }
+    }
+  }
+  await wait(readingTime(line.text));
+  return 'text';
 }
 
 export function stopSpeaking() {

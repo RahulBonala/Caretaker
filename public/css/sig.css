@@ -104,7 +104,6 @@
   .ct-sig__say, .ct-sig__track, .ct-sig__wire { font-size: var(--text-xs); }
 }
 
-
 @media (prefers-reduced-motion: reduce) {
   .ct-sig, .ct-sig * { animation: none !important; transition: none !important; }
 }

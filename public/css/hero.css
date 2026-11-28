@@ -202,7 +202,6 @@
 @keyframes ct-live-fill { 0% { opacity: 1; transform: scaleX(0); } 70% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1); } }
 .ct-hcall__card.is-pulse .ct-live[data-state="urgent"] { animation: ct-live-nudge 420ms var(--ease-in-out) 2; }
 @keyframes ct-live-nudge { 0%, 100% { translate: 0; } 25% { translate: calc(-1 * var(--space-1)) 0; } 75% { translate: var(--space-1) 0; } }
-@keyframes ct-chip-in { from { opacity: 0; transform: scale(0.92); } }
 .ct-dose-chip--hero {
   border: 0;
   background: transparent;

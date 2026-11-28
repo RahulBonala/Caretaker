@@ -56,7 +56,7 @@ export function initMotion() {
 
 // Where a section should land: pinned stories carry their own room for the navbar, so they
 // start exactly at the top of the screen; anything else sits just under the floating navbar.
-export function sectionY(target) {
+function sectionY(target) {
   const pinned = target.matches('[data-story]') && target.dataset.mode !== 'stacked';
   const offset = pinned ? 0 : (document.querySelector('.ct-pill-header')?.offsetHeight || 96);
   return Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - offset));
@@ -68,7 +68,7 @@ export function scrollToSection(target, { instant = false } = {}) {
 }
 
 // Jump at once, with no glide (route changes, refresh and back).
-export function jumpTo(y) {
+function jumpTo(y) {
   window.scrollTo(0, y);
   if (lenis) {
     if (typeof lenis.resize === 'function') lenis.resize();

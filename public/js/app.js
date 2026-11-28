@@ -28,7 +28,6 @@ const TITLES = {
 const POLL_MS = 2000;
 const ROLE_SCREENS = ['desk', 'nurse', 'phone', 'family', 'doctor', 'devices'];
 let current = null;
-let currentKey = null;
 let timer = null;
 
 function parseHash() {
@@ -56,7 +55,6 @@ function doRoute() {
   closeMenus();
   if (current && current.unmount) current.unmount();
   current = SCREENS[key];
-  currentKey = key;
   document.title = key === 'home' ? `Care Taker: ${TITLES.home}` : `${TITLES[key]} | Care Taker`;
   const view = document.getElementById('view');
   view.className = key === 'home' ? 'ct-home' : 'ct-page';
@@ -107,8 +105,6 @@ async function tick() {
   }
   timer = setTimeout(tick, POLL_MS);
 }
-
-export function activeRoute() { return currentKey; }
 
 // ---- top bar menus --------------------------------------------------------------
 const navbar = document.querySelector('.ct-pill-navbar');

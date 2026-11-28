@@ -88,11 +88,6 @@ One outline style, 1.5 stroke, round caps, inline SVG symbols in each page (`<sv
 
 ## Components
 
-### `ct-banner`
-```html
-<div class="ct-banner" role="note"><svg class="ct-icon"><use href="#i-info"/></svg>Sample data. Not medical advice.</div>
-```
-
 ### `ct-app-bar` with the role switcher
 ```html
 <header class="ct-app-bar"><div class="ct-app-bar__inner">
@@ -189,14 +184,11 @@ One realistic phone for the Patient phone screen and the tour (`js/handset.js`, 
 `ct-tag` (for "Language under review"), `ct-quote` (patient's exact words, marigold rule), `ct-notice` (inline information, `--warn`, `--urgent`), `ct-list`, `ct-dl`, `ct-week` (seven-day strip), `ct-footer`, `ct-legal` (legal page column).
 
 ### Product website, guided tour, and mobile app shell
-- `ct-primary-nav`: top-bar links for the product website (`#home`), interactive application tour (`#tour`), and mobile app prototype (`#mobile`).
-- `ct-band`, `ct-band--surface`, `ct-hero`, `ct-proof-list`: landing page sections alternating warm paper (`--color-bg`) and white (`--color-surface`). There are no borders between sections: on home (`#view.ct-home`) each white section fades in from the paper and back out, and every section keeps the same 48px above and below its content (32px on phones), with no forced height, so sections follow each other without empty bands.
+- `ct-band`, `ct-band--surface`: landing page sections alternating warm paper (`--color-bg`) and white (`--color-surface`). There are no borders between sections: on home (`#view.ct-home`) each white section fades in from the paper and back out, and every section keeps the same 48px above and below its content (32px on phones), with no forced height, so sections follow each other without empty bands.
 - `ct-eyebrow`: the small section label above a title. Uppercase, `--text-xs`, bold, wide tracking, in `--color-primary` (marigold on the dark stories). Never a pill: no background, border or dot.
 - `ct-page-head`: the head of a role screen. Title on the left; the patient picker (`ct-field--picker`) and page actions on the right, on the title's baseline; under the title, full width, on phones.
 - `ct-persona`: the two persona cards on home. Label, title, text, list, then the actions pinned to the bottom so both cards' buttons share one line.
 - `ct-device`: the mobile app prototype's phone. A 9:19.5 body sized to the viewport with island, side buttons, status bar (time, signal, battery), tab bar and home indicator; the app scrolls inside. Under 480px the bezel goes and the app is the page.
-- `ct-split` and `ct-method`: two-column explanation contrasting deterministic clinical rules with optional, off-by-default keyed adapters.
-- `ct-rail`: three-stage workflow rail (`Discharge`, `Voice follow-up`, `Clinical escalation`).
 - `ct-walk`: the guided product tour (see "Components added on 28 Nov, second round").
 - `ct-compare`: side-by-side comparison grid that collapses into stacked cards under 800px.
 - `ct-faq`: accessible `<details>` / `<summary>` accordion with 48px minimum tap rows.
@@ -219,9 +211,6 @@ One realistic phone for the Patient phone screen and the tour (`js/handset.js`, 
 
 ### `ct-pill-navbar`
 The floating top bar. A grid with areas `brand toggle roles clock cta`: one row from 1360px, two rows from 900px, three rows on phones. Every label keeps `white-space: nowrap`; the role links become a swipe row on phones instead of wrapping. A 2px scroll progress line runs along the bottom edge (CSS scroll timeline, no script).
-
-### `ct-v2r` (voice to report, removed on 28 Nov, replaced by `ct-hcall`)
-Spoken words on a curve, a waveform pill with a status chip below (Listening, Processing, Writing the report, Report created), a dark band carrying the clean report, and a `ct-v2r__report` card that shows the report as it lands in Care Taker. `data-state` on the section drives the animation. Stacks vertically under 900px.
 
 ### `ct-index`
 Numbered rows (01, 02 ...) in two ruled columns, one on narrow screens. Put `data-reveal-group` on the list so rows rise in one after another.
@@ -251,11 +240,11 @@ A line-art doctor writes a prescription on an Rx pad; the handwriting lifts off 
 ### `ct-story` (pinned scroll story)
 Dark band. `ct-story--4` and `ct-story--6` set the scroll length. Left: `ct-story__tab` list with the active step as a white pill. Right: `ct-story__panel` with copy and a `ct-ui` card whose `ct-ui__step` rows arrive in turn when the panel becomes active.
 
-### `ct-ui`
-Small product cards used inside stories: `ct-ui__row`, `ct-ui__bubble`, `ct-ui__chips`, `ct-ui__flag`, `ct-ui__week`, `ct-ui__bar`, `ct-ui__tiles`, and `ct-ui--keypad` for the keypad phone.
+### `ct-ui` pieces
+Small product pieces used inside the story screens: `ct-ui__row` (a labelled line), `ct-ui__bubble` (a line of the call, bot or patient) and `ct-ui__week` (the seven-day strip).
 
-### `ct-langs`, `ct-langpick`, `ct-every`, `ct-simclock`
-Language tiles in native script, the patient app language picker (`aria-pressed` marks the current one), the four-device row, and the simulated time chip on role screens.
+### `ct-langpick`, `ct-every`, `ct-simclock`
+The patient app language picker (`aria-pressed` marks the current one), the four-device row, and the simulated time chip on role screens.
 
 ### `ct-sig` (footer signature loop)
 A dotted line loops without stop on the left, carrying "I took my tablet at 1:00 pm" in several languages. Each loop (9.6 s): the "Care Taker" letters shrink into dots, fly left past the phone and fill the gap after "1:00 pm"; the dots ride the line into the phone; the phone shows a tick, then the heart, then a check-in badge, while "Checked in" replaces the wordmark; then the wordmark returns. The moving line is the clock. Styles in `sig.css`. Only transform, opacity, clip-path and SVG stroke animate, with `--ease-out` and `--ease-in-out`. Paused off screen and in hidden tabs; reduced motion shows the static logo and wordmark. Brand files and rules: `docs/BRAND.md`.

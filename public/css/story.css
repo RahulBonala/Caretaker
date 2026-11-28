@@ -107,7 +107,6 @@
 .ct-scr__title strong { display: block; font-size: var(--text-sm); }
 .ct-scr__title strong + span { display: block; font-size: var(--text-xs); color: var(--color-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-scr__clock { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--color-ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ct-scr__zero { color: var(--status-taken); font-size: var(--text-md); }
 .ct-scr__body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
 .ct-scr__cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-items: start; }
 @container (min-width: 28rem) { .ct-scr__cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
@@ -121,14 +120,7 @@
 .ct-frame .ct-ui__ok > span:first-child .ct-icon { color: inherit; }
 .ct-frame .ct-ui__bubble { font-size: var(--text-sm); max-width: 94%; }
 .ct-frame .ct-ui__bubble span[lang] { display: block; margin: 0; font-size: inherit; color: inherit; }
-.ct-frame .ct-ui__chip { font-size: var(--text-xs); }
-.ct-frame .ct-ui__flag { font-size: var(--text-xs); }
-.ct-frame .ct-ui__flag .ct-status, .ct-frame .ct-ui__row .ct-status { font-size: var(--text-xs); padding: 2px var(--space-2); }
-.ct-frame .ct-ui__flag .ct-quote { font-size: var(--text-sm); }
-.ct-frame .ct-ui__tile { padding: var(--space-2); }
-.ct-frame .ct-ui__tile strong { font-size: var(--text-lg); }
-.ct-frame .ct-ui__tile span { font-size: var(--text-xs); }
-.ct-frame .ct-ui__bar { font-size: var(--text-xs); }
+ .ct-frame .ct-ui__row .ct-status { font-size: var(--text-xs); padding: 2px var(--space-2); }
 .ct-frame .ct-ui__wave { height: 0.9rem; }
 .ct-scr__week { gap: 3px; }
 .ct-scr__week > span { min-height: 2.5rem; justify-content: center; }
@@ -201,16 +193,6 @@
 .ct-scr__flaghead time { margin-left: auto; font-size: var(--text-xs); color: var(--color-ink-muted); }
 .ct-scr__flag p { margin: 0; font-size: var(--text-xs); color: var(--color-ink-muted); }
 .ct-scr__flag .ct-quote { font-size: var(--text-sm); font-weight: var(--weight-medium); }
-
-/* Keypad phone (Features) */
-.ct-scr__lcd { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink); }
-.ct-scr__pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-.ct-scr__pad span {
-  display: flex; flex-direction: column; align-items: center; padding: var(--space-2) 0; border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-ink-inverse) 14%, transparent); color: var(--color-ink-inverse); font-size: var(--text-xs);
-}
-.ct-scr__pad b { font-size: var(--text-xl); }
-.ct-scr__pad .ct-scr__pad-wide { grid-column: 1 / -1; }
 
 /* ---------- Rows arrive in turn when their step becomes active ---------- */
 .ct-seq { opacity: 0; transform: translateY(10px); transition: opacity 400ms var(--ease-out), transform 400ms var(--ease-out); }

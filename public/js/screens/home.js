@@ -136,7 +136,6 @@ export async function mount(root, params) {
       </div>
     </section>
 
-    <!-- 8. Interactive Tour Section -->
     <section class="ct-band" id="tour-band" aria-labelledby="tour-band-title">
       <div class="ct-band__inner">
         <div class="ct-section-head ct-reveal">
@@ -151,7 +150,6 @@ export async function mount(root, params) {
       </div>
     </section>
 
-    <!-- 9. Mobile Prototypes Section -->
     <section class="ct-band ct-band--surface" aria-labelledby="personas-title">
       <div class="ct-band__inner">
         <div class="ct-section-head ct-reveal">
@@ -195,7 +193,6 @@ export async function mount(root, params) {
       </div>
     </section>
 
-    <!-- 10. Comparison Table Section -->
     <section class="ct-band" aria-labelledby="cmp-title">
       <div class="ct-band__inner ct-stack--lg">
         <div class="ct-section-head__copy ct-reveal">
@@ -219,7 +216,6 @@ export async function mount(root, params) {
       </div>
     </section>
 
-    <!-- 11. FAQ Section -->
     <section class="ct-band ct-band--surface" aria-labelledby="faq-title">
       <div class="ct-band__inner">
         <div class="ct-faq">
