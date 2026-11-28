@@ -4,8 +4,8 @@
 //             wordmark, and out to the right edge. The reply line carries one reply per loop:
 //             "I took my tablet at 1:00 pm", then the same reply in Telugu, Hindi or Tamil
 //   dissolve  each wordmark letter unravels into a short line on the right-hand line; the lines join
-//             end to end into one solid stroke, which flows left into the phone just as the reply
-//             reaches the phone from the other side
+//             end to end into one solid stroke, which flows on to the right along the line and out
+//             past the right edge just as the reply reaches the phone, so everything moves one way
 //   tick      the phone shows a tick
 //   heart     the heart comes back with one soft beat
 //   checked   a check-in badge on the phone, and "Checked in" with a mark replaces the wordmark
@@ -23,7 +23,7 @@ const STAG = 45;    // ms between one letter unravelling and the next
 const DRAW = 380;   // ms a letter takes to unravel into its line
 const JOIN = 280;   // ms the lines take to close up end to end
 const HOLD = 160;   // ms the joined stroke draws back a hair before it is pulled
-const SLIDE = 900;  // ms the stroke takes to flow into the phone
+const SLIDE = 1100; // ms the stroke takes to flow out past the right edge
 
 const EN = 'I took my tablet at 1:00 pm';
 // One reply per loop, English every other loop.
@@ -235,9 +235,10 @@ function layout() {
   $('.ct-sig__wire--under').setAttribute('d', hline(y, lx, nx));
   $('.ct-sig__wire--tail').setAttribute('d', hline(y, nx, Math.max(nx + 0.1, rx)));
   $('.ct-sig__wire--out').setAttribute('d', hline(y, rx, edgeR));
-  // The stroke path runs right to left, from just past the wordmark into the middle of the phone.
-  const xs = rects[rects.length - 1].right - box.left + labelFs * 0.15;
-  const xe = frame.left - box.left + frame.width * 0.5;
+  // The stroke path runs right to left, from the right edge of the page back to the phone, so the
+  // joined stroke can flow on to the right and leave past the edge.
+  const xs = edgeR;
+  const xe = exit;
   threads.forEach((t) => t.setAttribute('d', hline(y, xs, xe)));
   const rest = rects.map((r) => ({ s0: xs - (r.right - box.left) + w0 / 2 + inset, l0: Math.max(1, r.width - w0 - inset * 2) }));
 
@@ -276,7 +277,7 @@ function layout() {
 
   geo = {
     tp, track, threads, under: $('.ct-sig__wire--under'), S, K, u0, q0: dots[0], labelFs,
-    stroke: { rest, w0, len: xs - xe, enter: xs - exit },
+    stroke: { rest, w0, len: xs - xe },
   };
   paint();
 }
@@ -298,12 +299,12 @@ function phaseAt(x) {
 function cancel(list) { list.forEach((a) => a.cancel()); list.length = 0; }
 
 // Each letter unravels into a line where it stands; the lines close up end to end into one solid
-// stroke, which is pulled left along the line into the phone.
+// stroke, which draws back a hair, then flows right along the line and out past the right edge.
 function launch(now) {
   const J = now + (Math.ceil(p) - p) * LOOP * 1000;
   const inOut = token('--ease-in-out', 'ease-in-out');
   const out = token('--ease-out', 'ease-out');
-  const { rest, w0, len, enter } = geo.stroke;
+  const { rest, w0, len } = geo.stroke;
   const letters = [...root.querySelectorAll('.ct-sig__glyph')].filter((g) => g.textContent.trim());
   const n = letters.length;
   const pull = J - SLIDE;
@@ -313,12 +314,12 @@ function launch(now) {
   const at = (t) => Math.min(1, Math.max(0, (t - now) / total));
   const big = Math.ceil(len * 4 + 100); // gap after each dash, long enough that it never repeats
   const ant = geo.labelFs * 0.04;
-  // Joined: the first letter stays put, the others close up behind it.
+  // Joined: the last letter stays put, the others close up behind it, toward the right.
   const tight = [];
-  let acc = rest[0].s0;
-  rest.forEach((r, i) => { if (i) acc -= r.l0; tight[i] = acc; });
-  // Pulled until the tail of the stroke has gone behind the edge of the phone.
-  const shift = enter - tight[n - 1] + w0;
+  tight[n - 1] = rest[n - 1].s0;
+  for (let i = n - 2; i >= 0; i--) tight[i] = tight[i + 1] + rest[i + 1].l0;
+  // Carried right until the tail of the stroke (the first letter) has passed the right edge.
+  const shift = tight[0] + rest[0].l0 + w0;
 
   letters.forEach((g, i) => {
     const appear = join - DRAW - (n - 1 - i) * STAG;
@@ -336,9 +337,9 @@ function launch(now) {
       kf(appear + DRAW, s0, l0, 1, 'linear'),
       kf(join, s0, l0, 1, inOut),
       kf(joined, tight[i], l0, 1, out),
-      kf(pull, tight[i] - ant, l0, 1, inOut),
-      kf(J, tight[i] + shift, l0, 1, 'linear'),
-      kf(J + 60, tight[i] + shift, l0, 0, 'linear'),
+      kf(pull, tight[i] + ant, l0, 1, inOut),
+      kf(J, tight[i] - shift, l0, 1, 'linear'),
+      kf(J + 60, tight[i] - shift, l0, 0, 'linear'),
     ], { duration: total, fill: 'none' }));
     anims.push(g.animate(
       [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.96, 0.1)' }],
