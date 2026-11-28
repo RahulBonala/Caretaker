@@ -1,5 +1,5 @@
 // Patient phone: a keypad phone that rings at each dose time and talks in the patient's language.
-import { api, post, esc, icon, hm, toast, busy, config, intentStatus, SLOT_LABEL, store, clockTime } from '../lib.js';
+import { api, post, esc, icon, hm, toast, busy, config, intentStatus, callLine, paint, SLOT_LABEL, store, clockTime } from '../lib.js';
 import * as voice from '../voice.js';
 import { handset, MEANING } from '../handset.js';
 
@@ -318,7 +318,7 @@ function renderPhone() {
   const items = call ? call.transcript : [];
   if (items.length !== lastTranscriptLen) {
     lastTranscriptLen = items.length;
-    box.innerHTML = items.length ? items.map(line).join('') : `<p class="ct-phone__line ct-phone__line--system">No call yet</p>`;
+    box.innerHTML = items.length ? items.map((t) => callLine(t, L ? L.code : 'en')).join('') : `<p class="ct-phone__line ct-phone__line--system">No call yet</p>`;
     box.scrollTop = box.scrollHeight;
   }
   el.querySelector('#ph-live').textContent = phase === 'listening' && interim ? interim : '';
@@ -376,28 +376,11 @@ function renderPhone() {
     samples.dataset.key = sampleKey;
   }
   samples.querySelectorAll('.ct-chip').forEach((b) => { b.disabled = !canType; });
-  put('#ph-micnote', micNote ? `<div class="ct-notice ct-notice--warn">${icon('mic')}<p>${esc(micNote)}</p></div>` : '');
+  paint(el.querySelector('#ph-micnote'), micNote ? `<div class="ct-notice ct-notice--warn">${icon('mic')}<p>${esc(micNote)}</p></div>` : '');
   if (p) {
     const rx = p.prescriptions[0];
-    put('#ph-info', rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, day ${rx.day} of ${rx.days}. ${p.nextDue ? `Next dose ${esc(hm(p.nextDue))}.` : 'No doses left.'}${p.callsStopped ? ' The patient asked to stop calls.' : ''}` : 'No prescription yet.');
+    paint(el.querySelector('#ph-info'), rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, day ${rx.day} of ${rx.days}. ${p.nextDue ? `Next dose ${esc(hm(p.nextDue))}.` : 'No doses left.'}${p.callsStopped ? ' The patient asked to stop calls.' : ''}` : 'No prescription yet.');
   }
-}
-
-// Sets markup only when it differs from what is shown.
-function put(sel, html) {
-  const n = el.querySelector(sel);
-  if (n && n.dataset.html !== html) { n.innerHTML = html; n.dataset.html = html; }
-}
-
-function line(t) {
-  if (t.who === 'system') return `<p class="ct-phone__line ct-phone__line--system">${esc(t.text)}</p>`;
-  if (t.who === 'bot') {
-    const isEn = L && L.code === 'en';
-    const mainText = (isEn && t.en) ? t.en : t.text;
-    const en = (!isEn && t.en && t.en !== mainText) ? `<span class="ct-phone__line-en">${esc(t.en)}</span>` : '';
-    return `<p class="ct-phone__line ct-phone__line--bot" lang="${esc(L ? L.code : 'en')}">${esc(mainText)}${en}</p>`;
-  }
-  return `<p class="ct-phone__line ct-phone__line--patient">${esc(t.text || '(silence)')}<span class="ct-phone__line-en">${esc(t.label || '')}</span></p>`;
 }
 
 // ---- call actions -------------------------------------------------------------

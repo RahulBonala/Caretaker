@@ -1,7 +1,7 @@
 // Mobile application prototype (#mobile) for both Patients/Families and Doctors/Nurses.
 // Covers the complete mobile flow: 1. Onboarding tour -> 2. Login -> 3. First-time setup -> 4. Live 4-tab app,
 // wired directly to the live Express REST API and shared data/db.json store.
-import { api, post, esc, icon, hm, when, dayName, toast, busy, config, status, intentStatus, flagStatus, progress, empty, skeleton, SLOT_LABEL, store, clockTime } from '../lib.js';
+import { api, post, esc, icon, hm, when, dayName, toast, busy, config, status, intentStatus, flagStatus, progress, empty, skeleton, callLine, paint, SLOT_LABEL, store, clockTime } from '../lib.js';
 import * as voice from '../voice.js';
 import { renderDoseChip } from './phone.js';
 import { handset, MEANING } from '../handset.js';
@@ -336,17 +336,6 @@ function renderAll() {
   renderDevice();
 }
 
-// Writes a part of the phone only when its markup changed: the poll then leaves the screen alone,
-// with no flash, and the scroll position inside the phone stays where the person left it.
-function paint(node, html) {
-  node.removeAttribute('aria-busy');
-  if (node.dataset.html === html) return;
-  const top = node.scrollTop;
-  node.innerHTML = html;
-  node.dataset.html = html;
-  node.scrollTop = top;
-}
-
 function renderDevice() {
   if (!el) return;
   const kp = el.querySelector('#mb-keypad');
@@ -627,7 +616,6 @@ function renderPatientApp() {
     const c = activeCall;
     const ringing = c && c.status === 'ringing';
     const live = c && c.status === 'active';
-    const isEn = l.code === 'en';
     return `
       <div class="ct-stack">
         <div class="ct-card ct-stack">
@@ -648,15 +636,7 @@ function renderPatientApp() {
           ` : ''}
           ${c && c.transcript && c.transcript.length ? `
             <div class="ct-phone__transcript">
-              ${c.transcript.slice(-6).map((t) => {
-                if (t.who === 'system') return `<p class="ct-phone__line ct-phone__line--system">${esc(t.text)}</p>`;
-                if (t.who === 'bot') {
-                  const mainText = (isEn && t.en) ? t.en : t.text;
-                  const subEn = (!isEn && t.en && t.en !== mainText) ? `<span class="ct-phone__line-en">${esc(t.en)}</span>` : '';
-                  return `<p class="ct-phone__line ct-phone__line--bot" lang="${esc(l.code)}">${esc(mainText)}${subEn}</p>`;
-                }
-                return `<p class="ct-phone__line ct-phone__line--patient">${esc(t.text || '(silence)')}<span class="ct-phone__line-en">${esc(t.label || '')}</span></p>`;
-              }).join('')}
+              ${c.transcript.slice(-6).map((t) => callLine(t, l.code)).join('')}
             </div>
           ` : ''}
           ${lastHeard ? `<div class="ct-phone__heard"><strong>Heard:</strong> <span>${esc(lastHeard.text || '(silence)')}</span> -&gt; ${intentStatus(lastHeard.intent, lastHeard.label)}</div>` : ''}
@@ -903,18 +883,6 @@ function setDevice(next) {
   renderAll();
 }
 
-// One line of the call, in the patient's language with the English under it.
-function callLine(t, l) {
-  if (t.who === 'system') return `<p class="ct-phone__line ct-phone__line--system">${esc(t.text)}</p>`;
-  if (t.who === 'bot') {
-    const isEn = l.code === 'en';
-    const mainText = (isEn && t.en) ? t.en : t.text;
-    const subEn = (!isEn && t.en && t.en !== mainText) ? `<span class="ct-phone__line-en">${esc(t.en)}</span>` : '';
-    return `<p class="ct-phone__line ct-phone__line--bot" lang="${esc(l.code)}">${esc(mainText)}${subEn}</p>`;
-  }
-  return `<p class="ct-phone__line ct-phone__line--patient">${esc(t.text || '(silence)')}<span class="ct-phone__line-en">${esc(t.label || '')}</span></p>`;
-}
-
 // Keypad phone: no app, just the call. The same handset as the Patient phone screen, with working
 // green and red keys and keys 1, 2, 3 and 9; ringing it and replying by voice sit beside it.
 function renderKeypad(box) {
@@ -929,7 +897,7 @@ function renderKeypad(box) {
   const state = ringing ? `${icon('phone')}Press the green key to answer`
     : live ? `${icon('keypad')}Speak, or press 1, 2, 3 or 9`
       : `${icon('clock')}Ring this phone to start the call`;
-  const lines = c && c.transcript && c.transcript.length ? c.transcript.slice(-6).map((t) => callLine(t, l)).join('') : '<p class="ct-phone__line ct-phone__line--system">No call yet</p>';
+  const lines = c && c.transcript && c.transcript.length ? c.transcript.slice(-6).map((t) => callLine(t, l.code)).join('') : '<p class="ct-phone__line ct-phone__line--system">No call yet</p>';
   const labels = Object.fromEntries(['keyTaken', 'keyLater', 'keyNurse', 'keyStop', 'answer', 'decline'].filter((k) => ui[k]).map((k) => [k, ui[k]]));
   const screen = `
     <div class="ct-phone__status"><span>${esc(p.name)}, keypad phone</span><span class="tabular">${esc(clockTime())}</span></div>

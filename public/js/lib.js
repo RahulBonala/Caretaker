@@ -105,6 +105,29 @@ export function pageSkeleton() {
   </div>`;
 }
 
+// One line of a dose call: the bot in the call language (English under it), the patient with what was heard.
+export function callLine(t, code = 'en') {
+  if (t.who === 'system') return `<p class="ct-phone__line ct-phone__line--system">${esc(t.text)}</p>`;
+  if (t.who === 'bot') {
+    const isEn = code === 'en';
+    const main = isEn && t.en ? t.en : t.text;
+    const sub = !isEn && t.en && t.en !== main ? `<span class="ct-phone__line-en">${esc(t.en)}</span>` : '';
+    return `<p class="ct-phone__line ct-phone__line--bot" lang="${esc(code)}">${esc(main)}${sub}</p>`;
+  }
+  return `<p class="ct-phone__line ct-phone__line--patient">${esc(t.text || '(silence)')}<span class="ct-phone__line-en">${esc(t.label || '')}</span></p>`;
+}
+
+// Polled screens rewrite a node only when its markup changed, so hover, focus and scroll survive.
+export function paint(node, html) {
+  if (!node) return;
+  node.removeAttribute('aria-busy');
+  if (node.dataset.html === html) return;
+  const top = node.scrollTop;
+  node.innerHTML = html;
+  node.dataset.html = html;
+  node.scrollTop = top;
+}
+
 export function errorBox(text = 'Could not load. Check your connection.') {
   return `<div class="ct-error-box" role="alert"><span>${icon('alert')}${esc(text)}</span><button type="button" class="ct-btn ct-btn--secondary ct-btn--sm" data-retry="1">${icon('refresh')}Retry</button></div>`;
 }

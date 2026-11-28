@@ -162,9 +162,7 @@ function setState(state, label) {
 
 function setPhase(p) { scene.dataset.phase = p; }
 
-// The hero's live Care cards: a role mark, the screen the call lands on, one line of what happened
-// and its state. Waiting states carry a clock whose hands keep sweeping; when a card updates, its
-// line crossfades, a light passes over it and a dot runs down the connector from the phone.
+// Waiting states keep a sweeping clock so the card reads as live, not stalled.
 const ROLE_ICON = { nurse: 'flag', doctor: 'stethoscope', family: 'users' };
 const LIVE_STATE = {
   scheduled: ['later', 'Scheduled', 'clock'], reviewing: ['unclear', 'Reviewing', 'clock'],

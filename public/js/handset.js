@@ -11,9 +11,7 @@ const DEFAULTS = { keyTaken: 'Taken', keyLater: 'Later', keyNurse: 'Nurse', keyS
 const LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ', 0: '+' };
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 
-// id: prefix for the answer and decline ids. live: real buttons (false draws a picture of the keys).
-// screen: markup for the display. labels: words in the patient's language (data-ui keys).
-// spot: marks the key pad for the tour's highlight ring.
+// live: real buttons; otherwise a picture of the keys (the tour). spot: the tour's highlight target.
 export function handset({ kind = 'keypad', id = 'hs', live = false, screen = '', labels = {}, lit = false, spot = '' } = {}) {
   const L = { ...DEFAULTS, ...labels };
   const btn = (cls, attrs, inner) => (live

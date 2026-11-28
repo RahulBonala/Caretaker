@@ -91,10 +91,7 @@ export function scrollToY(y) {
   else window.scrollTo({ top: Math.round(y), behavior: 'smooth' });
 }
 
-// ---- Scroll memory --------------------------------------------------------------
-// Every history entry gets an id in history.state. Its scroll position is saved under that id,
-// so Back returns to the same spot and a refresh reloads the same view. A new link click makes
-// an entry with no state, which starts at the top.
+// ---- Scroll memory: history.state survives Back and reload; a new link's entry has none, so it starts at the top.
 const MEM_KEY = 'ct.scroll';
 let memory = {};
 try { memory = JSON.parse(sessionStorage.getItem(MEM_KEY) || '{}') || {}; } catch { memory = {}; }

@@ -396,9 +396,7 @@ export function renderTourWidget(container, opts = {}) {
     if (tr.top < sr.top || tr.bottom > sr.bottom) screenEl.scrollTop += tr.top - sr.top - 16;
   }
 
-  // The step card floats over the preview, next to the element it is about: to its right if
-  // there is room, else its left, below or above; failing all, in the preview's lower corner.
-  // On narrow screens it docks under the preview instead.
+  // Beside the target if any side has room, else wherever it covers the target least.
   function placeTip() {
     const step = STEPS[current];
     if (!step || tipEl.hidden) return;

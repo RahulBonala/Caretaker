@@ -362,9 +362,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     }
     if (!group9Bad) pass('9. How it works frames fit the pinned screen at 5 laptop sizes, all Care cards visible');
 
-    // 10. Refresh reloads the same view: scrolled to a section mid-page, a reload lands on that
-    //     section again (not the top, not the footer). Back from another screen returns to it too,
-    //     and a new link starts at the top.
+    // 10. Refresh and Back return to the same section; a new screen starts at the top.
     const refCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const refPage = await refCtx.newPage();
     await refPage.goto(`${BASE}/#home`, { waitUntil: 'networkidle' });
@@ -384,6 +382,55 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     if (near(afterReload) && onNew === 0 && near(afterBack)) pass(`10. Refresh and Back return to the same section (${target}px); a new screen starts at the top`);
     else fail(`10. Scroll memory: section at ${target}, after reload ${afterReload}, new screen ${onNew}, after back ${afterBack}`);
     await refCtx.close();
+
+    // 11. Switching the app language never flashes the old one, and an idle app screen never repaints.
+    const langCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const langPage = await langCtx.newPage();
+    await langPage.goto(`${BASE}/#mobile?persona=patient&stage=app&device=phone`, { waitUntil: 'networkidle' });
+    await langPage.evaluate(() => {
+      window.__seen = []; window.__paints = 0;
+      const body = document.getElementById('mb-body');
+      new MutationObserver(() => { window.__paints += 1; const h = body.querySelector('h2'); if (h) window.__seen.push(h.getAttribute('lang')); }).observe(body, { childList: true });
+    });
+    const flashes = [];
+    for (const code of ['en', 'te']) {
+      await langPage.click('[data-tab="more"]');
+      await langPage.evaluate(() => { window.__seen = []; });
+      await langPage.click(`[data-act="set-lang"][data-lang="${code}"]`);
+      await langPage.click('[data-tab="today"]');
+      await langPage.waitForTimeout(4500);
+      const seen = [...new Set(await langPage.evaluate(() => window.__seen))];
+      if (seen.some((x) => x !== code)) flashes.push(`${code}: ${seen.join(',')}`);
+    }
+    await langPage.evaluate(() => { window.__paints = 0; });
+    await langPage.waitForTimeout(4500);
+    const idlePaints = await langPage.evaluate(() => window.__paints);
+    if (!flashes.length && idlePaints === 0) pass('11. App language switch shows only the new language, and an idle app screen repaints 0 times');
+    else fail(`11. Language flashes [${flashes.join('; ')}], idle repaints ${idlePaints}`);
+    await langCtx.close();
+
+    // 12. Each device renders its frame and names itself in the navbar; the keypad phone takes a call.
+    const devCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const devPage = await devCtx.newPage();
+    const devBad = [];
+    for (const [d, label] of [['phone', 'Phone app'], ['tablet', 'Tablet app'], ['laptop', 'Laptop app'], ['keypad', 'Keypad phone']]) {
+      await devPage.goto(`${BASE}/#mobile?persona=patient&stage=app&device=${d}`, { waitUntil: 'networkidle' });
+      // A hash-only change does not reload the page, so wait for the screen to mount again.
+      await devPage.waitForFunction((want) => document.getElementById('nav-app').textContent.trim() === want, label, { timeout: 5000 }).catch(() => {});
+      await devPage.waitForTimeout(300);
+      const nav = await devPage.$eval('#nav-app', (n) => n.textContent.trim());
+      const shown = await devPage.evaluate((dev) => (dev === 'keypad'
+        ? !document.getElementById('mb-keypad').hidden && document.querySelectorAll('#mb-keypad .ct-hs__key').length === 12
+        : !document.getElementById('mb-device').hidden && document.getElementById('mb-device').classList.contains(`ct-device--${dev}`)), d);
+      if (nav !== label || !shown) devBad.push(`${d}: nav "${nav}", frame ${shown}`);
+    }
+    await devPage.click('#mb-keypad [data-act="ring-next"]');
+    await devPage.waitForSelector('#mbk-answer:not([disabled])', { timeout: 20000 });
+    await devPage.click('#mbk-answer');
+    await devPage.waitForSelector('#mb-reply-in', { timeout: 20000 });
+    if (devBad.length) fail(`12. Devices: ${devBad.join('; ')}`);
+    else pass('12. Phone, tablet, laptop and keypad phone render and name themselves; the keypad phone rings and answers');
+    await devCtx.close();
   } catch (err) {
     fail(`ui-check crashed: ${err.message}`);
   } finally {
@@ -391,6 +438,6 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     server.close();
   }
 
-  console.log(failed ? `\n${failed} UI check(s) failed` : '\nui-check: all 10 groups passed');
+  console.log(failed ? `\n${failed} UI check(s) failed` : '\nui-check: all 12 groups passed');
   process.exit(failed ? 1 : 0);
 })();
