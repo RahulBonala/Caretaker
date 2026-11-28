@@ -1,6 +1,6 @@
 // Router, polling and the app bar. Each screen exports mount(el) and optional refresh() / unmount().
 import { api, setClock, clockLabel, icon } from './lib.js';
-import { initMotion, resetScroll } from './motion.js';
+import { initMotion, resetScroll, entryId, savedY, restoreY, scrollToSection } from './motion.js';
 import { mountSignature } from './signature.js';
 import * as home from './screens/home.js';
 import * as tour from './screens/tour.js';
@@ -58,8 +58,11 @@ function doRoute() {
   currentKey = key;
   document.title = key === 'home' ? `Care Taker: ${TITLES.home}` : `${TITLES[key]} | Care Taker`;
   const view = document.getElementById('view');
-  view.className = key === 'home' ? '' : 'ct-page';
+  view.className = key === 'home' ? 'ct-home' : 'ct-page';
   view.innerHTML = '';
+  // Back, forward and refresh land on the same spot; a new link starts at the top, or at its section.
+  const entry = entryId();
+  const back = entry.fresh ? null : savedY(entry.id);
   resetScroll();
   let root = view;
   if (ROLE_SCREENS.includes(key)) {
@@ -69,12 +72,14 @@ function doRoute() {
   }
   const mounted = current.mount(root, params);
   focusHeading(view);
-  if (mounted && typeof mounted.then === 'function') {
-    mounted.then(() => {
-      if (!params.get('section')) resetScroll();
-      focusHeading(view);
-    });
-  }
+  const land = () => {
+    if (back !== null) { restoreY(back); return; }
+    const section = params.get('section');
+    const target = section && document.getElementById(section);
+    if (target) requestAnimationFrame(() => scrollToSection(target, { instant: true }));
+  };
+  if (mounted && typeof mounted.then === 'function') mounted.then(() => { focusHeading(view); land(); });
+  else land();
   tick();
 }
 
@@ -144,8 +149,4 @@ initMotion();
 mountSignature();
 window.addEventListener('hashchange', route);
 window.addEventListener('ct:refresh', tick);
-window.addEventListener('pageshow', () => {
-  const { params } = parseHash();
-  if (!params.get('section')) resetScroll();
-});
 route();

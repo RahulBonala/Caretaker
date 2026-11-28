@@ -34,7 +34,7 @@ export function story({ id, title, eyebrow, items, card, size, links = false }) 
   <section class="ct-story ${size} ct-story--${id}" data-story id="${id}" aria-labelledby="${id}-title">
     <div class="ct-story__sticky">
       <div class="ct-story__head">
-        <span class="ct-eyebrow"><span class="ct-eyebrow__dot" aria-hidden="true"></span>${esc(eyebrow)}</span>
+        <span class="ct-eyebrow">${esc(eyebrow)}</span>
         <h2 id="${id}-title" class="ct-section-title-lg">${esc(title)}</h2>
       </div>
       <div class="ct-story__body">

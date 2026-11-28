@@ -25,7 +25,7 @@ export async function mount(root) {
     </div>
     <section class="ct-card" aria-labelledby="nb-m-title">
       <div class="ct-card__head"><h2 id="nb-m-title" class="ct-section-title">${icon('chart')}Measures</h2><p>All patients, live</p></div>
-      <div class="ct-metrics" id="nb-metrics" aria-busy="true">${skeleton(4)}</div>
+      <div class="ct-metrics ct-metrics--quad" id="nb-metrics" aria-busy="true">${skeleton(4)}</div>
     </section>
     <div class="ct-grid">
       <section class="ct-card ct-col-7" aria-labelledby="nb-f-title">

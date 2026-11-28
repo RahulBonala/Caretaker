@@ -21,10 +21,10 @@ export async function mount(root) {
   prevFlags = null;
   el.innerHTML = `
   <div class="ct-stack--lg">
-    <div class="ct-row ct-row--between">
-      <div><h1>Family</h1><p class="muted">A read-only view for family members, in the patient's own words.</p></div>
-      <div class="ct-row">
-        <label class="ct-field"><span class="ct-field__label">Patient</span><select class="ct-select" id="fa-patient"></select></label>
+    <div class="ct-page-head">
+      <div class="ct-page-head__title"><h1>Family</h1><p class="muted">A read-only view for family members, in the patient's own words.</p></div>
+      <div class="ct-page-head__tools">
+        <label class="ct-field ct-field--picker"><span class="ct-field__label">Patient</span><select class="ct-select" id="fa-patient"></select></label>
         <button type="button" class="ct-btn ct-btn--secondary" id="fa-print">${icon('calendar')}Print or save this week</button>
       </div>
     </div>

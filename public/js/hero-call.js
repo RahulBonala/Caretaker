@@ -22,10 +22,10 @@ const CALLS = [
     // Care card states: [state, text, time]. "start" before the call, numbers after that line,
     // "report" when the report is written, "settle" a moment later.
     cards: {
-      start: { nurse: ['scheduled', 'Breakfast dose at 09:00'], doctor: ['scheduled', 'Paracetamol 650, 5 days'], family: ['scheduled', 'News after the call'] },
+      start: { nurse: ['scheduled', 'Breakfast dose at 09:00'], doctor: ['scheduled', 'Paracetamol 650, day 2 of 5'], family: ['scheduled', 'Updates after the call'] },
       1: { nurse: ['received', 'Lakshmi says she took it', '09:02'] },
       3: { nurse: ['logged', 'Logged after her yes', '09:02'] },
-      report: { doctor: ['reviewing', 'Course day 2 of 5', '09:03'], family: ['received', 'Breakfast dose confirmed', '09:03'] },
+      report: { doctor: ['logged', '4 of 4 doses confirmed so far', '09:03'], family: ['received', 'Breakfast dose confirmed', '09:03'] },
       settle: { family: ['shared', 'Shared with her son', '09:03'] },
     },
   },
@@ -39,7 +39,7 @@ const CALLS = [
     ],
     result: ['urgent', 'alert', 'Urgent: nurse calls back'],
     cards: {
-      start: { nurse: ['scheduled', 'Night dose at 22:00'], doctor: ['scheduled', 'Amlodipine 5 mg, 30 days'], family: ['scheduled', 'News after the call'] },
+      start: { nurse: ['scheduled', 'Night dose at 22:00'], doctor: ['scheduled', 'Amlodipine 5 mg, day 12 of 30'], family: ['scheduled', 'Updates after the call'] },
       1: { nurse: ['urgent', 'Arjun says he feels dizzy', '22:01'] },
       2: { doctor: ['reviewing', 'His exact words are saved', '22:01'] },
       report: { family: ['private', 'Arjun keeps this private', '22:02'] },
