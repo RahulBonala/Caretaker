@@ -6,7 +6,7 @@ Voice-first hospital after-care prototype for India: patients sent home with med
 
 - **Theme:** Healthcare access (Scaler x Wispr Flow Hackathon, Round 2)
 - **Live demo:** https://caretaker-seven.vercel.app
-- **Demo video (3 min):** `[VIDEO LINK PLACEHOLDER]` (Rahul: paste public/unlisted video URL before submitting)
+- **Demo video (3 min):** https://youtu.be/WlWJSMk0QLU
 - **Pitch deck (PDF):** [docs/Care_Taker_Pitch_Deck.pdf](docs/Care_Taker_Pitch_Deck.pdf) (12 slides; rebuild with `node scripts/build-deck.js`)
 - **One-command run:** `docker compose up --build` -> open `http://localhost:3000` (needs no `.env` file and no API keys)
 
