@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Care Taker pitch deck</title>
+<!-- Source for docs/Care_Taker_Pitch_Deck.pdf. Rebuild with: node scripts/build-deck.js -->
+<!-- Copy follows docs/PITCH_DECK.md. Colors mirror public/css/tokens.css (this file leaves the app, like public/brand/). -->
+<style>
+@font-face { font-family: "Noto Sans"; font-weight: 400; src: url(../../public/fonts/noto-sans-latin-400-normal.woff2); }
+@font-face { font-family: "Noto Sans"; font-weight: 500; src: url(../../public/fonts/noto-sans-latin-500-normal.woff2); }
+@font-face { font-family: "Noto Sans"; font-weight: 700; src: url(../../public/fonts/noto-sans-latin-700-normal.woff2); }
+@font-face { font-family: "Noto Sans Telugu"; font-weight: 500; src: url(../../public/fonts/noto-sans-telugu-telugu-500-normal.woff2); }
+@font-face { font-family: "Noto Sans Devanagari"; font-weight: 500; src: url(../../public/fonts/noto-sans-devanagari-devanagari-500-normal.woff2); }
+@font-face { font-family: "Noto Sans Tamil"; font-weight: 500; src: url(../../public/fonts/noto-sans-tamil-tamil-500-normal.woff2); }
+@font-face { font-family: "Newsreader"; font-weight: 500; src: url(../../public/fonts/newsreader-latin-500-normal.woff2); }
+@font-face { font-family: "Newsreader"; font-weight: 500; font-style: italic; src: url(../../public/fonts/newsreader-latin-500-italic.woff2); }
+
+:root {
+  --bg: #F7F5F0; --surface: #FFFFFF; --sunken: #EFECE5; --border: #E3DED3;
+  --ink: #1B1F24; --muted: #555D6B; --primary: #0F5C5A; --primary-soft: #E3F0EE;
+  --accent: #E8A33D; --accent-soft: #FBF0DC;
+  --taken: #1A6B3E; --taken-bg: #E6F4EC; --later: #8A5200; --later-bg: #FFF3DC;
+  --urgent: #B42318; --urgent-bg: #FDECEA; --stopped: #5B34B0; --stopped-bg: #F1ECFB;
+  --missed: #475467; --missed-bg: #EEF0F3; --unclear: #0B5F8F; --unclear-bg: #E5F1F8;
+  --sans: "Noto Sans", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+}
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.slide { width: 1280px; height: 720px; position: relative; overflow: hidden; padding: 64px 80px 72px; page-break-after: always; break-after: page; background: var(--bg); display: flex; flex-direction: column; }
+.slide:last-child { page-break-after: auto; break-after: auto; }
+.kicker { font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+.kicker::before { content: ""; width: 24px; height: 4px; border-radius: 2px; background: var(--accent); }
+h1 { font-family: var(--serif); font-weight: 500; font-size: 64px; line-height: 1.05; letter-spacing: -0.01em; }
+h2 { font-family: var(--serif); font-weight: 500; font-size: 44px; line-height: 1.12; letter-spacing: -0.005em; max-width: 1000px; }
+h3 { font-size: 20px; font-weight: 700; line-height: 1.3; }
+p, li { font-size: 18px; line-height: 1.55; }
+.muted { color: var(--muted); }
+.lead { font-size: 22px; line-height: 1.5; color: var(--muted); max-width: 920px; margin-top: 16px; }
+.foot { position: absolute; left: 80px; right: 80px; bottom: 26px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+.foot .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); }
+.foot .brand svg { width: 14px; height: 14px; }
+.body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.grid { display: grid; gap: 20px; }
+.g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+.card p, .card li { font-size: 16px; line-height: 1.5; color: var(--muted); }
+.card h3 + p { margin-top: 8px; }
+.stat { font-family: var(--serif); font-weight: 500; font-size: 64px; line-height: 1; color: var(--primary); letter-spacing: -0.02em; }
+.stat small { font-size: 32px; }
+.src { font-size: 12px; color: var(--muted); margin-top: 12px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.p-taken { background: var(--taken-bg); color: var(--taken); } .p-later { background: var(--later-bg); color: var(--later); }
+.p-urgent { background: var(--urgent-bg); color: var(--urgent); } .p-stopped { background: var(--stopped-bg); color: var(--stopped); }
+.p-missed { background: var(--missed-bg); color: var(--missed); } .p-unclear { background: var(--unclear-bg); color: var(--unclear); }
+.num { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 14px; }
+code { font-family: var(--sans); font-weight: 500; background: var(--sunken); border-radius: 6px; padding: 1px 7px; font-size: 0.92em; color: var(--ink); }
+ul.clean { list-style: none; } ul.clean li { padding-left: 22px; position: relative; margin-top: 8px; }
+ul.clean li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.shot { border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(27,31,36,0.08); display: block; }
+
+/* Title */
+.title { background: var(--primary); color: #fff; padding: 72px 80px; }
+.title .foot { color: rgba(255,255,255,0.78); } .title .foot .brand { color: #fff; }
+.title h1 { color: #fff; font-size: 72px; max-width: 720px; }
+.title .tag { font-size: 22px; line-height: 1.5; color: rgba(255,255,255,0.86); max-width: 700px; margin-top: 24px; }
+.title .logo { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 700; margin-bottom: 56px; }
+.title .logo svg { width: 40px; height: 40px; }
+.title .meta { margin-top: auto; display: flex; gap: 40px; font-size: 16px; color: rgba(255,255,255,0.86); }
+.title .meta b { display: block; color: #fff; font-size: 18px; margin-top: 4px; }
+.title .chip { position: absolute; right: 80px; top: 176px; width: 320px; background: #fff; color: var(--ink); border-radius: 20px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+.title .chip .line { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.title .chip .said { font-size: 20px; font-weight: 500; margin-top: 4px; }
+.title .chip hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* Story */
+.quote { font-family: var(--serif); font-size: 40px; line-height: 1.28; max-width: 1000px; }
+.quote em { color: var(--primary); font-style: italic; }
+
+/* Flow */
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 36px; }
+.flow .card { position: relative; padding: 22px; }
+.flow .card h3 { font-size: 18px; }
+.flow .card p { font-size: 15px; margin-top: 8px; }
+.flow .card:not(:last-child)::after { content: ""; position: absolute; right: -13px; top: 38px; width: 10px; height: 10px; border-top: 3px solid var(--accent); border-right: 3px solid var(--accent); transform: rotate(45deg); }
+.callbox { margin-top: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 24px; display: flex; gap: 28px; align-items: center; font-size: 16px; }
+.callbox .say { font-weight: 500; }
+.callbox .who { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 2px; }
+.arrow { color: var(--accent); font-weight: 700; font-size: 22px; }
+
+/* Tables */
+table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-top: 28px; }
+th, td { text-align: left; vertical-align: top; padding: 13px 20px; font-size: 15px; line-height: 1.45; border-bottom: 1px solid var(--border); }
+th { background: var(--sunken); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 500; width: 36%; }
+.cost td { padding: 12px 0; } .cost td:first-child { width: auto; }
+
+/* Timeline */
+.stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 32px; }
+.stage .when { font-size: 13px; font-weight: 700; color: var(--primary); letter-spacing: 0.06em; text-transform: uppercase; }
+.stage h3 { margin-top: 6px; }
+.stage { border-top: 4px solid var(--primary); }
+.stage.pilot { border-top-color: var(--accent); }
+
+.qa { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 40px; margin-top: 36px; }
+.qa div { border-left: 3px solid var(--accent); padding-left: 16px; }
+.qa h3 { font-size: 19px; }
+.qa p { font-size: 16px; line-height: 1.5; color: var(--muted); margin-top: 6px; }
+
+.sources li { font-size: 15px; line-height: 1.5; margin-top: 16px; color: var(--muted); }
+.sources b { color: var(--ink); }
+.sources span { display: block; font-size: 13px; color: var(--primary); }
+</style>
+</head>
+<body>
+
+<!-- Mark reused in every footer: geometry from public/brand/care-taker-mark.svg -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mark" viewBox="0 0 32 32">
+    <rect x="8.5" y="3" width="15" height="26" rx="3.6" fill="none" stroke="currentColor" stroke-width="2.2"/>
+    <path d="M16 19.6l-3.7-3.5a2.4 2.4 0 0 1 3.3-3.4l.4.4.4-.4a2.4 2.4 0 0 1 3.3 3.4z" fill="currentColor"/>
+    <path d="M14 25.3h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<!-- 1. Title -->
+<section class="slide title">
+  <div class="logo"><svg><use href="#mark"/></svg>Care Taker</div>
+  <h1>Just answer the call. Every dose, confirmed.</h1>
+  <p class="tag">Voice-first hospital after-care for India. The hospital verifies the prescription, the patient gets a call at each dose time in their own language, and no dose is logged until they say yes.</p>
+  <div class="chip">
+    <span class="pill p-later">Waiting for your yes</span>
+    <p class="line">After breakfast, 09:00</p>
+    <p class="said">"వేసుకున్నాను"</p>
+    <hr>
+    <span class="pill p-taken">Taken</span>
+    <p class="line">Logged only after</p>
+    <p class="said">"అవును" or key 1</p>
+  </div>
+  <div class="meta">
+    <div>Event<b>Scaler x Wispr Flow Hackathon, Round 2</b></div>
+    <div>Theme<b>Healthcare access</b></div>
+    <div>Live demo<b>caretaker-seven.vercel.app</b></div>
+  </div>
+  <div class="foot"><span>Sample data. Not medical advice.</span><span>1</span></div>
+</section>
+
+<!-- 2. Founder story -->
+<section class="slide">
+  <div class="kicker">Why we built it</div>
+  <div class="body">
+    <p class="quote">"I was prescribed a skin tablet for two months. After 15 days my skin looked healed, so I stopped. On busy days I still <em>forget a dose.</em>"</p>
+    <p class="lead">Rahul, founder. His parents and grandparents face the harder version: English medicine strips after discharge, shifting meal times, and health apps nobody over 60 wants to open after every meal.</p>
+    <div class="card" style="margin-top:36px; max-width: 960px; border-left: 4px solid var(--accent);">
+      <h3>The insight</h3>
+      <p>Every Indian household already shares one habit: answering a phone call in their own language. So the reminder is a call, not an app.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>2</span></div>
+</section>
+
+<!-- 3. Problem -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>After discharge, the prescription goes home and nobody checks it is taken.</h2>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card">
+        <div class="stat">50<small>%</small></div>
+        <h3 style="margin-top:14px">average adherence to long-term therapy</h3>
+        <p>in developed countries, and lower in developing ones. Doses slip when meal times shift or symptoms ease.</p>
+        <p class="src">WHO, 2003</p>
+      </div>
+      <div class="card">
+        <div class="stat">89.4<small>%</small></div>
+        <h3 style="margin-top:14px">of Indians do not speak English</h3>
+        <p>as a first, second or third language. Reminder apps and English medicine strips miss them, and keypad phones get no app at all.</p>
+        <p class="src">Census of India, 2011</p>
+      </div>
+      <div class="card">
+        <div class="stat"><small>Rs </small>31,845</div>
+        <h3 style="margin-top:14px">per private hospitalisation</h3>
+        <p>83.7% of urban cases are paid from household income or savings. A relapse means paying again. Rs 4,452 in public hospitals.</p>
+        <p class="src">MoSPI, NSS 75th Round, 2019</p>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:28px">And discharge nurses cannot manually call every patient three times a day.</p>
+  </div>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>3</span></div>
+</section>
+
+<!-- 4. How it works -->
+<section class="slide">
+  <div class="kicker">How it works</div>
+  <h2>Four steps. A person is always in the loop.</h2>
+  <div class="flow">
+    <div class="card"><span class="num">1</span><h3>Hospital desk</h3><p>The nurse dictates the prescription in one sentence, records consent in the patient's language, and verifies it. Unverified patients never get calls.</p></div>
+    <div class="card"><span class="num">2</span><h3>A call at each dose</h3><p>At the meal slot, Care Taker calls in the patient's language (10 Indian languages plus English) and asks if they have eaten and taken the dose.</p></div>
+    <div class="card"><span class="num">3</span><h3>Read-back, then log</h3><p>Nothing is logged on the first reply. It reads back the slot and time, and logs only after a spoken yes or key 1.</p></div>
+    <div class="card"><span class="num">4</span><h3>Nurse, not advice</h3><p>"Unwell", "stopped", silence or missed calls raise a flag with the patient's exact words. No medical advice, ever.</p></div>
+  </div>
+  <div class="callbox">
+    <div><span class="who">Nurse dictates</span><span class="say">"Paracetamol 650, after breakfast and dinner, 5 days"</span></div>
+    <span class="arrow">&rarr;</span>
+    <div><span class="who">Patient says yes</span><span class="say">"అవును" &nbsp;"हाँ" &nbsp;"ஆமாம்" &nbsp;or key 1</span></div>
+    <span class="arrow">&rarr;</span>
+    <div><span class="pill p-taken">Taken</span></div>
+  </div>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>4</span></div>
+</section>
+
+<!-- 5. Product proof -->
+<section class="slide">
+  <div class="kicker">Built and working</div>
+  <h2>Five live views, one shared state.</h2>
+  <div class="body" style="flex-direction:row; gap:28px; align-items:center;">
+    <div style="flex: 0 0 640px;">
+      <div class="shot" style="width:640px; height:465px; overflow:hidden; background: var(--bg);"><img src="../screenshots/nurse-board.jpg" style="width:847px; margin-left:-88px; margin-top:-65px; display:block;" alt="Nurse board: 0 doses logged without a yes"></div>
+    </div>
+    <div style="flex:1;">
+      <div class="grid g2" style="gap:14px;">
+        <div class="card" style="padding:18px"><div class="stat" style="font-size:48px">0</div><p style="margin-top:6px">doses logged without a yes. Shown live on the Nurse board.</p></div>
+        <div class="card" style="padding:18px"><div class="stat" style="font-size:48px">11</div><p style="margin-top:6px">languages: native script, romanised and code-mixed replies</p></div>
+        <div class="card" style="padding:18px"><div class="stat" style="font-size:48px">366</div><p style="margin-top:6px">automated unit, fuzz and API tests, all passing</p></div>
+        <div class="card" style="padding:18px"><div class="stat" style="font-size:48px">0</div><p style="margin-top:6px">API keys needed to run. <code>docker compose up</code></p></div>
+      </div>
+      <p class="muted" style="font-size:15px; margin-top:16px">Hospital desk, Nurse board, Patient phone, Family and Doctor, plus Health devices, a guided tour and a mobile app walkthrough. "Stop calls" or key 9 ends calls instantly.</p>
+    </div>
+  </div>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>5</span></div>
+</section>
+
+<!-- 6. Users -->
+<section class="slide">
+  <div class="kicker">Who it is for</div>
+  <h2>Built around four people.</h2>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card"><h3>Patients sent home</h3><p>Elders on keypad phones, like Lakshmi Devi, 67, Telugu. Young adults who stop early, like Arjun, 24, day 15 of 60.</p></div>
+      <div class="card"><h3>Discharge nurses</h3><p>One queue sorted by urgency, how long each patient has waited, and a one-tap call link.</p></div>
+      <div class="card"><h3>Treating doctors</h3><p>Courses sorted by need: stopped early first. The patient's own words inline, and a printable weekly summary.</p></div>
+      <div class="card"><h3>Family far away</h3><p>Like Lakshmi's son Ravi in the UK: today's summary at a glance, only when the patient chooses to share.</p></div>
+    </div>
+    <div style="display:flex; gap:10px; margin-top:28px; align-items:center;">
+      <span class="muted" style="font-size:15px; margin-right:6px">Nurse flags, in order:</span>
+      <span class="pill p-urgent">Urgent</span><span class="arrow">&rsaquo;</span>
+      <span class="pill p-stopped">Stopped early</span><span class="arrow">&rsaquo;</span>
+      <span class="pill p-missed">Not reachable</span><span class="arrow">&rsaquo;</span>
+      <span class="pill p-later">Missed</span>
+    </div>
+  </div>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>6</span></div>
+</section>
+
+<!-- 7. Reach -->
+<section class="slide">
+  <div class="kicker">Reach</div>
+  <h2>Start where follow-up calls are manual or missing.</h2>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card">
+        <div class="stat">55.3<small>%</small></div>
+        <h3 style="margin-top:14px">of hospitalisations are private</h3>
+        <p>and 42.0% are in public hospitals. Both discharge patients on multi-day courses.</p>
+        <p class="src">MoSPI, NSS 75th Round, 2019</p>
+      </div>
+      <div class="card">
+        <div class="stat">0.02<small>%</small></div>
+        <h3 style="margin-top:14px">speak English as mother tongue</h3>
+        <p>So we ship 10 Indian languages plus English. A new language is one JSON file plus native-speaker review.</p>
+        <p class="src">Census of India, 2011</p>
+      </div>
+      <div class="card" style="background: var(--primary-soft); border-color: transparent;">
+        <h3 style="color: var(--primary)">Beachhead</h3>
+        <p style="color: var(--ink); margin-top:10px">Charitable, trust and regional multi-specialty hospitals in Tier 1, 2 and 3 cities, discharging patients on 5 to 60 day courses.</p>
+        <p style="color: var(--ink); margin-top:10px">General medicine, post-surgical care, infectious disease and dermatology.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>7</span></div>
+</section>
+
+<!-- 8. Unit economics -->
+<section class="slide">
+  <div class="kicker">Dependencies and cost</div>
+  <h2>Speech costs about Rs 36 for a two-week course.</h2>
+  <div class="body" style="flex-direction:row; gap:24px; align-items:stretch; margin-top:28px;">
+    <div class="card" style="flex: 0 0 540px; display:flex; flex-direction:column;">
+      <h3>14-day course, twice a day: 28 calls</h3>
+      <div class="stat" style="margin-top:18px">Rs 35.70</div>
+      <p class="muted" style="font-size:15px; margin-top:6px">speech cost per patient, per course</p>
+      <table class="cost" style="margin-top:auto; border:0; border-radius:0;">
+        <tr><td>Voice out (TTS)<br><span class="muted" style="font-size:13px; font-weight:400">28 x 300 characters, Rs 30 per 10,000</span></td><td style="text-align:right">Rs 25.20</td></tr>
+        <tr><td>Listening (STT)<br><span class="muted" style="font-size:13px; font-weight:400">28 x 45 seconds = 21 min, Rs 0.50 per min</span></td><td style="text-align:right">Rs 10.50</td></tr>
+      </table>
+      <p class="src">Plus carrier voice call charges. Sarvam AI published pricing (Bulbul v3, saarika:v2).</p>
+    </div>
+    <div style="flex:1; display:flex; flex-direction:column; gap:16px;">
+      <div class="card"><h3>Prototype: zero external cost</h3><p>Node 20, Express, a rule-based intent engine and a JSON store. Runs with no API keys. Speaks with the browser voice, or Sarvam TTS when a key is set.</p></div>
+      <div class="card"><h3>Live pilot needs</h3><p>An India-licensed telephony line with keypad input, Sarvam speech, and legal review before any real patient call: DPDP Act 2023, TRAI voice rules, Telemedicine Guidelines 2020, hospital data agreements.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>8</span></div>
+</section>
+
+<!-- 9. Failure modes -->
+<section class="slide">
+  <div class="kicker">When things go wrong</div>
+  <h2>It never guesses "taken".</h2>
+  <table>
+    <tr><th>What fails</th><th>What Care Taker does</th></tr>
+    <tr><td>Noisy room, or speech confidence below 0.5</td><td>Marks <span class="pill p-unclear">Unclear</span>, asks once more, then switches to keypad: 1 taken, 2 later, 3 nurse, 9 stop.</td></tr>
+    <tr><td>"Le li, lekin chakkar" (took it, but dizzy)</td><td>Unwell outranks taken. The dose is not logged, and an <span class="pill p-urgent">Urgent</span> flag carries the exact words.</td></tr>
+    <tr><td>No answer, or call declined</td><td>Up to 3 rings, 10 minutes apart, then <span class="pill p-later">Missed</span>. Two missed slots in a row raise <span class="pill p-missed">Not reachable</span> with family contacts.</td></tr>
+    <tr><td>Patient keeps saying "later"</td><td>Up to 3 postpones of 10 to 90 minutes. The 4th marks the dose missed and flags the nurse.</td></tr>
+    <tr><td>No Indic voice, or speech service down</td><td>Speaks with the browser voice, or shows the line on screen in the patient's script and English.</td></tr>
+    <tr><td>A dialect phrase it does not know</td><td>Logged to Misheard replies for a person to review. An optional AI model may only suggest a label, never log a dose.</td></tr>
+  </table>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>9</span></div>
+</section>
+
+<!-- 10. Launch plan -->
+<section class="slide">
+  <div class="kicker">Path to a pilot</div>
+  <h2>Twelve weeks from prototype to one hospital ward.</h2>
+  <div class="stages">
+    <div class="card stage"><span class="when">Weeks 1 to 3</span><h3>Validate language and law</h3><p style="margin-top:8px">Native-speaking nurses review all 11 call scripts and record fallback clips. Legal review of DPDP, TRAI and the hospital data agreement.</p></div>
+    <div class="card stage"><span class="when">Weeks 4 to 6</span><h3>Shadow trial at one desk</h3><p style="margin-top:8px">Discharge nurses use the desk and board on synthetic cases. Target: under 60 seconds of setup per patient.</p></div>
+    <div class="card stage pilot"><span class="when">Weeks 7 to 12</span><h3>Opt-in pilot, one department</h3><p style="margin-top:8px">Real calls to keypad and smartphones for one post-discharge cohort, on a compliant telephony line.</p></div>
+  </div>
+  <h3 style="margin-top:32px">The pilot is judged on four numbers</h3>
+  <div class="grid g4" style="margin-top:14px; gap:16px;">
+    <div class="card" style="padding:18px 20px"><p style="color: var(--ink)">Call answer rate</p></div>
+    <div class="card" style="padding:18px 20px"><p style="color: var(--ink)">Courses completed</p></div>
+    <div class="card" style="padding:18px 20px"><p style="color: var(--ink)">Nurse callback time on Urgent flags</p></div>
+    <div class="card" style="padding:18px 20px; background: var(--primary); border-color: transparent;"><p style="color:#fff; font-weight:700">Doses logged without a yes: must stay 0</p></div>
+  </div>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>10</span></div>
+</section>
+
+<!-- 11. Q&A -->
+<section class="slide">
+  <div class="kicker">Appendix</div>
+  <h2>Questions we expect.</h2>
+  <div class="qa">
+    <div><h3>Why a phone call, not an app?</h3><p>Elders and keypad-phone users already answer calls in their own language. Nothing to install, no login, no English notifications.</p></div>
+    <div><h3>How does the patient know which tablets?</h3><p>Calls name the meal slot, the way Indian discharge sheets group medicines, and read back the slot and time before asking for a yes.</p></div>
+    <div><h3>What if the patient says yes falsely?</h3><p>A yes is a self-report, and we say so. The read-back stops misheard or accidental logs, and the doctor sees the patient's exact words.</p></div>
+    <div><h3>How are privacy and consent handled?</h3><p>No calls until a nurse records two consent checks and verifies the prescription. Family view is off unless shared. Key 9 stops all calls.</p></div>
+    <div><h3>What does it cost per patient?</h3><p>Rs 35.70 in speech for a 14-day, twice-daily course, plus carrier call charges.</p></div>
+    <div><h3>How does a hospital adopt it?</h3><p>A nurse dictates one sentence, ticks consent and clicks Verify. No EHR integration on day one.</p></div>
+  </div>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>11</span></div>
+</section>
+
+<!-- 12. Sources -->
+<section class="slide">
+  <div class="kicker">Sources</div>
+  <h2>Primary sources.</h2>
+  <ul class="clean sources" style="margin-top:12px;">
+    <li><b>World Health Organization, 2003.</b> Adherence to Long-Term Therapies: Evidence for Action. Adherence averages 50% in developed countries.<span>iris.who.int/handle/10665/42682</span></li>
+    <li><b>MoSPI, Government of India, 2019.</b> Key Indicators of Social Consumption in India: Health, NSS 75th Round. 55.3% private and 42.0% public hospitalisation; Rs 31,845 and Rs 4,452 per case; 80.3% rural and 83.7% urban paid from household income or savings.<span>mospi.gov.in</span></li>
+    <li><b>Census of India 2011,</b> Paper 1 of 2018: Language and Multilingualism. English is the mother tongue of 0.02% and spoken by 10.62% overall.<span>censusindia.gov.in</span></li>
+    <li><b>Sarvam AI, 2025.</b> Published API pricing: Bulbul v3 TTS at Rs 30 per 10,000 characters; saarika:v2 STT at Rs 30 per audio hour, billed per second.<span>sarvam.ai/api-pricing</span></li>
+  </ul>
+  <p class="muted" style="margin-top:auto; font-size:15px">Prototype figures (languages, tests, views) come from the Care Taker repository itself.</p>
+  <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>12</span></div>
+</section>
+
+</body>
+</html>
