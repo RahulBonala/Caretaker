@@ -67,7 +67,7 @@ ul.clean li::before { content: ""; position: absolute; left: 2px; top: 0.62em; w
 .title .tag { font-size: 22px; line-height: 1.5; color: rgba(255,255,255,0.86); max-width: 700px; margin-top: 24px; }
 .title .logo { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 700; margin-bottom: 56px; }
 .title .logo svg { width: 40px; height: 40px; }
-.title .meta { margin-top: auto; display: flex; gap: 40px; font-size: 16px; color: rgba(255,255,255,0.86); }
+.title .meta { margin-top: auto; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 16px 56px; font-size: 16px; color: rgba(255,255,255,0.86); }
 .title .meta b { display: block; color: #fff; font-size: 18px; margin-top: 4px; }
 .title .chip { position: absolute; right: 80px; top: 176px; width: 320px; background: #fff; color: var(--ink); border-radius: 20px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
 .title .chip .line { font-size: 15px; color: var(--muted); margin-top: 6px; }
@@ -143,6 +143,8 @@ td:first-child { font-weight: 500; width: 36%; }
     <div>Event<b>Scaler x Wispr Flow Hackathon, Round 2</b></div>
     <div>Theme<b>Healthcare access</b></div>
     <div>Live demo<b>caretaker-seven.vercel.app</b></div>
+    <div>Code<b>github.com/RahulBonala/Caretaker</b></div>
+    <div>Video<b>youtu.be/WlWJSMk0QLU</b></div>
   </div>
   <div class="foot"><span>Sample data. Not medical advice.</span><span>1</span></div>
 </section>
@@ -241,7 +243,7 @@ td:first-child { font-weight: 500; width: 36%; }
       <div class="card"><h3>Patients sent home</h3><p>Elders on keypad phones, like Lakshmi Devi, 67, Telugu. Young adults who stop early, like Arjun, 24, day 15 of 60.</p></div>
       <div class="card"><h3>Discharge nurses</h3><p>One queue sorted by urgency, how long each patient has waited, and a one-tap call link.</p></div>
       <div class="card"><h3>Treating doctors</h3><p>Courses sorted by need: stopped early first. The patient's own words inline, and a printable weekly summary.</p></div>
-      <div class="card"><h3>Family far away</h3><p>Like Lakshmi's son Ravi in the UK: today's summary at a glance, only when the patient chooses to share.</p></div>
+      <div class="card"><h3>Family far away</h3><p>Like Lakshmi's son Ravi, who lives abroad: today's summary at a glance, only when the patient chooses to share.</p></div>
     </div>
     <div style="display:flex; gap:10px; margin-top:28px; align-items:center;">
       <span class="muted" style="font-size:15px; margin-right:6px">Nurse flags, in order:</span>
@@ -261,10 +263,10 @@ td:first-child { font-weight: 500; width: 36%; }
   <div class="body">
     <div class="grid g3">
       <div class="card">
-        <div class="stat">55.3<small>%</small></div>
-        <h3 style="margin-top:14px">of hospitalisations are private</h3>
-        <p>and 42.0% are in public hospitals. Both discharge patients on multi-day courses.</p>
-        <p class="src">MoSPI, NSS 75th Round, 2019</p>
+        <div class="stat">3.9<small> crore</small></div>
+        <h3 style="margin-top:14px">people hospitalised in India each year</h3>
+        <p>2.9% of the population (2.6% rural, 3.4% urban). 55.3% of stays are private, 42.0% public. Each one goes home with a prescription.</p>
+        <p class="src">MoSPI, NSS 75th Round, 2019. Headcount is our estimate: 2.9% of about 135 crore.</p>
       </div>
       <div class="card">
         <div class="stat">0.02<small>%</small></div>
@@ -286,7 +288,7 @@ td:first-child { font-weight: 500; width: 36%; }
 <section class="slide">
   <div class="kicker">Dependencies and cost</div>
   <h2>Speech costs about Rs 36 for a two-week course.</h2>
-  <div class="body" style="flex-direction:row; gap:24px; align-items:stretch; margin-top:28px;">
+  <div class="body" style="flex-direction:row; gap:24px; align-items:stretch; margin-top:20px;">
     <div class="card" style="flex: 0 0 540px; display:flex; flex-direction:column;">
       <h3>14-day course, twice a day: 28 calls</h3>
       <div class="stat" style="margin-top:18px">Rs 35.70</div>
@@ -295,11 +297,17 @@ td:first-child { font-weight: 500; width: 36%; }
         <tr><td>Voice out (TTS)<br><span class="muted" style="font-size:13px; font-weight:400">28 x 300 characters, Rs 30 per 10,000</span></td><td style="text-align:right">Rs 25.20</td></tr>
         <tr><td>Listening (STT)<br><span class="muted" style="font-size:13px; font-weight:400">28 x 45 seconds = 21 min, Rs 0.50 per min</span></td><td style="text-align:right">Rs 10.50</td></tr>
       </table>
-      <p class="src">Plus carrier voice call charges. Sarvam AI published pricing (Bulbul v3, saarika:v2).</p>
+      <p class="src">Plus carrier voice call charges. Priced at Sarvam Bulbul v3, the upper estimate: the prototype's default, bulbul:v2, is Rs 15 per 10,000 characters (Rs 23.10 a course).</p>
     </div>
     <div style="flex:1; display:flex; flex-direction:column; gap:16px;">
-      <div class="card"><h3>Prototype: zero external cost</h3><p>Node 20, Express, a rule-based intent engine and a JSON store. Runs with no API keys. Speaks with the browser voice, or Sarvam TTS when a key is set.</p></div>
-      <div class="card"><h3>Live pilot needs</h3><p>An India-licensed telephony line with keypad input, Sarvam speech, and legal review before any real patient call: DPDP Act 2023, TRAI voice rules, Telemedicine Guidelines 2020, hospital data agreements.</p></div>
+      <div class="card"><h3>Depends on</h3><p>Prototype: nothing paid. Node 20, Express, rule-based replies, a JSON store, no API keys. Live pilot: an India-licensed phone line with keypad input, Sarvam speech, and legal review (DPDP Act 2023, TRAI voice rules, Telemedicine Guidelines 2020, hospital data agreement).</p></div>
+      <div class="card" style="border-left: 4px solid var(--accent);"><h3>If it gets costly or stops</h3>
+        <ul class="clean" style="margin-top:4px">
+          <li style="font-size:15px">Sarvam price rises or ends: speech sits in one adapter file, so it swaps to another Indian-language provider. Without it, the app already runs on the browser voice, on-screen text and keypad.</li>
+          <li style="font-size:15px">Phone provider changes: calling sits in one adapter file. Moving means rewriting that file, not the call logic.</li>
+          <li style="font-size:15px">No AI model logs a dose. Fixed rules decide, so no model cost is on the critical path.</li>
+        </ul>
+      </div>
     </div>
   </div>
   <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>8</span></div>
@@ -361,9 +369,9 @@ td:first-child { font-weight: 500; width: 36%; }
   <h2>Primary sources.</h2>
   <ul class="clean sources" style="margin-top:12px;">
     <li><b>World Health Organization, 2003.</b> Adherence to Long-Term Therapies: Evidence for Action. Adherence averages 50% in developed countries.<span>iris.who.int/handle/10665/42682</span></li>
-    <li><b>MoSPI, Government of India, 2019.</b> Key Indicators of Social Consumption in India: Health, NSS 75th Round. 55.3% private and 42.0% public hospitalisation; Rs 31,845 and Rs 4,452 per case; 80.3% rural and 83.7% urban paid from household income or savings.<span>mospi.gov.in</span></li>
+    <li><b>MoSPI, Government of India, 2019.</b> Key Indicators of Social Consumption in India: Health, NSS 75th Round (Report 586). 2.9% of people hospitalised in 365 days; 55.3% private and 42.0% public hospitalisation; Rs 31,845 and Rs 4,452 per case; 80.3% rural and 83.7% urban paid from household income or savings.<span>mospi.gov.in</span></li>
     <li><b>Census of India 2011,</b> Paper 1 of 2018: Language and Multilingualism. English is the mother tongue of 0.02% and spoken by 10.62% overall.<span>censusindia.gov.in</span></li>
-    <li><b>Sarvam AI, 2025.</b> Published API pricing: Bulbul v3 TTS at Rs 30 per 10,000 characters; saarika:v2 STT at Rs 30 per audio hour, billed per second.<span>sarvam.ai/api-pricing</span></li>
+    <li><b>Sarvam AI, 2025.</b> Published API pricing: Bulbul v3 TTS at Rs 30 per 10,000 characters (bulbul:v2 at Rs 15); saarika:v2 STT at Rs 30 per audio hour, billed per second.<span>sarvam.ai/api-pricing</span></li>
   </ul>
   <p class="muted" style="margin-top:auto; font-size:15px">Prototype figures (languages, tests, views) come from the Care Taker repository itself.</p>
   <div class="foot"><span class="brand"><svg><use href="#mark"/></svg>Care Taker</span><span>Sample data. Not medical advice.</span><span>12</span></div>
