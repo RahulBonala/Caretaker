@@ -10,6 +10,7 @@
 ### Slide 1: Title
 - **Care Taker**
 - **Just answer the call. Every dose, confirmed.**
+- Live demo: https://caretaker-seven.vercel.app, Code: https://github.com/RahulBonala/Caretaker, Video: https://youtu.be/WlWJSMk0QLU
 - Voice-first hospital after-care for India: hospital-verified prescriptions -> scheduled calls in the patient's language -> spoken or keypad reply -> mandatory read-back before any dose is logged.
 
 ### Slide 2: Founder story (Why we built Care Taker)
@@ -45,9 +46,10 @@
   - Working adults and students on multi-week dermatology or antibiotic courses where early stopping is common (modelled by Arjun, 24, Hindi-English on day 15 of 60, and Meena, 20, Tamil on day 5 of 10).
 - **Hospital discharge nurses:** See one queue sorted by clinical urgency, how long each patient has waited (`Waiting 14 min`), and a one-tap phone call link (`Call Lakshmi Devi`).
 - **Treating doctors:** See courses sorted by clinical need (stopped early first, then lowest confirmed share), the patient's latest spoken quote inline, and a printable one-page weekly summary for the review visit.
-- **Distant family caregivers:** Children or relatives living in another city or abroad (like Lakshmi's son Ravi on a +44 number) who see a single top-of-page today summary and a printable weekly record when the patient chooses to share.
+- **Distant family caregivers:** Children or relatives living in another city or abroad (like Lakshmi's son Ravi, who lives abroad, on a +44 number) who see a single top-of-page today summary and a printable weekly record when the patient chooses to share.
 
 ### Slide 7: Reach and addressable scale
+- **How many:** 2.9% of India's population is hospitalised in a year (2.6% rural, 3.4% urban; MoSPI NSS 75th Round, Report 586, 2019). On a population of about 135 crore that is roughly **3.9 crore people a year** (our estimate, not a published figure), each sent home with a prescription.
 - **Where patients are discharged:** In India, 55.3% of inpatient hospitalisations occur in private hospitals and 42.0% in public government hospitals (MoSPI NSS 75th Round, 2019), alongside high-volume outpatient prescription courses in general medicine, post-surgical care, infectious disease, and dermatology.
 - **Target beachhead segment:** Medium-to-large charitable, trust, and regional multi-specialty hospitals in Tier 1, Tier 2, and Tier 3 Indian cities discharging patients on 5-to-60 day courses where follow-up nurse calls are currently manual or non-existent.
 - **Language coverage:** Only 0.02% of Indians speak English as their mother tongue and 10.62% speak it overall (Census of India, 2011). Care Taker ships with 10 Indian languages (`te`, `hi`, `ta`, `kn`, `ml`, `bn`, `mr`, `gu`, `pa`, `or`) plus English, and adding a language is a single JSON file (`server/lang/<code>.json`) plus native-speaker review.
@@ -65,6 +67,11 @@
     - **TTS cost:** 28 calls x 300 characters per call (greeting, progress/dose prompt, read-back, confirmation, goodbye) = 8,400 characters; `(8,400 / 10,000) x Rs 30 = Rs 25.20`.
     - **STT cost:** 28 calls x 45 seconds per call = 1,260 seconds = 21 minutes of audio; `21 minutes x Rs 0.50/min (21 / 60 x Rs 30) = Rs 10.50`.
     - **Total speech cost per 14-day course:** `Rs 25.20 (TTS) + Rs 10.50 (STT) = Rs 35.70` per course (plus standard carrier voice call charges).
+  - **Model note:** the Rs 25.20 TTS figure uses Bulbul v3 pricing and is the upper estimate. The prototype's default model, `bulbul:v2`, is published at Rs 15 per 10,000 characters, which gives Rs 12.60 TTS and **Rs 23.10** speech per course.
+- **If it gets costly or stops:**
+  - Sarvam price rises or the service ends: speech sits in one adapter (`server/adapters/sarvam.js`), so it swaps to another Indian-language provider. Without any speech key the app already runs on the browser voice, on-screen text and keypad.
+  - Telephony provider changes: calling sits in one adapter (`server/adapters/twilio.js`). Moving providers means rewriting that file, not the call flow.
+  - No AI model logs a dose. Fixed rules decide, so no model cost is on the critical path.
 - **Regulatory and legal dependencies before any real patient call:** DPDP Act 2023 notice and consent review, TRAI transactional voice regulations, Telemedicine Practice Guidelines 2020 boundary confirmation, and hospital data-processing agreements (tracked in `docs/LEGAL_NOTES.md`).
 
 ### Slide 9: Failure modes and fallbacks
@@ -95,13 +102,13 @@
 ### Slide 11: Appendix: 6 judge questions and answers
 1. **Why phone calls instead of a smartphone app?** Elders and keypad-phone users already answer phone calls in their mother tongue without installing apps, logging in, or reading English notifications.
 2. **How does the patient know which tablets the read-back means?** Care Taker names the meal slot (`after-breakfast`, `after-dinner`) matching how Indian discharge sheets group medicines, and reads back the slot and time before asking for a yes.
-3. **What if the patient says yes falsely?** Care Taker prevents accidental or misheard logging by requiring an explicit read-back confirmation and quotes the patient's exact spoken words for the doctor, rather than claiming invasive camera surveillance.
+3. **What if the patient says yes falsely?** A yes is a self-report, and Care Taker says so. The read-back stops misheard or accidental logs, and the doctor sees the patient's exact spoken words.
 4. **How are privacy and consent handled?** No calls start until a nurse records two explicit consent checks and verifies the prescription, family view is locked unless `shareWithFamily` is enabled, and saying `"stop calls"` or pressing `9` stops all future calls immediately.
 5. **What is the cost per patient per course?** Across a 14-day twice-daily course (28 calls), Sarvam AI TTS (`Bulbul v3`, Rs 30 per 10,000 characters) costs Rs 25.20 (`28 calls x 300 characters = 8,400 characters; (8,400 / 10,000) x Rs 30`), and Sarvam AI STT (`saarika:v2`, Rs 30 per audio hour or Rs 0.50 per minute) costs Rs 10.50 (`28 calls x 45 seconds = 21 minutes; 21 x Rs 0.50`), giving a combined speech cost of **Rs 35.70 per 14-day course** (`Rs 25.20 + Rs 10.50`), plus standard carrier voice call charges.
 6. **How does a hospital adopt it?** A discharge nurse dictates the prescription in one sentence on the Hospital desk screen, ticks consent, and clicks Verify on the Nurse board with zero EHR integration required on day one.
 
 ### Slide 12: Primary sources
 - **World Health Organization (WHO), 2003:** *Adherence to Long-Term Therapies: Evidence for Action* (long-term medication adherence averages 50% in developed countries and lower in developing nations). URL: https://iris.who.int/handle/10665/42682
-- **Ministry of Statistics and Programme Implementation (MoSPI), Government of India, 2019:** *Key Indicators of Social Consumption in India: Health, NSS 75th Round (July 2017 to June 2018)* (55.3% private vs 42.0% public inpatient hospitalisation share; Rs 4,452 public and Rs 31,845 private average medical expenditure per hospitalisation case; 80.3% rural and 83.7% urban cases financed from household income/savings). URL: https://mospi.gov.in
+- **Ministry of Statistics and Programme Implementation (MoSPI), Government of India, 2019:** *Key Indicators of Social Consumption in India: Health, NSS 75th Round (July 2017 to June 2018)* (2.9% of people hospitalised in the last 365 days, 2.6% rural and 3.4% urban, Report 586; 55.3% private vs 42.0% public inpatient hospitalisation share; Rs 4,452 public and Rs 31,845 private average medical expenditure per hospitalisation case; 80.3% rural and 83.7% urban cases financed from household income/savings). URL: https://mospi.gov.in
 - **Office of the Registrar General & Census Commissioner, India, 2018:** *Census of India 2011, Paper 1 of 2018: Language and Multilingualism* (0.02% of India's population reports English as mother tongue; 10.62% overall including second and third language speakers). URL: https://censusindia.gov.in
-- **Sarvam AI, 2025:** *Published API Pricing for Bulbul v3 Text-to-Speech (Rs 30 per 10,000 characters) and Saarika Speech-to-Text (Rs 30 per audio hour / Rs 0.50 per audio minute, billed per second)*. URL: https://www.sarvam.ai/api-pricing
+- **Sarvam AI, 2025:** *Published API Pricing for Bulbul v3 Text-to-Speech (Rs 30 per 10,000 characters; bulbul:v2 at Rs 15) and Saarika Speech-to-Text (Rs 30 per audio hour / Rs 0.50 per audio minute, billed per second)*. URL: https://www.sarvam.ai/api-pricing
