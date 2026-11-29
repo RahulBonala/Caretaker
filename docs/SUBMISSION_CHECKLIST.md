@@ -50,5 +50,5 @@ Use this checklist before the final push on 29 November 2026 (IST) and before th
 - [ ] Merge `round2-polish` into `main` after review, tag `round2-submission`, and confirm the GitHub repository is **Public**.
 - [ ] Deploy the live HTTPS link (Vercel with `vercel.json` in `bom1` or Render via `render.yaml`), confirm `https://<live-url>/healthz` returns `{"ok":true}`, test microphone access in Chrome over HTTPS, and paste the URL into `[LIVE DEMO LINK PLACEHOLDER]` in `README.md`.
 - [x] Record the demo video following `docs/DEMO_SCRIPT.md` (under 2:50), upload as **Public or Unlisted**, and paste the link into `README.md` (https://youtu.be/WlWJSMk0QLU).
-- [x] Export the pitch deck from `docs/PITCH_DECK.md` as a **PDF of 10 MB or less and 30 pages or less** (`docs/Care_Taker_Pitch_Deck.pdf`: 12 pages, under 1 MB, linked in `README.md`).
+- [x] Export the pitch deck from `docs/PITCH_DECK.md` as a **PDF of 10 MB or less and 30 pages or less** (`docs/Care_Taker_pitch_deck.pdf`: 12 pages, under 1 MB, linked in `README.md`).
 - [ ] Run a fresh `git clone` + `docker compose up --build` on a clean machine with no `.env` file and complete one voice call in Chrome.

@@ -1,11 +1,11 @@
 'use strict';
-// Renders docs/deck/pitch-deck.html to docs/Care_Taker_Pitch_Deck.pdf (16:9, one slide per page).
+// Renders docs/deck/pitch-deck.html to docs/Care_Taker_pitch_deck.pdf (16:9, one slide per page).
 // Needs Playwright with Chromium on the machine; it is not an app dependency.
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'docs', 'deck', 'pitch-deck.html');
-const OUT = path.join(ROOT, 'docs', 'Care_Taker_Pitch_Deck.pdf');
+const OUT = path.join(ROOT, 'docs', 'Care_Taker_pitch_deck.pdf');
 
 async function main() {
   let chromium;

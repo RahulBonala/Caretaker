@@ -43,7 +43,7 @@ export function languagesMarkup(langs) {
     .filter(Boolean).join(' ');
   const third = someReviewed
     ? 'Lines checked by a native speaker are marked reviewed'
-    : 'Every line is being checked by native speakers';
+    : 'Native speaker review in progress';
   return `
     <section class="ct-band ct-band--surface ct-langband" id="languages" aria-labelledby="lang-title">
       <div class="ct-page">

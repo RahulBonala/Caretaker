@@ -7,7 +7,7 @@ Voice-first hospital after-care prototype for India: patients sent home with med
 - **Theme:** Healthcare access (Scaler x Wispr Flow Hackathon, Round 2)
 - **Live demo:** https://caretaker-seven.vercel.app
 - **Demo video (3 min):** https://youtu.be/WlWJSMk0QLU
-- **Pitch deck (PDF):** [docs/Care_Taker_Pitch_Deck.pdf](docs/Care_Taker_Pitch_Deck.pdf) (12 slides; rebuild with `node scripts/build-deck.js`)
+- **Pitch deck (PDF):** [docs/Care_Taker_pitch_deck.pdf](docs/Care_Taker_pitch_deck.pdf) (12 slides; rebuild with `node scripts/build-deck.js`)
 - **One-command run:** `docker compose up --build` -> open `http://localhost:3000` (needs no `.env` file and no API keys)
 
 > Sample data. Not medical advice. Not a medical device or emergency service. In an emergency call 112.
@@ -190,7 +190,7 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 
 - Design system: `docs/DESIGN.md`
 - 3-minute demo script: `docs/DEMO_SCRIPT.md`
-- Pitch deck text: `docs/PITCH_DECK.md`, PDF: `docs/Care_Taker_Pitch_Deck.pdf`, slide source: `docs/deck/pitch-deck.html`
+- Pitch deck text: `docs/PITCH_DECK.md`, PDF: `docs/Care_Taker_pitch_deck.pdf`, slide source: `docs/deck/pitch-deck.html`
 - Submission checklist: `docs/SUBMISSION_CHECKLIST.md`
 - Legal open questions: `docs/LEGAL_NOTES.md`
 - Implementation decisions: `docs/DECISIONS.md`
