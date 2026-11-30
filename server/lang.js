@@ -23,11 +23,14 @@ function line(code, lineId, vars = {}) {
   const L = get(code);
   const slotNative = vars.slot ? (L.slots[vars.slot] || en.slots[vars.slot]) : undefined;
   const slotEn = vars.slot ? en.slots[vars.slot] : undefined;
-  const native = (L.lines && L.lines[lineId]) || en.lines[lineId];
+  // Tablet colour and shape are stored as keys (white, oval) and spoken in the call language.
+  const look = (table, key, from) => (key ? (((from.appearance || {})[table] || {})[key] || ((en.appearance || {})[table] || {})[key] || key) : undefined);
+  const native = (L.lines && L.lines[lineId]) || en.lines[lineId] || lineId;
+  const english = en.lines[lineId] || lineId;
   return {
     lineId,
-    text: fill(native, { ...vars, slot: slotNative }),
-    en: fill(en.lines[lineId], { ...vars, slot: slotEn }),
+    text: fill(native, { ...vars, slot: slotNative, colour: look('colours', vars.colour, L), shape: look('shapes', vars.shape, L) }),
+    en: fill(english, { ...vars, slot: slotEn, colour: look('colours', vars.colour, en), shape: look('shapes', vars.shape, en) }),
     lang: L.code,
   };
 }
@@ -37,6 +40,7 @@ function publicInfo() {
     const L = langs[c];
     return { code: c, name: L.name, nativeName: L.nativeName, speechCode: L.speechCode,
       reviewed: !!L.reviewedByNativeSpeaker, samples: L.samples || [], ask: line(c, 'askTaken', { slot: 'breakfast' }).text,
+      appearance: L.appearance || en.appearance,
       aliases: L.aliases || [], ui: { ...en.ui, ...(L.ui || {}) } };
   });
 }

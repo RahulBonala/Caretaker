@@ -1,5 +1,12 @@
 'use strict';
 require('./helpers').intentSuite('gu', [
+  ["ભૂલથી બે વાર લીધી", "doubleDose"],
+  ["farithi lidhi, double dose", "doubleDose"],
+  ["ખોટી ગોળી લીધી", "wrongDose"],
+  ["bhulthi wrong tablet lidhi", "wrongDose"],
+  ["યાદ નથી કે લીધી કે નહીં", "unsure"],
+  ["khabar nathi, not sure", "unsure"],
+  ["ભૂલથી બીજાની ગોળી લઈ લીધી", "wrongDose"],
   ["ચક્કર આવે છે", "unwell"],
   ["lidhi pan tabiyat sari nathi", "unwell"],
   ["ફોન બંધ કરો", "optOut"],

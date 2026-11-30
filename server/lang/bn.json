@@ -5,29 +5,44 @@
   "speechCode": "bn-IN",
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.bn-IN-Standard-A",
-  "aliases": [
-    "bengali",
-    "bangla",
-    "বাংলা"
-  ],
   "slots": {
     "breakfast": "সকালের জলখাবারের পরের",
     "lunch": "দুপুরের খাবারের পরের",
     "dinner": "রাতের খাবারের পরের",
     "night": "রাতের"
   },
+  "appearance": {
+    "colours": {
+      "white": "সাদা",
+      "yellow": "হলুদ",
+      "pink": "গোলাপি",
+      "orange": "কমলা",
+      "red": "লাল",
+      "blue": "নীল",
+      "green": "সবুজ",
+      "brown": "বাদামি"
+    },
+    "shapes": {
+      "round": "গোল ট্যাবলেট",
+      "oval": "ডিম্বাকার ট্যাবলেট",
+      "oblong": "লম্বা ট্যাবলেট",
+      "capsule": "ক্যাপসুল"
+    }
+  },
   "lines": {
-    "greeting": "নমস্কার {name}। আমি আপনার হাসপাতাল থেকে কেয়ার টেকার বলছি।",
+    "intro": "নমস্কার, আমি কেয়ার টেকার, একটি স্বয়ংক্রিয় সহকারী। {hospital}-এর হয়ে ফোন করছি।",
     "askTaken": "আপনি কি খেয়েছেন? আপনার {slot} ওষুধ খেয়েছেন?",
     "progress": "আজ আপনার {total} দিনের কোর্সের {n} নম্বর দিন। ডাক্তার কোর্স শেষ করতে বলেছেন।",
     "readback": "আপনি {time}টায় আপনার {slot} ওষুধ খেয়েছেন। ঠিক তো? হ্যাঁ বলুন বা 1 টিপুন।",
+    "readbackRx": "আপনি {time}টায় আপনার {slot} {medicine} খেয়েছেন, সেই {colour} {shape}।",
+    "confirmAsk": "ঠিক তো? হ্যাঁ বলুন বা 1 টিপুন।",
     "confirmed": "ধন্যবাদ। আমি লিখে রাখলাম।",
     "askAgain": "দুঃখিত। আবার বলুন। আপনার {slot} ওষুধ খেয়েছেন?",
     "notTakenOffer": "এখন খাবেন? আমি 30 মিনিট পরে আবার ফোন করতে পারি।",
     "takeNow": "দয়া করে এখনই খেয়ে নিন। আমি {minutes} মিনিট পরে ফোন করব।",
     "postponeOk": "ঠিক আছে। আমি {minutes} মিনিট পরে আবার ফোন করব।",
     "postponeLimit": "এই ডোজ তিনবার পিছিয়েছে। আপনার চিকিৎসা দলকে জানাচ্ছি।",
-    "nurseComing": "কয়েক মিনিটের মধ্যে একজন নার্স আপনাকে ফোন করবেন।",
+    "nurseShortly": "শিগগিরই একজন নার্স আপনাকে ফোন করবেন।",
     "askWhyStopped": "কেন বন্ধ করলেন, বলবেন?",
     "tellingTeam": "ধন্যবাদ। আপনার চিকিৎসা দলকে জানাচ্ছি।",
     "askCallbackWhen": "আমি কখন আবার ফোন করব?",
@@ -36,7 +51,11 @@
     "noKey": "আমি উত্তর পাইনি। আপনার চিকিৎসা দলকে জানাচ্ছি।",
     "goodbye": "ভালো থাকবেন। আমি {time}টায় আবার ফোন করব।",
     "goodbyeDone": "ভালো থাকবেন। এটাই আপনার কোর্সের শেষ ডোজ।",
-    "optOut": "ঠিক আছে। আমি ফোন বন্ধ করছি। আপনার চিকিৎসা দলকে জানানো হবে।"
+    "optOut": "ঠিক আছে। আমি ফোন বন্ধ করছি। আপনার চিকিৎসা দলকে জানানো হবে।",
+    "confirmedNeutral": "ডোজ লিখে রাখা হয়েছে।",
+    "postponeOkNeutral": "পরের ফোন {minutes} মিনিট পরে।",
+    "goodbyeNeutral": "পরের ফোন {time}টায়।",
+    "goodbyeDoneNeutral": "এটাই কোর্সের শেষ ডোজ ছিল।"
   },
   "keywords": {
     "unwell": [
@@ -51,6 +70,47 @@
       "sharir kharap",
       "byatha",
       "bomi"
+    ],
+    "doubleDose": [
+      "দুবার",
+      "দু বার",
+      "dubar",
+      "du bar",
+      "duibar",
+      "আবার খেয়েছি",
+      "আবার খেয়ে ফেলেছি",
+      "abar kheyechi",
+      "abar kheye felechi",
+      "double dose",
+      "ডাবল ডোজ",
+      "একটা বেশি",
+      "ekta beshi",
+      "extra tablet"
+    ],
+    "wrongDose": [
+      "ভুল ওষুধ",
+      "ভুল ট্যাবলেট",
+      "ভুল বড়ি",
+      "ভুল করে",
+      "bhul oshudh",
+      "bhul tablet",
+      "bhul kore",
+      "wrong oshudh",
+      "অন্যের ওষুধ",
+      "onyer oshudh"
+    ],
+    "unsure": [
+      "মনে নেই",
+      "মনে পড়ছে না",
+      "জানি না",
+      "নিশ্চিত নই",
+      "শিওর না",
+      "mone nei",
+      "mone porche na",
+      "jani na",
+      "nishchit noi",
+      "sure na",
+      "sure noi"
     ],
     "optOut": [
       "ফোন বন্ধ করুন",
@@ -140,7 +200,14 @@
     "এখনো ওষুধ খাইনি",
     "khabar khaini, adh ghonta pore phone korun",
     "মাথা ঘুরছে",
-    "আমি বন্ধ করে দিয়েছি"
+    "আমি বন্ধ করে দিয়েছি",
+    "মনে নেই খেয়েছি কিনা",
+    "ভুল করে দুবার খেয়ে ফেলেছি"
+  ],
+  "aliases": [
+    "bengali",
+    "bangla",
+    "বাংলা"
   ],
   "ui": {
     "tabToday": "আজ",
@@ -184,7 +251,15 @@
     "mSleep": "ঘুম",
     "mBp": "রক্তচাপ",
     "mSugar": "সুগার",
-    "mHeart": "হৃদস্পন্দন"
+    "mHeart": "হৃদস্পন্দন",
+    "callIn": "এখনই কল করুন",
+    "callTimes": "আমার কলের সময়",
+    "saveTimes": "কলের সময় সেভ করুন",
+    "timesByTeam": "এই গবেষণার জন্য আপনার কলের সময় কেয়ার টিম ঠিক করে।",
+    "sharedWith": "যাঁদের সঙ্গে শেয়ার করা",
+    "shareAdd": "আমার রিপোর্ট কারও সঙ্গে শেয়ার করুন",
+    "shareRevoke": "শেয়ার করা বন্ধ করুন",
+    "selfReported": "রোগী নিজে জানিয়েছেন"
   },
   "feedback": {
     "stepsToday": "আজ {steps} পা হেঁটেছেন। ডাক্তারের লক্ষ্য দিনে {goal} পা।",

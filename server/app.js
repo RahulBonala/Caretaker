@@ -93,15 +93,75 @@ function createApp() {
     const p = {
       id: M.nextId(d, 'pat'), name, age: Number(b.age) || null, lang: b.lang,
       phoneType: b.phoneType === 'smart' ? 'smart' : 'keypad', phone: String(b.phone || '').trim(),
-      notes: String(b.notes || '').trim(), shareWithFamily: !!b.shareWithFamily,
+      notes: String(b.notes || '').trim(), shareWithFamily: false,
       family: { name: String((b.family && b.family.name) || '').trim(), relation: String((b.family && b.family.relation) || '').trim(),
         phone: String((b.family && b.family.phone) || '').trim(), note: '' },
       consent: { calls: true, stopInfo: true, language: b.lang, recordedBy, at: d.clock },
       verified: false, callsStopped: false, createdAt: d.clock,
+      sharing: [], study: { ...M.DEFAULT_STUDY }, callTimes: null,
     };
+    // The desk records the patient's own choice to share with the family contact. The patient can revoke it later.
+    if (b.shareWithFamily && p.family.name) addRecipient(d, p, { name: p.family.name, relation: p.family.relation, contact: p.family.phone });
+    M.syncSharing(p);
     d.patients.push(p);
     return p;
   }));
+  // ---- report sharing: the patient picks who sees the report, and can revoke at any time.
+  function addRecipient(d, p, r) {
+    const name = String(r.name || '').trim();
+    if (!name) throw bad('Enter the name of the person to share with');
+    p.sharing = p.sharing || [];
+    if (M.activeRecipients(p).some((x) => x.name.toLowerCase() === name.toLowerCase())) throw bad(`Already shared with ${name}`);
+    const rec = { id: M.nextId(d, 'share'), name, relation: String(r.relation || '').trim(), contact: String(r.contact || '').trim(),
+      addedAt: d.clock, addedBy: 'patient', revokedAt: null };
+    p.sharing.push(rec);
+    M.syncSharing(p);
+    return rec;
+  }
+  app.post('/api/patients/:id/sharing', act((req, d) => {
+    const p = M.patient(d, req.params.id);
+    if (!p) throw bad('Patient not found');
+    addRecipient(d, p, req.body || {});
+    return p;
+  }));
+  app.post('/api/patients/:id/sharing/:rid/revoke', act((req, d) => {
+    const p = M.patient(d, req.params.id);
+    if (!p) throw bad('Patient not found');
+    const rec = (p.sharing || []).find((x) => x.id === req.params.rid);
+    if (!rec) throw bad('Not found');
+    if (!rec.revokedAt) rec.revokedAt = d.clock;
+    M.syncSharing(p);
+    return p;
+  }));
+
+  // ---- call times: chosen by the patient, unless the study puts this participant on care-team times.
+  const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
+  function reschedule(d, p) {
+    const today = T.dateOf(d.clock);
+    for (const sl of d.slots) {
+      if (sl.patientId === p.id && sl.status === 'pending' && sl.date >= today) sl.due = T.at(sl.date, M.slotTime(d, p.id, sl.slot));
+    }
+  }
+  app.put('/api/patients/:id/call-times', act((req, d) => {
+    const p = M.patient(d, req.params.id);
+    if (!p) throw bad('Patient not found');
+    if (M.studyOf(p).initiative === 'agent') throw bad('Call times are set by the care team for this study');
+    const times = (req.body || {}).times || {};
+    const own = { ...(p.callTimes || {}) };
+    const changed = [];
+    for (const [slotName, t] of Object.entries(times)) {
+      if (!VALID_SLOTS.includes(slotName)) throw bad(`Unknown meal slot ${slotName}`);
+      if (!HHMM.test(String(t))) throw bad('Use a time like 08:30');
+      if (t < '05:00') throw bad('Choose a time after 05:00');
+      if ((own[slotName] || T.SLOT_TIMES[slotName]) !== t) changed.push(`${slotName} ${t}`);
+      own[slotName] = t;
+    }
+    p.callTimes = own;
+    reschedule(d, p);
+    if (changed.length) M.addFlag(d, { patientId: p.id, slotId: null, type: 'reschedule', reason: `Patient changed call times: ${changed.join(', ')}` });
+    return patientView(d, p);
+  }));
+
   function syncPatientLanguage(d, p, newLang) {
     p.lang = newLang;
     p.langChangedAt = d.clock;
@@ -122,6 +182,10 @@ function createApp() {
         const minMatch = item.en && /(\d+)\s+minutes/.exec(item.en);
         const vars = {
           name: first,
+          hospital: (d.hospital && d.hospital.name) || 'your hospital',
+          medicine: rx ? rx.medicine : '',
+          colour: rx ? rx.colour : undefined,
+          shape: rx ? rx.shape : undefined,
           slot: s ? s.slot : 'breakfast',
           n: s ? s.day : 1,
           total: rx ? rx.days : 5,
@@ -160,7 +224,12 @@ function createApp() {
   app.patch('/api/patients/:id', act((req, d) => {
     const p = M.patient(d, req.params.id);
     if (!p) throw bad('Patient not found');
-    if (typeof req.body.shareWithFamily === 'boolean') p.shareWithFamily = req.body.shareWithFamily;
+    // Older clients send shareWithFamily: true adds the family contact, false revokes every recipient.
+    if (typeof req.body.shareWithFamily === 'boolean') {
+      if (!req.body.shareWithFamily) for (const r of M.activeRecipients(p)) r.revokedAt = d.clock;
+      else if (!M.activeRecipients(p).length) addRecipient(d, p, { name: (p.family && p.family.name) || 'Family', relation: p.family && p.family.relation, contact: p.family && p.family.phone });
+      M.syncSharing(p);
+    }
     if (req.body.lang !== undefined) {
       if (!lang.codes().includes(req.body.lang)) throw bad('Unknown language');
       syncPatientLanguage(d, p, req.body.lang);
@@ -182,7 +251,11 @@ function createApp() {
     if (!medicine) throw bad('Medicine is required');
     if (!slots.length) throw bad('Choose at least one meal slot');
     if (!(days >= 1 && days <= 365)) throw bad('Days must be between 1 and 365');
-    const rx = { id: M.nextId(d, 'rx'), patientId: p.id, medicine, dose: String(b.dose || '').trim(), slots, days,
+    // Colour and shape come from the dispensed pack, so they are optional and checked against known words.
+    const look = lang.get('en').appearance;
+    const colour = look.colours[b.colour] ? b.colour : null;
+    const shape = look.shapes[b.shape] ? b.shape : null;
+    const rx = { id: M.nextId(d, 'rx'), patientId: p.id, medicine, dose: String(b.dose || '').trim(), colour, shape, slots, days,
       relation: b.relation === 'before' ? 'before' : 'after', startDate: T.dateOf(d.clock), verified: false, createdAt: d.clock };
     d.prescriptions.push(rx);
     return rx;
@@ -208,7 +281,7 @@ function createApp() {
       if (!rx.verified) {
         rx.verified = true;
         // A course verified after today's last slot time starts tomorrow.
-        const lastToday = T.at(rx.startDate, T.SLOT_TIMES[rx.slots[rx.slots.length - 1]]);
+        const lastToday = T.at(rx.startDate, M.slotTime(d, p.id, rx.slots[rx.slots.length - 1]));
         if (lastToday < d.clock && rx.startDate === T.dateOf(d.clock)) rx.startDate = T.addDays(rx.startDate, 1);
         M.generateSlots(d, rx);
         // Slots already in the past on the first day are not called.
@@ -226,6 +299,7 @@ function createApp() {
     res.json(list);
   });
   app.post('/api/slots/next', act((req, d) => flow.startNext(d, (req.body || {}).patientId)));
+  app.post('/api/calls/call-in', act((req, d) => flow.callIn(d, (req.body || {}).patientId)));
 
   app.get('/api/calls', (req, res) => {
     let list = db().calls;
@@ -362,6 +436,29 @@ function createApp() {
     res.json(s);
   });
   app.put('/api/ranges/:patientId', act((req, d) => H.setRanges(d, req.params.patientId, req.body || {}, (req.body || {}).doctor)));
+
+  // ---- hidden Study settings: per-participant tone and initiative, and the condition logged on each call.
+  app.get('/api/study', (req, res) => {
+    const d = db();
+    res.json({
+      tones: M.TONES, initiatives: M.INITIATIVES,
+      participants: d.patients.map((p) => ({ patientId: p.id, name: p.name, lang: p.lang, ...M.studyOf(p) })),
+      calls: [...d.calls].reverse().slice(0, 100).map((c) => ({ id: c.id, patientId: c.patientId, patientName: (M.patient(d, c.patientId) || {}).name,
+        startedAt: c.startedAt, initiatedBy: c.initiatedBy || 'agent', outcome: c.outcome, status: c.status, condition: c.condition || null })),
+    });
+  });
+  app.put('/api/study/:patientId', act((req, d) => {
+    const p = M.patient(d, req.params.patientId);
+    if (!p) throw bad('Patient not found');
+    const b = req.body || {};
+    const st = M.studyOf(p);
+    if (b.tone !== undefined) { if (!M.TONES.includes(b.tone)) throw bad('Tone must be warm or neutral'); st.tone = b.tone; }
+    if (b.initiative !== undefined) { if (!M.INITIATIVES.includes(b.initiative)) throw bad('Initiative must be agent or patient'); st.initiative = b.initiative; }
+    if (b.participantId !== undefined) st.participantId = String(b.participantId).trim() || null;
+    p.study = st;
+    reschedule(d, p);
+    return { patientId: p.id, name: p.name, ...st };
+  }));
 
   app.post('/api/reset', act(() => { store.reset(); return { ok: true }; }));
 

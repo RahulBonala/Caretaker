@@ -71,7 +71,7 @@ test('300 randomized calls never log a dose without a read-back and yes or key 1
     for (const log of newLogs) {
       assert.ok(typeof log.confirmWords === 'string' && log.confirmWords.trim().length > 0, 'confirmWords must be non-empty');
       assert.ok(['voice', 'key'].includes(log.via), `unexpected via: ${log.via}`);
-      const readbackIdx = call.transcript.findIndex((t) => t.who === 'bot' && t.lineId === 'readback');
+      const readbackIdx = call.transcript.findIndex((t) => t.who === 'bot' && (t.lineId === 'readback' || t.lineId === 'readbackRx'));
       assert.ok(readbackIdx >= 0, 'transcript must contain a bot readback line before logging');
     }
   }

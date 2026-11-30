@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { seed } = require('./seed');
+const M = require('./model');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const FILE = path.join(DATA_DIR, 'db.json');
@@ -16,10 +17,26 @@ function load() {
     db = null;
   }
   if (!db) { db = seed(); save(); }
-  // Files saved before health devices existed get empty lists.
-  db.devices = db.devices || [];
-  db.readings = db.readings || [];
+  migrate(db);
   return db;
+}
+
+// Files saved by older versions get the fields this version expects.
+function migrate(d) {
+  d.devices = d.devices || [];
+  d.readings = d.readings || [];
+  d.doseEvents = d.doseEvents || [];
+  d.hospital = d.hospital || { name: 'Sample City Hospital' };
+  for (const p of d.patients) {
+    if (!p.sharing) {
+      p.sharing = p.shareWithFamily && p.family && p.family.name
+        ? [{ id: M.nextId(d, 'share'), name: p.family.name, relation: p.family.relation || '', contact: p.family.phone || '', addedAt: p.createdAt, addedBy: 'patient', revokedAt: null }]
+        : [];
+    }
+    M.syncSharing(p);
+    p.study = M.studyOf(p);
+  }
+  for (const l of d.doseLogs) l.source = l.source || M.SELF_REPORTED;
 }
 
 function save() {

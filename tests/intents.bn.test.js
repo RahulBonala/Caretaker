@@ -1,5 +1,12 @@
 'use strict';
 require('./helpers').intentSuite('bn', [
+  ["ভুল করে দুবার খেয়ে ফেলেছি", "doubleDose"],
+  ["abar kheyechi, double dose", "doubleDose"],
+  ["ভুল ওষুধ খেয়েছি", "wrongDose"],
+  ["wrong tablet kheyechi", "wrongDose"],
+  ["মনে নেই খেয়েছি কিনা", "unsure"],
+  ["jani na, not sure", "unsure"],
+  ["ভুল করে অন্যের ওষুধ খেয়ে নিয়েছি", "wrongDose"],
   ["মাথা ঘুরছে", "unwell"],
   ["kheyechi, kintu shorir kharap", "unwell"],
   ["ফোন করবেন না", "optOut"],
