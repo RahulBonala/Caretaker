@@ -41,7 +41,7 @@ jobs:
             sleep 1
           done
           curl -fsS http://localhost:3000/healthz | grep -q '"ok":true'
-          curl -fsS http://localhost:3000/ | grep -q "Care Taker"
+          curl -fsS http://localhost:3000/ | grep -q "Caretaker"
 
       - name: Container logs on failure
         if: failure()
