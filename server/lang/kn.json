@@ -74,22 +74,17 @@
       "jwara"
     ],
     "doubleDose": [
-      "ಎರಡು ಬಾರಿ",
-      "ಎರಡು ಸಲ",
-      "ಎರಡ್ ಸಲ",
       "ಮತ್ತೆ ತೆಗೆದುಕೊಂಡೆ",
       "ಮತ್ತೊಮ್ಮೆ ತೆಗೆದುಕೊಂಡೆ",
       "ಇನ್ನೊಂದು ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡೆ",
       "ಡಬಲ್ ಡೋಸ್",
-      "eradu bari",
-      "eradu baari",
-      "eradu sala",
-      "erad sala",
       "matte tegedukonde",
       "matte togonde",
       "innondu matre",
       "innondu tablet",
-      "double dose"
+      "double dose",
+      "ಎರಡು ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡೆ",
+      "eradu matre tegedukonde"
     ],
     "wrongDose": [
       "ತಪ್ಪಾಗಿ",
@@ -197,6 +192,21 @@
       "houdu",
       "haudu",
       "sari"
+    ],
+    "twice": [
+      "ಎರಡು ಬಾರಿ",
+      "ಎರಡು ಸಲ",
+      "ಎರಡ್ ಸಲ",
+      "eradu bari",
+      "eradu baari",
+      "eradu sala",
+      "erad sala"
+    ],
+    "perDay": [
+      "ದಿನಕ್ಕೆ",
+      "ಪ್ರತಿದಿನ",
+      "dinakke",
+      "pratidina"
     ]
   },
   "numbers": {

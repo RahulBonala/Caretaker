@@ -73,19 +73,16 @@
       "chardi"
     ],
     "doubleDose": [
-      "രണ്ട് തവണ",
-      "രണ്ടു തവണ",
-      "രണ്ടുതവണ",
       "വീണ്ടും കഴിച്ചു",
       "ഒരു ഗുളിക കൂടി കഴിച്ചു",
       "ഡബിൾ ഡോസ്",
-      "randu thavana",
-      "rendu thavana",
-      "randuthavana",
       "veendum kazhichu",
       "vendum kazhichu",
       "oru gulika koodi",
-      "double dose"
+      "double dose",
+      "രണ്ട് ഗുളിക കഴിച്ചു",
+      "രണ്ടു ഗുളിക കഴിച്ചു",
+      "randu gulika kazhichu"
     ],
     "wrongDose": [
       "അബദ്ധത്തിൽ",
@@ -191,6 +188,20 @@
       "shari",
       "sheri",
       "uvvu"
+    ],
+    "twice": [
+      "രണ്ട് തവണ",
+      "രണ്ടു തവണ",
+      "രണ്ടുതവണ",
+      "randu thavana",
+      "rendu thavana",
+      "randuthavana"
+    ],
+    "perDay": [
+      "ദിവസം",
+      "ദിവസേന",
+      "divasam",
+      "divasena"
     ]
   },
   "numbers": {

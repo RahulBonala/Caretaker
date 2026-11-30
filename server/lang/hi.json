@@ -80,9 +80,6 @@
       "ठीक नहीं लग"
     ],
     "doubleDose": [
-      "do baar",
-      "do bar",
-      "दो बार",
       "double dose",
       "डबल डोज़",
       "डबल डोज",
@@ -102,7 +99,12 @@
       "zyada le li",
       "jyada le li",
       "ज़्यादा ले ली",
-      "ज्यादा ले ली"
+      "ज्यादा ले ली",
+      "do goli le li",
+      "do goliyan le li",
+      "दो गोली ले ली",
+      "दो गोलियां ले ली",
+      "दो गोलियाँ ले ली"
     ],
     "wrongDose": [
       "galat dawai",
@@ -253,6 +255,20 @@
       "जी",
       "सही",
       "ठीक है"
+    ],
+    "twice": [
+      "do baar",
+      "do bar",
+      "दो बार"
+    ],
+    "perDay": [
+      "din mein",
+      "din me",
+      "roz",
+      "rozana",
+      "दिन में",
+      "रोज़",
+      "रोज"
     ]
   },
   "numbers": {

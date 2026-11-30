@@ -76,25 +76,19 @@
       "kaichal"
     ],
     "doubleDose": [
-      "ரெண்டு தடவை",
-      "இரண்டு தடவை",
-      "இரண்டு முறை",
-      "ரெண்டு முறை",
       "மறுபடியும் போட்டுட்டேன்",
       "மறுபடியும் எடுத்துட்டேன்",
       "இன்னொரு மாத்திரை போட்டுட்டேன்",
       "டபுள் டோஸ்",
-      "rendu thadava",
-      "rendu thadavai",
-      "rendu dhadava",
-      "irandu murai",
-      "irandu thadavai",
       "marupadiyum pottuten",
       "marubadiyum pottuten",
       "marupadiyum eduthuten",
       "innoru tablet",
       "innoru mathirai",
-      "double dose"
+      "double dose",
+      "ரெண்டு மாத்திரை போட்டுட்டேன்",
+      "இரண்டு மாத்திரை போட்டுட்டேன்",
+      "rendu mathirai pottuten"
     ],
     "wrongDose": [
       "தவறுதலா",
@@ -229,6 +223,26 @@
       "aamam",
       "sari",
       "amam"
+    ],
+    "twice": [
+      "ரெண்டு தடவை",
+      "இரண்டு தடவை",
+      "இரண்டு முறை",
+      "ரெண்டு முறை",
+      "rendu thadava",
+      "rendu thadavai",
+      "rendu dhadava",
+      "irandu murai",
+      "irandu thadavai"
+    ],
+    "perDay": [
+      "ஒரு நாளைக்கு",
+      "நாளுக்கு",
+      "தினமும்",
+      "oru naalaikku",
+      "oru nalaikku",
+      "dhinamum",
+      "dinamum"
     ]
   },
   "numbers": {

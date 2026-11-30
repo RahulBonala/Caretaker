@@ -70,20 +70,18 @@
       "banti"
     ],
     "doubleDose": [
-      "ଦୁଇ ଥର",
-      "ଦୁଇଥର",
       "ପୁଣି ଖାଇଲି",
       "ପୁଣି ଖାଇଦେଲି",
       "ଆଉ ଥରେ ଖାଇଲି",
       "ଅଧିକ ଟାବଲେଟ",
       "ଡବଲ ଡୋଜ",
-      "dui thara",
-      "duithara",
-      "dui thar",
       "puni khaili",
       "puni khaideli",
       "au thare khaili",
-      "double dose"
+      "double dose",
+      "ଦୁଇଟା ଟାବଲେଟ ଖାଇଲି",
+      "ଦୁଇଟି ଟାବଲେଟ ଖାଇଲି",
+      "duita tablet khaili"
     ],
     "wrongDose": [
       "ଭୁଲ ଔଷଧ",
@@ -178,6 +176,19 @@
       "ହଁ",
       "ଠିକ ଅଛି",
       "thik achhi"
+    ],
+    "twice": [
+      "ଦୁଇ ଥର",
+      "ଦୁଇଥର",
+      "dui thara",
+      "duithara",
+      "dui thar"
+    ],
+    "perDay": [
+      "ଦିନକୁ",
+      "ପ୍ରତିଦିନ",
+      "dinaku",
+      "pratidina"
     ]
   },
   "numbers": {

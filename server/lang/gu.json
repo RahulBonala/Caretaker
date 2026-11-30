@@ -71,9 +71,6 @@
       "taav"
     ],
     "doubleDose": [
-      "બે વાર",
-      "be vaar",
-      "be var",
       "ફરીથી લીધી",
       "ફરી લીધી",
       "farithi lidhi",
@@ -82,7 +79,10 @@
       "ડબલ ડોઝ",
       "એક વધારે ગોળી",
       "ek vadhare goli",
-      "extra goli"
+      "extra goli",
+      "બે ગોળી લીધી",
+      "બે ગોળીઓ લીધી",
+      "be goli lidhi"
     ],
     "wrongDose": [
       "ખોટી ગોળી",
@@ -179,6 +179,17 @@
       "બરાબર",
       "haji",
       "barabar"
+    ],
+    "twice": [
+      "બે વાર",
+      "be vaar",
+      "be var"
+    ],
+    "perDay": [
+      "દિવસમાં",
+      "રોજ",
+      "divasma",
+      "roj"
     ]
   },
   "numbers": {

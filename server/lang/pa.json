@@ -70,8 +70,6 @@
       "bukhar"
     ],
     "doubleDose": [
-      "ਦੋ ਵਾਰ",
-      "ਦੋ ਵਾਰੀ",
       "ਦੁਬਾਰਾ ਲੈ ਲਈ",
       "ਦੁਬਾਰਾ ਖਾ ਲਈ",
       "ਫੇਰ ਲੈ ਲਈ",
@@ -79,16 +77,16 @@
       "ਇੱਕ ਗੋਲੀ ਵੱਧ",
       "ਵਾਧੂ ਗੋਲੀ",
       "ਡਬਲ ਡੋਜ਼",
-      "do vaar",
-      "do vari",
-      "do baar",
       "dubara lai layi",
       "dubara kha layi",
       "fer lai layi",
       "phir lai layi",
       "ikk goli vadh",
       "vaadhu goli",
-      "double dose"
+      "double dose",
+      "ਦੋ ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ",
+      "ਦੋ ਗੋਲੀਆਂ ਖਾ ਲਈਆਂ",
+      "do goliyan lai laiyan"
     ],
     "wrongDose": [
       "ਗਲਤ ਗੋਲੀ",
@@ -187,6 +185,19 @@
       "ਹਾਂਜੀ",
       "ਠੀਕ ਹੈ",
       "haanji"
+    ],
+    "twice": [
+      "ਦੋ ਵਾਰ",
+      "ਦੋ ਵਾਰੀ",
+      "do vaar",
+      "do vari",
+      "do baar"
+    ],
+    "perDay": [
+      "ਦਿਨ ਵਿੱਚ",
+      "ਰੋਜ਼",
+      "din vich",
+      "roz"
     ]
   },
   "numbers": {

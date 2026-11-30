@@ -72,11 +72,6 @@
       "bomi"
     ],
     "doubleDose": [
-      "দুবার",
-      "দু বার",
-      "dubar",
-      "du bar",
-      "duibar",
       "আবার খেয়েছি",
       "আবার খেয়ে ফেলেছি",
       "abar kheyechi",
@@ -85,7 +80,10 @@
       "ডাবল ডোজ",
       "একটা বেশি",
       "ekta beshi",
-      "extra tablet"
+      "extra tablet",
+      "দুটো ট্যাবলেট খেয়েছি",
+      "দুটো ওষুধ খেয়েছি",
+      "duto tablet kheyechi"
     ],
     "wrongDose": [
       "ভুল ওষুধ",
@@ -180,6 +178,19 @@
       "ঠিক আছে",
       "hya",
       "thik ache"
+    ],
+    "twice": [
+      "দুবার",
+      "দু বার",
+      "dubar",
+      "du bar",
+      "duibar"
+    ],
+    "perDay": [
+      "দিনে",
+      "প্রতিদিন",
+      "dine",
+      "protidin"
     ]
   },
   "numbers": {

@@ -83,14 +83,14 @@
     ],
     "doubleDose": [
       "double dose",
-      "took it twice",
-      "took twice",
-      "twice",
       "took it again",
       "took again",
       "extra tablet",
       "extra dose",
-      "one more tablet"
+      "one more tablet",
+      "took two",
+      "taken two",
+      "had two"
     ],
     "wrongDose": [
       "wrong tablet",
@@ -208,6 +208,18 @@
       "okay",
       "thats right",
       "sure"
+    ],
+    "twice": [
+      "twice",
+      "two times"
+    ],
+    "perDay": [
+      "a day",
+      "per day",
+      "daily",
+      "every day",
+      "each day",
+      "everyday"
     ]
   },
   "numbers": {

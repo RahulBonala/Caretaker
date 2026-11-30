@@ -83,21 +83,18 @@
       "ayasam"
     ],
     "doubleDose": [
-      "రెండు సార్లు",
-      "రెండుసార్లు",
       "మళ్ళీ వేసుకున్న",
       "మళ్లీ వేసుకున్న",
       "ఇంకో మాత్ర వేసుకున్న",
       "ఇంకొక మాత్ర వేసుకున్న",
       "డబుల్ డోస్",
-      "rendu sarlu",
-      "rendusarlu",
-      "rendu saarlu",
       "malli vesukunna",
       "malli vesukunnanu",
       "inko tablet",
       "inko matra",
-      "double dose"
+      "double dose",
+      "రెండు మాత్రలు వేసుకున్న",
+      "rendu matralu vesukunna"
     ],
     "wrongDose": [
       "పొరపాటున",
@@ -242,6 +239,22 @@
       "aunu",
       "sare",
       "avunandi"
+    ],
+    "twice": [
+      "రెండు సార్లు",
+      "రెండుసార్లు",
+      "rendu sarlu",
+      "rendusarlu",
+      "rendu saarlu"
+    ],
+    "perDay": [
+      "రోజుకు",
+      "రోజుకి",
+      "ప్రతి రోజు",
+      "roju ki",
+      "rojuki",
+      "rojuku",
+      "prati roju"
     ]
   },
   "numbers": {

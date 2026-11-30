@@ -74,8 +74,6 @@
       "tap aala"
     ],
     "doubleDose": [
-      "दोनदा",
-      "दोन वेळा",
       "पुन्हा घेतली",
       "पुन्हा घेतल्या",
       "परत घेतली",
@@ -83,16 +81,15 @@
       "एक गोळी जास्त",
       "जास्तीची गोळी",
       "डबल डोस",
-      "donda",
-      "don vela",
-      "don veles",
       "punha ghetli",
       "punha ghetlya",
       "parat ghetli",
       "parat ghetlya",
       "ek goli jast",
       "jastichi goli",
-      "double dose"
+      "double dose",
+      "दोन गोळ्या घेतल्या",
+      "don golya ghetlya"
     ],
     "wrongDose": [
       "चुकीची गोळी",
@@ -198,6 +195,19 @@
       "बरोबर",
       "hoy",
       "barobar"
+    ],
+    "twice": [
+      "दोनदा",
+      "दोन वेळा",
+      "donda",
+      "don vela",
+      "don veles"
+    ],
+    "perDay": [
+      "दिवसातून",
+      "रोज",
+      "divsatun",
+      "roj"
     ]
   },
   "numbers": {
