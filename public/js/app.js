@@ -5,15 +5,16 @@ import { mountSignature } from './signature.js';
 import * as home from './screens/home.js';
 import * as tour from './screens/tour.js';
 import * as mobile from './screens/mobile.js';
-import { deviceLabel } from './screens/mobile.js';
 import * as desk from './screens/desk.js';
 import * as nurse from './screens/nurse.js';
 import * as phone from './screens/phone.js';
 import * as family from './screens/family.js';
 import * as doctor from './screens/doctor.js';
 import * as devices from './screens/devices.js';
+import * as study from './screens/study.js';
 
-const SCREENS = { home, tour, mobile, devices, desk, nurse, phone, family, doctor };
+// Tour, the app showcase, devices and study settings stay reachable by link but are not in the top bar.
+const SCREENS = { home, tour, mobile, devices, desk, nurse, phone, family, doctor, study };
 const TITLES = {
   home: 'Voice-first hospital after-care for India',
   tour: 'Interactive application tour',
@@ -24,9 +25,10 @@ const TITLES = {
   family: 'Family',
   doctor: 'Doctor',
   devices: 'Health devices',
+  study: 'Study settings',
 };
 const POLL_MS = 2000;
-const ROLE_SCREENS = ['desk', 'nurse', 'phone', 'family', 'doctor', 'devices'];
+const ROLE_SCREENS = ['desk', 'nurse', 'phone', 'family', 'doctor', 'devices', 'study'];
 let current = null;
 let timer = null;
 
@@ -51,7 +53,7 @@ function doRoute() {
     if (a.getAttribute('href') === `#${key}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  document.querySelector('.ct-nav-dd__btn').classList.toggle('is-current', ROLE_SCREENS.includes(key) && key !== 'devices');
+  document.querySelector('.ct-nav-dd__btn').classList.toggle('is-current', ROLE_SCREENS.includes(key) && key !== 'devices' && key !== 'study');
   closeMenus();
   if (current && current.unmount) current.unmount();
   current = SCREENS[key];
@@ -143,16 +145,6 @@ const dd = document.querySelector('.ct-nav-dd');
 let hoverTimer = null;
 dd.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !narrow()) { clearTimeout(hoverTimer); if (!ddPanel.classList.contains('is-open')) hoverOpenedAt = Date.now(); setFeatures(true); } });
 dd.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !narrow()) hoverTimer = setTimeout(() => setFeatures(false), 180); });
-
-// The navbar names the app after the device chosen on the app screen: Phone app, Tablet app,
-// Laptop app or Keypad phone.
-function labelApp() {
-  let d = 'phone';
-  try { d = localStorage.getItem('ct.app.device') || 'phone'; } catch { /* ignore */ }
-  document.getElementById('nav-app').textContent = deviceLabel(d);
-}
-window.addEventListener('ct:device', labelApp);
-labelApp();
 
 initMotion();
 mountSignature();

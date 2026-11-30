@@ -52,13 +52,13 @@ export function slotStatus(s) {
 }
 
 // Reply intent -> pill
-const INTENT_KIND = { taken: 'taken', yes: 'taken', key1: 'taken', later: 'later', notEaten: 'later', someoneElse: 'later', key2: 'later',
+const INTENT_KIND = { doubleDose: 'urgent', wrongDose: 'urgent', unsure: 'urgent', taken: 'taken', yes: 'taken', key1: 'taken', later: 'later', notEaten: 'later', someoneElse: 'later', key2: 'later',
   unwell: 'urgent', wantPerson: 'urgent', key3: 'urgent', stopped: 'stopped', optOut: 'stopped', key9: 'stopped',
   notTaken: 'missed', no: 'missed', unclear: 'unclear' };
 export const intentStatus = (intent, label) => status(INTENT_KIND[intent] || 'unclear', label);
 
 // Flag type -> pill
-const FLAG_KIND = { urgent: ['urgent', 'Urgent'], reading: ['later', 'Reading to review'], stoppedEarly: ['stopped', 'Stopped early'], notReachable: ['missed', 'Not reachable'], missed: ['missed', 'Missed'] };
+const FLAG_KIND = { doseProblem: ['urgent', 'Urgent: dose problem'], reschedule: ['later', 'Call times changed'], urgent: ['urgent', 'Urgent'], reading: ['later', 'Reading to review'], stoppedEarly: ['stopped', 'Stopped early'], notReachable: ['missed', 'Not reachable'], missed: ['missed', 'Missed'] };
 export const flagStatus = (f) => status(...(FLAG_KIND[f.type] || ['missed', f.type]));
 
 const IST = { timeZone: 'Asia/Kolkata' };

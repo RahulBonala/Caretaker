@@ -44,7 +44,7 @@ export async function mount(root) {
             ${field('fname', 'Name', '<input class="ct-input" id="f-fname" autocomplete="off">')}
             ${field('frel', 'Relation', '<input class="ct-input" id="f-frel" autocomplete="off" placeholder="Son, daughter, neighbour">')}
             ${field('fphone', 'Phone number', '<input class="ct-input" id="f-fphone" type="tel" autocomplete="off">', '', 'ct-span-2')}
-            <label class="ct-check ct-span-2"><input type="checkbox" id="f-share"><span>Share with family: the family view shows this patient's dose record and words</span></label>
+            <label class="ct-check ct-span-2"><input type="checkbox" id="f-share"><span>The patient asked to share their report with this person. They can stop sharing at any time from the patient app.</span></label>
           </div>
         </section>
 
@@ -67,6 +67,8 @@ export async function mount(root) {
               <fieldset class="ct-fieldset ct-span-2"><legend>Meal slots</legend><div class="ct-choices" id="f-slots"></div>
                 <span class="ct-field__error" id="err-slots"></span></fieldset>
               ${field('days', 'Days', '<input class="ct-input" id="f-days" type="number" min="1" max="365" inputmode="numeric">')}
+              ${field('colour', 'Tablet colour', `<select class="ct-select" id="f-colour"><option value="">Not recorded</option>${lookOptions('colours')}</select>`, 'From the dispensed pack, not the prescription')}
+              ${field('shape', 'Tablet shape', `<select class="ct-select" id="f-shape"><option value="">Not recorded</option>${lookOptions('shapes')}</select>`, 'Read back on every call with the colour')}
             </div>
           </div>
         </section>
@@ -130,6 +132,13 @@ export async function mount(root) {
   updateConsent();
   refresh();
 }
+
+// Same keys as "appearance" in server/lang/en.json; the server rejects anything else.
+const LOOK = {
+  colours: { white: 'White', yellow: 'Yellow', pink: 'Pink', orange: 'Orange', red: 'Red', blue: 'Blue', green: 'Green', brown: 'Brown' },
+  shapes: { round: 'Round tablet', oval: 'Oval tablet', oblong: 'Long tablet', capsule: 'Capsule' },
+};
+function lookOptions(kind) { return Object.entries(LOOK[kind]).map(([k, t]) => `<option value="${k}">${t}</option>`).join(''); }
 
 function field(id, label, control, help = '', extra = '') {
   const withDesc = control.replace('<input ', `<input aria-describedby="err-${id}" `);
@@ -231,7 +240,7 @@ async function save(form) {
         shareWithFamily: form.querySelector('#f-share').checked,
         consent: { calls: form.querySelector('#f-c1').checked, stopInfo: form.querySelector('#f-c2').checked, recordedBy: v('nurse') },
       });
-      await post('/api/prescriptions', { patientId: p.id, medicine: v('med'), dose: v('dose'), slots, days: Number(v('days')) });
+      await post('/api/prescriptions', { patientId: p.id, medicine: v('med'), dose: v('dose'), colour: v('colour'), shape: v('shape'), slots, days: Number(v('days')) });
       return p;
     });
     toast('Saved. Waiting for nurse verification.');

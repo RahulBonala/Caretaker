@@ -527,7 +527,7 @@ function renderPatientSetup() {
       ${languagePicker(p)}
 
       <div class="ct-card ct-stack">
-        ${rx ? `<p class="small"><strong>Verified medicine:</strong> ${esc(rx.medicine)} ${esc(rx.dose)}, ${rx.days} days (${esc(rx.slots.map((s) => `${SLOT_LABEL[s]} ${cfg.slotTimes[s]}`).join(', '))}).</p>` : ''}
+        ${rx ? `<p class="small"><strong>Verified medicine:</strong> ${esc(rx.medicine)} ${esc(rx.dose)}, ${rx.days} days (${esc(rx.slots.map((s) => `${SLOT_LABEL[s]} ${(p.callTimes && p.callTimes[s]) || cfg.slotTimes[s]}`).join(', '))}).</p>` : ''}
         <fieldset class="ct-fieldset">
           <legend>How do you prefer to answer?</legend>
           <div class="ct-choices">
@@ -600,7 +600,8 @@ function renderPatientApp() {
           ${progress(rx.day, rx.days, fillUi(ui.dayOf, { n: rx.day, total: rx.days }), `${rx.taken} / ${rx.totalDoses}`)}
           ${p.callsStopped
             ? `<div class="ct-notice ct-notice--warn">${icon('stop')}<p class="small">${esc(ui.callsStopped)}</p></div>`
-            : `<button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="ring-next">${icon('phone')}${esc(ui.ringNext)}${p.nextDue ? `, ${esc(hm(p.nextDue))}` : ''}</button>`}
+            : `<button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="ring-next">${icon('phone')}${esc(ui.ringNext)}${p.nextDue ? `, ${esc(hm(p.nextDue))}` : ''}</button>
+              <button type="button" class="ct-btn ct-btn--secondary ct-btn--block" data-act="call-in" lang="${esc(l.code)}">${icon('phone')}${esc(ui.callIn)}</button>`}
         </div>` : ''}
 
         <div class="ct-card ct-stack">
@@ -705,16 +706,22 @@ function renderPatientApp() {
       <div class="ct-stack">
         <div class="ct-card ct-stack">
           <div class="ct-row ct-row--between">
-            <strong>Family view (${esc((p.family && p.family.name) || 'Relative')})</strong>
+            <strong lang="${esc(l.code)}">${esc(ui.sharedWith)}</strong>
             ${p.shareWithFamily ? status('taken', 'Shared') : status('missed', 'Private')}
           </div>
-          <label class="ct-check">
-            <input type="checkbox" data-toggle-share="${esc(p.id)}" ${p.shareWithFamily ? 'checked' : ''}>
-            <span>${esc(ui.shareFamily)}</span>
-          </label>
+          <ul class="ct-list">
+            ${(p.sharing || []).filter((r) => !r.revokedAt).map((r) => `<li><span>${esc(r.name)}${r.relation ? `<br><span class="small muted">${esc(r.relation)}, since ${when(r.addedAt)}</span>` : ''}</span>
+              <button type="button" class="ct-btn ct-btn--ghost ct-btn--sm" data-act="revoke-share" data-rid="${esc(r.id)}" lang="${esc(l.code)}">${esc(ui.shareRevoke)}</button></li>`).join('') || `<li><span class="small muted">Nobody. Your report is private.</span></li>`}
+          </ul>
+          <form class="ct-stack" id="mb-share-form">
+            <label class="ct-field"><span class="ct-field__label">Name</span><input class="ct-input" id="mb-share-name" autocomplete="off" value="${esc(p.shareWithFamily ? '' : ((p.family && p.family.name) || ''))}"></label>
+            <label class="ct-field"><span class="ct-field__label">Relation</span><input class="ct-input" id="mb-share-rel" autocomplete="off" placeholder="Son, daughter, neighbour" value="${esc(p.shareWithFamily ? '' : ((p.family && p.family.relation) || ''))}"></label>
+            <button type="submit" class="ct-btn ct-btn--secondary ct-btn--block" lang="${esc(l.code)}">${icon('users')}${esc(ui.shareAdd)}</button>
+          </form>
+          <p class="small muted">Only you choose who sees your report. You can stop sharing with anyone at any time.</p>
         </div>
 
-        ${!p.shareWithFamily ? `<div class="ct-card">${empty(`${p.name} has kept the family view private.`, 'lock')}</div>` : rep ? `
+        ${!p.shareWithFamily ? `<div class="ct-card">${empty(`${p.name} has kept the report private.`, 'lock')}</div>` : rep ? `
           <div class="ct-card ct-stack">
             <strong>This week</strong>
             ${rep.summary.map((s) => `<p class="small">${esc(s)}</p>`).join('')}
@@ -730,16 +737,25 @@ function renderPatientApp() {
           <div class="ct-card ct-stack">
             <strong>In ${esc(p.name.split(' ')[0])}'s own words</strong>
             <ul class="ct-list">
-              ${rep.quotes.slice(0, 4).map((q) => `<li><span><span class="ct-quote">${esc(q.words)}</span><br><span class="small muted">${when(q.at)}</span></span>${intentStatus(q.intent, q.label)}</li>`).join('') || `<li><span class="small muted">No spoken replies yet.</span></li>`}
+              ${rep.quotes.slice(0, 4).map((q) => `<li><span><span class="ct-quote">${esc(q.words)}</span><br><span class="small muted">${when(q.at)}, ${esc(ui.selfReported)}</span></span>${intentStatus(q.intent, q.label)}</li>`).join('') || `<li><span class="small muted">No spoken replies yet.</span></li>`}
             </ul>
           </div>
         ` : ''}
       </div>`;
   }
 
+  const teamTimes = p.study && p.study.initiative === 'agent';
+  const slotsFor = rx ? rx.slots : [];
   return `
     <div class="ct-stack">
       ${languagePicker(p)}
+      ${slotsFor.length ? `<form class="ct-card ct-stack" id="mb-times-form">
+        <strong lang="${esc(l.code)}">${esc(ui.callTimes)}</strong>
+        ${teamTimes ? `<p class="ct-notice">${icon('info')}<span lang="${esc(l.code)}">${esc(ui.timesByTeam)}</span></p>` : ''}
+        ${slotsFor.map((sl) => `<label class="ct-field"><span class="ct-field__label" lang="${esc(l.code)}">${esc(slotName(ui, sl))}</span>
+          <input class="ct-input tabular" type="time" min="05:00" data-calltime="${esc(sl)}" value="${esc((!teamTimes && p.callTimes && p.callTimes[sl]) || cfg.slotTimes[sl])}" ${teamTimes ? 'disabled' : ''}></label>`).join('')}
+        ${teamTimes ? '' : `<button type="submit" class="ct-btn ct-btn--secondary ct-btn--block" lang="${esc(l.code)}">${icon('clock')}${esc(ui.saveTimes)}</button>`}
+      </form>` : ''}
       <div class="ct-card ct-stack">
         <strong>Consent and safety</strong>
         <p class="small muted">Consent recorded by ${esc((p.consent && p.consent.recordedBy) || 'Nurse')} for calls in ${esc(l.name)}.</p>
@@ -1071,6 +1087,26 @@ async function handleAct(act, actEl) {
       window.dispatchEvent(new Event('ct:refresh'));
     } catch (err) { toast(err.message, 'error'); }
   }
+  else if (act === 'call-in') {
+    try {
+      const c = await busy(actEl, () => post('/api/calls/call-in', { patientId: pid }));
+      activeCall = c;
+      lastHeard = null;
+      appTab = 'call';
+      await loadData();
+      renderDevice();
+      await playCallTurn(c);
+      window.dispatchEvent(new Event('ct:refresh'));
+    } catch (err) { toast(err.message, 'error'); }
+  }
+  else if (act === 'revoke-share') {
+    try {
+      await busy(actEl, () => post(`/api/patients/${encodeURIComponent(pid)}/sharing/${encodeURIComponent(actEl.dataset.rid)}/revoke`));
+      await loadData();
+      renderDevice();
+      toast('Sharing stopped');
+    } catch (err) { toast(err.message, 'error'); }
+  }
   else if (act === 'call-answer' && activeCall) {
     const c = await busy(actEl, () => post(`/api/calls/${activeCall.id}/answer`));
     await playCallTurn(c);
@@ -1128,11 +1164,6 @@ async function handleChange(e) {
     selectedCoursePid = e.target.value;
     await loadData();
     renderDevice();
-  } else if (e.target.dataset.toggleShare) {
-    await api(`/api/patients/${e.target.dataset.toggleShare}`, { method: 'PATCH', body: { shareWithFamily: e.target.checked } });
-    await loadData();
-    renderDevice();
-    toast(e.target.checked ? 'Family sharing enabled' : 'Family sharing turned off');
   }
 }
 
@@ -1161,6 +1192,25 @@ async function onSubmit(e) {
     if (staffPin.join('').length < 4) { staffPin = ['1', '2', '0', '4']; }
     stage = 'setup';
     renderAll();
+  } else if (e.target.id === 'mb-share-form') {
+    const name = el.querySelector('#mb-share-name').value.trim();
+    const relation = el.querySelector('#mb-share-rel').value.trim();
+    try {
+      await post(`/api/patients/${encodeURIComponent(pid)}/sharing`, { name, relation });
+      await loadData();
+      renderDevice();
+      toast(`Report shared with ${name}`);
+    } catch (err) { toast(err.message, 'error'); }
+  } else if (e.target.id === 'mb-times-form') {
+    const times = {};
+    for (const inp of e.target.querySelectorAll('input[data-calltime]')) times[inp.dataset.calltime] = inp.value;
+    try {
+      await api(`/api/patients/${encodeURIComponent(pid)}/call-times`, { method: 'PUT', body: { times } });
+      await loadData();
+      renderDevice();
+      toast('Call times saved');
+      window.dispatchEvent(new Event('ct:refresh'));
+    } catch (err) { toast(err.message, 'error'); }
   } else if (e.target.id === 'mb-reply-form') {
     const inp = el.querySelector('#mb-reply-in');
     if (inp && inp.value.trim()) {

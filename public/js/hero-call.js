@@ -136,7 +136,7 @@ export function markup() {
       </div>
     </div>
     <div class="ct-hcall__aside">
-      <p class="ct-hcall__tag">Every confirmed dose reaches everyone who cares.</p>
+      <p class="ct-hcall__tag">Every confirmed dose reaches the care team, and family if the patient shares.</p>
       <ul class="ct-hcall__cards" id="hc-cards">
         ${ROLES.map((r) => `<li class="ct-hcall__card" data-role="${r}">${liveCard(r)}</li>`).join('')}
       </ul>

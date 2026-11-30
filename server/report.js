@@ -12,7 +12,7 @@ function courseStats(db, rx) {
   const taken = slots.filter((s) => s.status === 'taken').length;
   const resolved = slots.filter((s) => s.status === 'taken' || MISSED.includes(s.status)).length;
   return {
-    prescriptionId: rx.id, medicine: rx.medicine, dose: rx.dose, slots: rx.slots, days: rx.days, verified: !!rx.verified,
+    prescriptionId: rx.id, medicine: rx.medicine, dose: rx.dose, colour: rx.colour || null, shape: rx.shape || null, slots: rx.slots, days: rx.days, verified: !!rx.verified,
     day: M.currentDay(db, rx), totalDoses: total, taken, resolved,
     missed: slots.filter((s) => MISSED.includes(s.status)).length,
     completionPct: total ? Math.round((taken / total) * 100) : 0,

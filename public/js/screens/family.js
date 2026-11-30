@@ -78,7 +78,7 @@ export async function refresh() {
     body.removeAttribute('aria-busy');
     if (firstLoad) body.classList.add('ct-loaded-fade');
     if (res.status === 403) {
-      body.innerHTML = `<section class="ct-card">${empty(`${r.patient.name} chose not to share this record with family. A nurse can turn sharing on with ${r.patient.name.split(' ')[0]}'s consent.`, 'lock')}</section>`;
+      body.innerHTML = `<section class="ct-card">${empty(`${r.patient.name} has not shared this report. Only ${r.patient.name.split(' ')[0]} can choose who sees it, from the patient app.`, 'lock')}</section>`;
       return;
     }
     const rx = r.courses[0];
@@ -86,7 +86,9 @@ export async function refresh() {
     const ts = r.todaySummary || { due: 0, confirmed: 0, lastTakenAt: null };
     const todayLine = ts.due === 0
       ? 'No doses due yet today.'
-      : `${r.patient.name}'s doses today: ${ts.confirmed} of ${ts.due} confirmed${ts.lastTakenAt ? `, last at ${hm(ts.lastTakenAt)} IST` : ''}.`;
+      : `${r.patient.name}'s doses today: ${ts.confirmed} of ${ts.due} reported taken${ts.lastTakenAt ? `, last at ${hm(ts.lastTakenAt)} IST` : ''}.`;
+    const first = r.patient.name.split(' ')[0];
+    const sharedWith = (r.sharedWith || []).map((x) => (x.relation ? `${x.name} (${x.relation})` : x.name)).join(', ');
     const nextWeek = new Map();
     const nextToday = new Map();
     const nextQuotes = new Set();
@@ -94,11 +96,12 @@ export async function refresh() {
     body.innerHTML = `
   <div class="ct-stack--lg">
     <p class="ct-card ct-card--sunken" id="fa-today-summary"><strong>${esc(todayLine)}</strong></p>
+    <p class="ct-notice">${icon('info')}<span><strong>${esc(r.source || 'Self-reported by patient')}.</strong> Every dose here is what ${esc(first)} said or pressed on a call. ${esc(first)} shared this report with ${esc(sharedWith || 'nobody')} and can stop sharing at any time.</span></p>
     <div class="ct-grid">
     <section class="ct-card ct-card--raised ct-col-7 ct-stack">
       <div class="ct-card__head"><h2>This week</h2><p>${esc(r.patient.name)}</p></div>
       ${r.summary.map((s) => `<p>${esc(s)}</p>`).join('')}
-      ${rx ? progress(rx.day, rx.days, `Day ${rx.day} of ${rx.days}`, `${rx.medicine}, ${rx.completionPct}% of the course confirmed`) : ''}
+      ${rx ? progress(rx.day, rx.days, `Day ${rx.day} of ${rx.days}`, `${rx.medicine}, ${rx.completionPct}% of the course reported taken`) : ''}
       <div class="ct-week" aria-label="Last seven days">${r.week.map((d) => {
         const done = d.taken + d.missed;
         const kind = !done ? 'pending' : d.taken === done ? 'all' : d.taken ? 'some' : 'none';
@@ -108,7 +111,7 @@ export async function refresh() {
         nextWeek.set(d.date, wkVal);
         return `<div class="ct-week__day ${d.date === today ? 'ct-week__day--today' : ''}"><span class="ct-week__name">${esc(dayName(d.date))}</span>
           <span class="ct-week__mark ct-week__mark--${kind}">${icon(ic)}</span><span class="ct-week__count${pop ? ' ct-week__count--pop' : ''}">${d.taken}/${d.due}</span>
-          <span class="visually-hidden">${d.taken} of ${d.due} doses confirmed</span></div>`;
+          <span class="visually-hidden">${d.taken} of ${d.due} doses reported taken</span></div>`;
       }).join('')}</div>
     </section>
     <section class="ct-card ct-col-5">
@@ -126,7 +129,7 @@ export async function refresh() {
         const qKey = `${q.at}:${q.words}`;
         const changed = prevQuotes && !prevQuotes.has(qKey);
         nextQuotes.add(qKey);
-        return `<li class="${changed ? 'ct-row-changed' : ''}"><span><span class="ct-quote">${esc(q.words)}</span><br><span class="small muted">${when(q.at)}</span></span>${intentStatus(q.intent, q.label)}</li>`;
+        return `<li class="${changed ? 'ct-row-changed' : ''}"><span><span class="ct-quote">${esc(q.words)}</span><br><span class="small muted">${when(q.at)}, ${esc(q.source || 'Self-reported by patient')}</span></span>${intentStatus(q.intent, q.label)}</li>`;
       }).join('') : `<li>${empty('No replies this week.', 'quote')}</li>`}</ul>
     </section>
     <section class="ct-card ct-col-5">

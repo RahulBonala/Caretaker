@@ -24,9 +24,9 @@ export async function mount(root) {
       <button type="button" class="ct-btn ct-btn--secondary" id="dr-print">${icon('calendar')}Print or save this week</button>
     </div>
     <section class="ct-card">
-      <div class="ct-card__head"><h2 class="ct-section-title">${icon('chart')}Course completion</h2><p>Confirmed doses out of all doses in the course</p></div>
+      <div class="ct-card__head"><h2 class="ct-section-title">${icon('chart')}Course completion</h2><p>Self-reported by patient: doses the patient confirmed on a call, out of all doses in the course. Nothing here was observed.</p></div>
       <div class="ct-table-wrap"><table class="ct-table">
-        <thead><tr><th scope="col">Patient</th><th scope="col">Medicine</th><th scope="col">Completion</th><th scope="col">Confirmed when due</th><th scope="col">Not confirmed</th></tr></thead>
+        <thead><tr><th scope="col">Patient</th><th scope="col">Medicine</th><th scope="col">Completion</th><th scope="col">Reported taken when due</th><th scope="col">Not reported taken</th></tr></thead>
         <tbody id="dr-rows" aria-busy="true"><tr><td colspan="5">${skeleton(3)}</td></tr></tbody></table></div>
     </section>
     <section class="ct-card">
@@ -142,10 +142,10 @@ export async function refresh() {
         : '';
       rows.push(`<tr class="${changed ? 'ct-row-changed' : ''}">
         <td data-label="Patient"><strong>${esc(p.name)}</strong>${p.age ? `, ${esc(p.age)}` : ''}${stopped ? ` <span class="ct-status ct-status--stopped">${icon('stop')}Stopped early</span>` : ''}<br><span class="small muted">${esc(l ? l.name : p.lang)}</span> ${langTag(l)}${quoteHtml}</td>
-        <td data-label="Medicine">${esc(rx.medicine)} ${esc(rx.dose)}<br><span class="small muted">Day ${rx.day} of ${rx.days}</span></td>
+        <td data-label="Medicine">${esc(rx.medicine)} ${esc(rx.dose)}${rx.colour && rx.shape ? `<br><span class="small muted">Dispensed as ${esc(rx.colour)} ${esc(rx.shape)}</span>` : ''}<br><span class="small muted">Day ${rx.day} of ${rx.days}</span></td>
         <td data-label="Completion">${progress(rx.taken, rx.totalDoses, `${rx.completionPct}%`, `${rx.taken} of ${rx.totalDoses} doses`)}</td>
-        <td data-label="Confirmed when due" class="tabular">${rx.adherencePct === null ? 'No doses due yet' : `${rx.adherencePct}%`}</td>
-        <td data-label="Not confirmed" class="tabular">${rx.missed}</td></tr>`);
+        <td data-label="Reported taken when due" class="tabular">${rx.adherencePct === null ? 'No doses due yet' : `${rx.adherencePct}%`}</td>
+        <td data-label="Not reported taken" class="tabular">${rx.missed}</td></tr>`);
     }
     prevCourses = nextCourses;
     const verified = patients.filter((x) => x.verified);

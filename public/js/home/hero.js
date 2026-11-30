@@ -198,7 +198,7 @@ export function heroMarkup() {
           <span class="ct-hero__sentence"><em class="ct-hero__serif-italic">Every dose, confirmed.</em></span>
         </h1>
         <div class="ct-hero2__rx ct-hero2__rx--wide">${doctorMarkup('wide')}</div>
-        <p class="ct-hero2__one">In your language, by voice or keypad, on any phone.</p>
+        <p class="ct-hero2__one">Built to study one question: what makes older adults trust, and keep answering, a voice agent's medication calls beyond the first week?</p>
         <p class="ct-hero2__lead">Care Taker calls patients at every dose time after they leave hospital. It reads each dose back, logs it only after a yes, and turns every call into Care cards for the nurse, doctor and family.</p>
         <div class="ct-hero__ctas">
           <a class="ct-btn ct-btn--hero-cta" href="#phone">${icon('phone')}<span>Try a call</span></a>

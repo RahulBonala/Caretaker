@@ -161,12 +161,8 @@ export async function speakLine(line, speechCode, { sarvamKey = false, clips = [
       return 'file';
     } catch { /* fall through if file cannot play */ }
   }
-  // Single-sample regional languages (ta, gu, ml, mr, or, pa) include a combined opening sample.mp4:
-  // greeting plays sample.mp4, so skip duplicate robotic TTS for progress/askTaken in the same opening turn.
-  if (resolveClip('sample', clips) && (line.lineId === 'progress' || line.lineId === 'askTaken')) {
-    await wait(navigator.webdriver ? 40 : 250);
-    return 'file';
-  }
+  // The combined opening sample.mp4 in some languages used the old greeting, so it is no longer played
+  // in place of progress and askTaken: those lines are spoken like any other.
   if (sarvamKey) {
     try {
       const r = await post('/api/tts', { text: line.text, lang: lineLang });

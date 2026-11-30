@@ -11,7 +11,7 @@
 - **Care Taker**
 - **Just answer the call. Every dose, confirmed.**
 - Live demo: https://caretaker-seven.vercel.app, Code: https://github.com/RahulBonala/Caretaker, Video: https://youtu.be/WlWJSMk0QLU
-- Voice-first hospital after-care for India: hospital-verified prescriptions -> scheduled calls in the patient's language -> spoken or keypad reply -> mandatory read-back before any dose is logged.
+- Voice-first hospital after-care for India: hospital verification planned -> scheduled calls in the patient's language -> spoken or keypad reply -> mandatory read-back before any dose is logged.
 
 ### Slide 2: Founder story (Why we built Care Taker)
 - Rahul was prescribed a skin tablet for two months. After about 15 days, once his skin looked healed, he stopped taking the course early, and on busy days he sometimes forgets a dose altogether.

@@ -17,14 +17,26 @@ const DEVICES = [
   ['laptop', 'Laptop and desktop', 'Hospital desk, nurse board, doctor'],
 ];
 
-const PROMISES = [
-  ['A nurse verifies first', 'No call goes out until a nurse checks the prescription and the recorded consent.'],
-  ['The patient\'s own language', 'Ten Indian languages and English, picked from a list or detected from the reply.'],
+const RESEARCH = [
+  ['Tone', 'Does a warm voice build trust, or feel manipulative?', 'Some participants hear a warm voice, others a plain, neutral one. The rules and safety checks stay the same; only the wording changes.'],
+  ['Initiative', 'Should the agent choose the call times, or the patient?', 'Some participants are called at times the care team sets. Others choose their own call times and can call in themselves.'],
+  ['Sharing', 'Does a family-visible report help, or feel like surveillance?', 'The patient chooses who sees their report and can stop sharing at any time. The study asks how that choice feels.'],
+];
+
+const UNKNOWNS = [
+  ['Not tested with older adults', 'Every call so far has used sample data. No patient has used Care Taker.'],
+  ['No evidence yet on which features build trust', 'The study settings are built. The study itself has not run.'],
+  ['Needs ethics review before real use', 'No real patient should be called until an ethics committee has reviewed the study.'],
+];
+
+const promises = (indian) => [
+  ['A nurse verifies first', 'In this prototype, no call goes out until a nurse checks the prescription and the recorded consent. Hospital verification is planned.'],
+  ['The patient\'s own language', `${indian} Indian languages and English, picked from a list or detected from the reply. Wording is not yet reviewed by native speakers.`],
   ['Read back before logging', 'Care Taker repeats the dose and the time. Only a spoken yes or a pressed 1 logs it.'],
   ['Unclear is never taken', 'Low confidence or eight seconds of silence asks again, then offers the keypad.'],
-  ['Health questions go to a person', 'Feeling unwell or asking for someone raises an urgent flag for the nurse.'],
+  ['Health questions go to a person', 'Feeling unwell, a wrong or double dose, or not being sure raises an urgent flag for the nurse.'],
   ['Stop at any time', 'Saying "stop calls" or pressing 9 ends the calls and tells the care team.'],
-  ['One record for everyone', 'Nurse, doctor and family, if shared, see the same confirmed record in the patient\'s words.'],
+  ['One record, chosen by the patient', 'Nurse and doctor see the record. Anyone else only if the patient shares it, and every entry is labelled self-reported by patient.'],
 ];
 
 const COMPARISON = [
@@ -35,7 +47,7 @@ const COMPARISON = [
   ],
   [
     'Language on the call',
-    'Speaks and understands ten Indian languages and English, including mixed and romanised replies, and detects the language from the reply.',
+    'Speaks and understands ten Indian languages and English, including mixed and romanised replies, and detects the language from the reply. Wording not yet reviewed by native speakers.',
     'English menus or one-way text alerts that elders often ignore.',
   ],
   [
@@ -45,7 +57,7 @@ const COMPARISON = [
   ],
   [
     'Patient says "took it, feeling dizzy"',
-    'unwell outranks taken: logs zero dose, tells the patient a nurse will call, and raises an Urgent flag with exact words.',
+    'unwell outranks taken: logs no dose, tells the patient a nurse will call shortly, and raises an Urgent flag with exact words. A wrong dose, double dose or "not sure" does the same.',
     'Logs the dose as taken and misses the symptom.',
   ],
   [
@@ -55,7 +67,7 @@ const COMPARISON = [
   ],
   [
     'Medical advice and data sharing',
-    'Never gives medical advice, supports instant key-9 opt-out, and locks the Family view unless the patient opts in.',
+    'Never gives medical advice, supports instant key-9 opt-out, and shares the report only with people the patient picks, who the patient can remove at any time.',
     'Unstructured chat replies or family dashboards with no patient sharing toggle.',
   ],
 ];
@@ -75,19 +87,19 @@ const FAQS = [
   },
   {
     q: 'How do doctors and nurses use Care Taker day to day?',
-    a: 'At discharge, the desk nurse dictates the prescription and records patient consent. A ward nurse verifies the schedule on the Nurse board and only calls back flagged exceptions (Urgent, Stopped early, Not reachable, Missed). At review, the doctor sees honest course completion % alongside the patient\'s own spoken words.',
+    a: 'At discharge, the desk nurse dictates the prescription and records patient consent. A ward nurse verifies the schedule on the Nurse board and only calls back flagged exceptions (dose problems first, then other urgent flags, readings, stopped early, not reachable, missed and changed call times). At review, the doctor sees honest course completion % alongside the patient\'s own spoken words.',
   },
   {
     q: 'What happens if a patient says they feel dizzy or asks medical questions?',
-    a: 'Care Taker never gives medical advice. Replies mentioning symptoms ("chakkar aa raha hai", "కళ్ళు తిరుగుతున్నాయి", "I feel dizzy") or asking for a person immediately stop dose logging, tell the patient a nurse will call in a few minutes, and place an Urgent flag at the top of the Nurse board. In an emergency, call 112.',
+    a: 'Care Taker never gives medical advice. Replies mentioning symptoms ("chakkar aa raha hai", "కళ్ళు తిరుగుతున్నాయి", "I feel dizzy") or asking for a person immediately stop dose logging, tell the patient a nurse will call shortly, and place an Urgent flag at the top of the Nurse board. In an emergency, call 112.',
   },
   {
     q: 'Can family members see the patient\'s dose record automatically?',
-    a: 'No. Family access is off unless "Share with family" is turned on for that patient. You can test both states right away: Lakshmi Devi and Meena share their weekly report, while Arjun\'s Family view is locked.',
+    a: 'No. The patient picks who sees their report in the patient app, and can stop sharing with anyone at any time. Nurses cannot turn sharing on for them. You can test both states right away: Lakshmi Devi and Meena share their weekly report, while Arjun\'s Family view is locked.',
   },
   {
-    q: 'How do you add another Indian language such as Kannada, Malayalam, or Bengali?',
-    a: 'Copy server/lang/en.json to server/lang/<code>.json, translate the 20 short voice lines and intent keywords (native script, romanised, and English mix), and add intent tests. The server discovers new language files automatically with no code changes.',
+    q: 'How do you add another Indian language such as Assamese or Konkani?',
+    a: 'Copy server/lang/en.json to server/lang/<code>.json, translate the short voice lines and intent keywords (native script, romanised, and English mix), and add intent tests. The server discovers new language files automatically with no code changes.',
   },
   {
     q: 'Why should I open Care Taker in Google Chrome?',
@@ -101,8 +113,30 @@ export async function mount(root, params) {
   const cfg = await config();
   if (!el) return;
   const langs = cfg.langs || [];
+  const indian = langs.filter((l) => l.code !== 'en').length;
   el.innerHTML = `
     ${heroMarkup()}
+
+    <section class="ct-band ct-band--surface" id="research" aria-labelledby="research-title">
+      <div class="ct-page">
+        <span class="ct-eyebrow" data-reveal="up">Research prototype</span>
+        <h2 id="research-title" class="ct-section-title-lg" data-reveal="up">Open research questions</h2>
+        <p class="ct-section-lead" data-reveal="up">Care Taker is the test bed. These are the questions it is built to answer.</p>
+        <div class="ct-grid ct-research" data-reveal-group>
+          ${RESEARCH.map(([t, q, d]) => `<section class="ct-card ct-col-4 ct-research__card"><span class="ct-eyebrow">${esc(t)}</span><h3>${esc(q)}</h3><p class="muted">${esc(d)}</p></section>`).join('')}
+        </div>
+      </div>
+    </section>
+
+    <section class="ct-band" id="unknowns" aria-labelledby="unknowns-title">
+      <div class="ct-page">
+        <span class="ct-eyebrow" data-reveal="up">Limits</span>
+        <h2 id="unknowns-title" class="ct-section-title-lg" data-reveal="up">What this prototype does not know yet</h2>
+        <ul class="ct-research__unknowns" data-reveal-group>
+          ${UNKNOWNS.map(([t, d]) => `<li class="ct-notice ct-notice--warn">${icon('alert')}<span><strong>${esc(t)}.</strong> ${esc(d)}</span></li>`).join('')}
+        </ul>
+      </div>
+    </section>
 
     ${howMarkup()}
 
@@ -131,7 +165,7 @@ export async function mount(root, params) {
         <h2 id="promises-title" class="ct-section-title-lg" data-reveal="up">Seven rules Care Taker never bends.</h2>
         <p class="ct-section-lead" data-reveal="up">The same fixed rules run for every patient, in every language, with or without API keys.</p>
         <ol class="ct-index" data-reveal-group>
-          ${PROMISES.map(([t, d], i) => `<li class="ct-index__row"><span class="ct-index__num">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3><p>${esc(d)}</p></div></li>`).join('')}
+          ${promises(indian).map(([t, d], i) => `<li class="ct-index__row"><span class="ct-index__num">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3><p>${esc(d)}</p></div></li>`).join('')}
         </ol>
       </div>
     </section>

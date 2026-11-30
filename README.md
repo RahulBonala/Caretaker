@@ -10,7 +10,32 @@ Voice-first hospital after-care prototype for India: patients sent home with med
 - **Pitch deck (PDF):** [docs/Care_Taker_pitch_deck.pdf](docs/Care_Taker_pitch_deck.pdf) (12 slides; rebuild with `node scripts/build-deck.js`)
 - **One-command run:** `docker compose up --build` -> open `http://localhost:3000` (needs no `.env` file and no API keys)
 
-> Sample data. Not medical advice. Not a medical device or emergency service. In an emergency call 112.
+> Research prototype · sample data · not tested with real patients · not medical advice. Not a medical device or emergency service. In an emergency call 112.
+
+## Research prototype (branch `research-prototype`)
+
+Care Taker is built to study one question: what makes older adults trust, and keep answering, a voice agent's medication calls beyond the first week?
+
+**Open research questions**
+- **Tone:** does a warm voice build trust, or feel manipulative? (warm and neutral line sets)
+- **Initiative:** agent-scheduled calls, or times the patient chooses? (care-team times vs patient-chosen times, plus "call in")
+- **Sharing:** does a family-visible report help, or feel like surveillance? (patient picks recipients and can revoke)
+
+**What this prototype does not know yet**
+- It has not been tested with older adults. Every call so far used sample data.
+- There is no evidence yet on which features build trust. The study settings exist; the study has not run.
+- It needs ethics review before any real use.
+
+**What changed for the study**
+- Every call opens: "Hello, this is Care Taker, an automated assistant calling for {hospital}." The sample hospital is made up.
+- The read-back names the medicine, colour and shape from the prescription record ("You took your after-breakfast Amoxiclav, the white long tablet, at 09:00."). Colour and shape come from the dispensed pack and are optional; without them the plain read-back is used.
+- A wrong dose, a double dose or "not sure" is never logged as taken. It is recorded, the patient hears "A nurse will call you shortly.", and an **Urgent: dose problem** flag goes to the top of the Nurse board. The agent gives no advice.
+- Every dose log and report is labelled **Self-reported by patient**.
+- Report sharing is patient-controlled: the patient adds or revokes recipients in the patient app. Nurses can no longer switch sharing on. (There was no doctor lookup by name to remove.)
+- Nurse board order: dose problem > other urgent > reading to review > stopped early > not reachable > missed > call times changed.
+- Patients choose their call times in the patient app and can call in for today's next dose (simulated in the browser; there is no real inbound phone number).
+- Hidden **Study settings** page at `#study` (not linked, **not password protected**): per-participant tone (warm or neutral) and initiative (care team or patient sets call times). Each call and dose log records the condition in force.
+- New lines and keywords in all 11 languages are machine-drafted and **not yet reviewed by native speakers**. The recorded `greeting` and `nurseComing` clips use old wording and are no longer played; `intro`, `readbackRx`, `confirmAsk` and `nurseShortly` need recording.
 
 ## The problem
 
@@ -56,18 +81,19 @@ npm run check    # syntax, pure-JS deps, env vars, secrets, dashes, design token
 
 Open `http://localhost:3000` to explore both the public product website and the live clinical application (every screen shares the same live state and polls every 2 seconds):
 
-### Product views (top bar)
-- **Overview (`#home`):** Editorial product landing page with an interactive hero phone call demonstrating the pending-to-confirmed dose chip (`ct-dose-chip`), Care cards for Nurse, Doctor, and Family, a 4-step scroll story per role, an interactive 11-language circle, and FAQ.
-- **Features menu:** Quick dropdown linking all five clinical role screens (**Hospital desk**, **Nurse board**, **Patient phone**, **Family**, **Doctor**) and **Health devices**.
+### Product views
+The top bar holds only the brand (home), the **Features** menu of role screens and **Call**. Tour, the mobile app showcase and Health devices still work by link but are not in the top bar.
+- **Home (`#home`):** Editorial product landing page with an interactive hero phone call demonstrating the pending-to-confirmed dose chip (`ct-dose-chip`), Care cards for Nurse, Doctor, and Family, a 4-step scroll story per role, an interactive 11-language circle, and FAQ.
+- **Features menu:** Quick dropdown linking all five clinical role screens (**Hospital desk**, **Nurse board**, **Patient phone**, **Family**, **Doctor**).
 - **Tour (`#tour`):** Three-track interactive walkthrough (**For patients and families**, **For doctors and nurses**, and **How it works overall**) with live spoken-phrase, read-back dose chip, and prescription-dictation testers.
 - **Mobile app (`#mobile`):** Dual-persona mobile application prototype (**Patient & family app** and **Doctor & nurse app**) covering **1. Onboarding tour**, **2. Sample OTP / staff PIN login**, **3. First-time setup**, and **4. Live 4-tab mobile workspace** wired to `/api/*`.
 
 ### Five clinical role screens (under Features)
 
 1. **Hospital desk (`#desk`):** Register a patient, pick call language and phone type, add family contact and sharing preference, dictate or type the prescription, and record the two required patient consent checks before sending for verification.
-2. **Nurse board (`#nurse`):** Verify new prescriptions (unverified patients never get slots), work through open flags sorted `Urgent > Stopped early > Not reachable > Missed` with live waiting time (`Waiting X min/h`) and one-tap `tel:` call links, close flags with **Called back**, inspect live safety measures (including **Doses logged without a yes: Must be 0**), review misheard phrases, toggle family sharing, or **Reset sample data**.
+2. **Nurse board (`#nurse`):** Verify new prescriptions (unverified patients never get slots), work through open flags sorted `Urgent: dose problem > Urgent > Reading to review > Stopped early > Not reachable > Missed > Call times changed` with live waiting time (`Waiting X min/h`) and one-tap `tel:` call links, close flags with **Called back**, inspect live safety measures (including **Doses logged without a yes: Must be 0**), review misheard phrases, toggle family sharing, or **Reset sample data**.
 3. **Patient phone (`#phone`):** Keypad-phone simulator with **Answer**, **Decline**, keys **1** (Taken), **2** (Later), **3** (Nurse), and **9** (Stop calls, also bound to physical keyboard keys `1`, `2`, `3`, `9`), mic level meter, live transcript, `"Heard: {words} -> {intent}"`, the read-back confirmation chip (`Waiting for your yes` -> `Taken` with drawn checkmark and soft chime), and **Next slot** to advance the simulated clock.
-4. **Family (`#family`):** Top-of-page today headline (`"{Name}'s doses today: {confirmed} of {due} confirmed, last at {HH:MM} IST."`), **Print or save this week** button (`@media print`), read-only 7-day dose record, and weekly summary built from the patient's own spoken words, visible only when **Share with family** is enabled on the patient record.
+4. **Family (`#family`):** Top-of-page today headline (`"{Name}'s doses today: {confirmed} of {due} reported taken, last at {HH:MM} IST."`), **Print or save this week** button (`@media print`), read-only 7-day dose record, and weekly summary built from the patient's own spoken words, visible only to people the patient has chosen to share with (the patient can revoke at any time).
 5. **Doctor (`#doctor`):** Course completion table sorted by clinical need (stopped early first, then lowest confirmed share) with the patient's latest spoken quote inline, **Print or save this week** button, devices and vitals with customizable alert ranges, and flags with the patient's exact words quoted for the next clinical review.
 
 ## Health devices
@@ -99,7 +125,7 @@ Click **Reset sample data** on the **Nurse board** at any time to restore the th
 1. On **Patient phone**, select **Arjun** (24, Hindi-English mix `hi-IN`, Isotretinoin 20 mg nightly, day 15 of 60).
 2. Click **Next slot** (`22:00`) and **Answer**. Say or tap `khana nahi khaya, aadha ghanta baad` (or type `aadha ghanta`). Care Taker reschedules the slot by 30 minutes (`22:30`).
 3. Click **Next slot** (`22:30`) and **Answer**. Say or tap `haan le li, lekin chakkar aa raha hai`. Even though `"le li"` is present, `unwell` wins priority: nothing is logged as taken, Care Taker says a nurse will call in a few minutes, and an **Urgent** flag with Arjun's exact words appears at the top of **Nurse board**.
-4. Switch to **Family** and select **Arjun**: confirm his record is hidden because **Share with family** is off. Switch to **Doctor** to see course completion and quoted flags.
+4. Switch to **Family** and select **Arjun**: confirm his record is hidden because he has not shared it with anyone. Switch to **Doctor** to see course completion and quoted flags.
 5. (Optional stopped-early check) Select **Meena** (day 5 of 10, halfway reminder plays on answer), click **Next slot** and **Answer**, then type `I feel fine, I have stopped`. Care Taker asks why she stopped, records her reason verbatim, and raises a **Stopped early** flag.
 
 ### 4. Unclear reply, keypad fallback, opt-out, and nurse callback

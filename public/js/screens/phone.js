@@ -113,9 +113,11 @@ export function mount(root) {
             <div id="ph-info" class="muted small"></div>
             <div class="ct-row">
               <button class="ct-btn ct-btn--primary" id="ph-next" type="button">${icon('forward')}Next slot</button>
+              <button class="ct-btn ct-btn--secondary" id="ph-callin" type="button">${icon('phone')}Patient calls in</button>
               <button class="ct-btn ct-btn--secondary" id="ph-real" type="button">${icon('phone')}Call real phone</button>
             </div>
             <p class="ct-field__error" id="ph-real-err"></p>
+            <p class="small muted">Patient calls in: the patient rings Care Taker for today's next dose instead of waiting. The clock does not move.</p>
           </div>
         </section>
         <section class="ct-card ct-understood">
@@ -149,6 +151,7 @@ export function mount(root) {
   });
   el.querySelector('#ph-lang').addEventListener('change', (e) => changeLanguage(e.target.value));
   el.querySelector('#ph-next').addEventListener('click', (e) => nextSlot(e.currentTarget));
+  el.querySelector('#ph-callin').addEventListener('click', (e) => callIn(e.currentTarget));
   el.querySelector('#ph-real').addEventListener('click', (e) => realCall(e.currentTarget));
   el.querySelector('#ph-answer').addEventListener('click', answer);
   el.querySelector('#ph-decline').addEventListener('click', () => decline('Declined'));
@@ -367,6 +370,7 @@ function renderPhone() {
   el.querySelector('#ph-text').disabled = !canType;
   el.querySelector('#ph-send').disabled = !canType;
   el.querySelector('#ph-next').disabled = !p || !p.verified || p.callsStopped || !(phase === 'idle' || phase === 'ended');
+  el.querySelector('#ph-callin').disabled = el.querySelector('#ph-next').disabled;
   // The poll re-renders every two seconds: rebuild a part only when it changed, so chips keep
   // their hover and focus and nothing flickers.
   const samples = el.querySelector('#ph-samples');
@@ -393,6 +397,18 @@ async function nextSlot(btn) {
     call = c; heard = null; lastTranscriptLen = -1;
     if (c.status === 'ringing') onRinging();
     else if (c.status === 'active') setPhase('typing');
+    window.dispatchEvent(new Event('ct:refresh'));
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+// The patient dials in: the call is already answered, so the first turn plays straight away.
+async function callIn(btn) {
+  const t = token;
+  try {
+    const c = await busy(btn, () => post('/api/calls/call-in', { patientId: pid }));
+    call = c; heard = null; lastTranscriptLen = -1;
+    setPhase('processing');
+    if (t === token) await processTurn(c, t);
     window.dispatchEvent(new Event('ct:refresh'));
   } catch (err) { toast(err.message, 'error'); }
 }

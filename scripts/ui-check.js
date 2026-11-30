@@ -26,7 +26,7 @@ const store = require('../server/store');
 
 const PORT = 3999;
 const BASE = `http://127.0.0.1:${PORT}`;
-const ROUTES = ['home', 'tour', 'mobile', 'devices', 'desk', 'nurse', 'phone', 'family', 'doctor'];
+const ROUTES = ['home', 'tour', 'mobile', 'devices', 'desk', 'nurse', 'phone', 'family', 'doctor', 'study'];
 const WIDTHS = [360, 768, 1280];
 
 let failed = 0;
@@ -63,7 +63,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
       }
       await ctx.close();
     }
-    if (!group1Bad) pass('1. All 9 routes at 360, 768, 1280 have no errors, no overflow, and show the notice');
+    if (!group1Bad) pass(`1. All ${ROUTES.length} routes at 360, 768, 1280 have no errors, no overflow, and show the notice`);
 
     // 2. Slow network (400ms latency): within 150ms of navigating to #nurse, #family, #doctor, #desk, every async region is filled or has [aria-busy="true"] with skeleton
     let group2Bad = 0;
@@ -145,7 +145,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     await callPage.goto(`${BASE}/#doctor`, { waitUntil: 'networkidle' });
     await callPage.waitForSelector('#dr-rows tr');
 
-    if (notTakenYet && famText.includes('1 of 1 confirmed') && nurseOk && callErrs.length === 0) {
+    if (notTakenYet && famText.includes('1 of 1 reported taken') && nurseOk && callErrs.length === 0) {
       pass('3. Scripted call confirms pending -> taken, updates family todaySummary, keeps nurse 0 without yes, and loads doctor with 0 errors');
     } else {
       fail(`3. Scripted call failed: famText="${famText}", nurseOk=${nurseOk}, errs=${callErrs.join('; ')}`);
@@ -409,27 +409,26 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     else fail(`11. Language flashes [${flashes.join('; ')}], idle repaints ${idlePaints}`);
     await langCtx.close();
 
-    // 12. Each device renders its frame and names itself in the navbar; the keypad phone takes a call.
+    // 12. Each device renders its frame; the keypad phone takes a call. (The app is no longer in the top bar.)
     const devCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const devPage = await devCtx.newPage();
     const devBad = [];
-    for (const [d, label] of [['phone', 'Phone app'], ['tablet', 'Tablet app'], ['laptop', 'Laptop app'], ['keypad', 'Keypad phone']]) {
+    for (const d of ['phone', 'tablet', 'laptop', 'keypad']) {
       await devPage.goto(`${BASE}/#mobile?persona=patient&stage=app&device=${d}`, { waitUntil: 'networkidle' });
       // A hash-only change does not reload the page, so wait for the screen to mount again.
-      await devPage.waitForFunction((want) => document.getElementById('nav-app').textContent.trim() === want, label, { timeout: 5000 }).catch(() => {});
-      await devPage.waitForTimeout(300);
-      const nav = await devPage.$eval('#nav-app', (n) => n.textContent.trim());
-      const shown = await devPage.evaluate((dev) => (dev === 'keypad'
+      const frame = (dev) => (dev === 'keypad'
         ? !document.getElementById('mb-keypad').hidden && document.querySelectorAll('#mb-keypad .ct-hs__key').length === 12
-        : !document.getElementById('mb-device').hidden && document.getElementById('mb-device').classList.contains(`ct-device--${dev}`)), d);
-      if (nav !== label || !shown) devBad.push(`${d}: nav "${nav}", frame ${shown}`);
+        : !document.getElementById('mb-device').hidden && document.getElementById('mb-device').classList.contains(`ct-device--${dev}`));
+      await devPage.waitForFunction(frame, d, { timeout: 5000 }).catch(() => {});
+      const shown = await devPage.evaluate(frame, d);
+      if (!shown) devBad.push(`${d}: frame not shown`);
     }
     await devPage.click('#mb-keypad [data-act="ring-next"]');
     await devPage.waitForSelector('#mbk-answer:not([disabled])', { timeout: 20000 });
     await devPage.click('#mbk-answer');
     await devPage.waitForSelector('#mb-reply-in', { timeout: 20000 });
     if (devBad.length) fail(`12. Devices: ${devBad.join('; ')}`);
-    else pass('12. Phone, tablet, laptop and keypad phone render and name themselves; the keypad phone rings and answers');
+    else pass('12. Phone, tablet, laptop and keypad phone render; the keypad phone rings and answers');
     await devCtx.close();
   } catch (err) {
     fail(`ui-check crashed: ${err.message}`);
