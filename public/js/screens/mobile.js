@@ -46,13 +46,13 @@ const PATIENT_SLIDES = [
     ic: 'globe',
     badge: '1 of 3: Your language',
     title: 'Calls in the language you speak at home',
-    body: 'Care Taker calls in your own language at each meal slot: ten Indian languages and English. Pick yours, or just speak and it finds it. Works on basic keypad phones by voice and keys, and right here on your smartphone.',
+    body: 'Caretaker calls in your own language at each meal slot: ten Indian languages and English. Pick yours, or just speak and it finds it. Works on basic keypad phones by voice and keys, and right here on your smartphone.',
   },
   {
     ic: 'check',
     badge: '2 of 3: Read-back safety',
     title: 'Every dose is confirmed before it is logged',
-    body: 'Say "vesukunnanu" or "le li", or press 1. Care Taker repeats the meal slot and time back to you and logs the dose only after you confirm with yes.',
+    body: 'Say "vesukunnanu" or "le li", or press 1. Caretaker repeats the meal slot and time back to you and logs the dose only after you confirm with yes.',
   },
   {
     ic: 'shield',
@@ -99,7 +99,7 @@ const DEVICE_NOTE = {
   phone: 'The patient and clinician apps on a smartphone.',
   tablet: 'The same app on a tablet: wider cards, two columns, the tab bar at the bottom.',
   laptop: 'The same app in a laptop browser: tabs in a side bar, two columns of cards.',
-  keypad: 'A keypad phone has no app. Care Taker calls it: answer with the green key, reply by voice or keys 1, 2, 3 and 9.',
+  keypad: 'A keypad phone has no app. Caretaker calls it: answer with the green key, reply by voice or keys 1, 2, 3 and 9.',
 };
 
 const STAGE_GUIDE = {
@@ -169,7 +169,7 @@ export async function mount(root, params) {
   el.innerHTML = `
       <div class="ct-mobile-showcase" data-device="${device}">
         <div class="ct-mobile-showcase__device">
-          <div class="ct-device ct-device--${device}" id="mb-device" aria-label="Care Taker app">
+          <div class="ct-device ct-device--${device}" id="mb-device" aria-label="Caretaker app">
             <div class="ct-device__notch" aria-hidden="true"></div>
             <div class="ct-device__screen">
               <div class="ct-device__statusbar">
@@ -177,7 +177,7 @@ export async function mount(root, params) {
                 <span class="ct-device__url" aria-hidden="true">${icon('lock')}<span>app.caretaker.in</span></span>
                 <span id="mb-clock" class="tabular">--:--</span>
                 <span class="ct-device__icons" aria-hidden="true"><span class="ct-device__signal"><span></span><span></span><span></span><span></span></span><span class="ct-device__battery"></span></span>
-                <span id="mb-badge" class="visually-hidden">Care Taker</span>
+                <span id="mb-badge" class="visually-hidden">Caretaker</span>
               </div>
               <div class="ct-device__body" id="mb-body" aria-busy="true">${skeleton(4)}${skeleton(3)}</div>
               <nav class="ct-device__nav" id="mb-nav" aria-label="Mobile app tabs" hidden></nav>
@@ -191,7 +191,7 @@ export async function mount(root, params) {
         <div class="ct-stack--lg ct-mobile-showcase__side">
           <div class="ct-mobile-showcase__head">
             <span class="ct-eyebrow">Interactive app prototype</span>
-            <h1>Care Taker on every device</h1>
+            <h1>Caretaker on every device</h1>
             <p class="muted" id="mb-device-note"></p>
             <div class="ct-segmented ct-segmented--fill ct-mb-devices" role="radiogroup" aria-label="Device" id="mb-devices">
               ${DEVICES.map(([k, ic, lbl]) => `<button type="button" class="ct-segmented__item" role="radio" data-device="${k}">${icon(ic)}<span>${esc(lbl)}</span></button>`).join('')}
@@ -566,7 +566,7 @@ function renderDoctorSetup() {
             <label class="ct-choice"><input type="radio" name="mb-alertpref" value="urgent" ${alertPref === 'urgent' ? 'checked' : ''}><span>Urgent &amp; Stopped first</span></label>
           </div>
         </fieldset>
-        <p class="small muted">Clinical rule: Care Taker never sends medical advice. Flagged replies wait for your human callback.</p>
+        <p class="small muted">Clinical rule: Caretaker never sends medical advice. Flagged replies wait for your human callback.</p>
       </div>
       <button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="finish-doc-setup">Open clinician workspace${icon('arrow-right')}</button>
     </div>`;
@@ -629,7 +629,7 @@ function renderPatientApp() {
             <button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="ring-next" ${p.callsStopped ? 'disabled' : ''}>${icon('forward')}${esc(ui.ringNext || 'Start next dose call')}</button>
           ` : ''}
           ${ringing ? `
-            <p class="small">Care Taker is calling in <strong>${esc(l.name)}</strong>.</p>
+            <p class="small">Caretaker is calling in <strong>${esc(l.name)}</strong>.</p>
             <div class="ct-row">
               <button type="button" class="ct-btn ct-btn--primary" data-act="call-answer">${icon('phone')}${esc(ui.answer || 'Answer')}</button>
               <button type="button" class="ct-btn ct-btn--danger" data-act="call-decline">${icon('phone-down')}${esc(ui.decline || 'Decline')}</button>
@@ -917,7 +917,7 @@ function renderKeypad(box) {
   const labels = Object.fromEntries(['keyTaken', 'keyLater', 'keyNurse', 'keyStop', 'answer', 'decline'].filter((k) => ui[k]).map((k) => [k, ui[k]]));
   const screen = `
     <div class="ct-phone__status"><span>${esc(p.name)}, keypad phone</span><span class="tabular">${esc(clockTime())}</span></div>
-    <div class="ct-phone__caller"><div class="ct-phone__caller-name">Care Taker</div><div class="muted small">${esc(sub)}</div></div>
+    <div class="ct-phone__caller"><div class="ct-phone__caller-name">Caretaker</div><div class="muted small">${esc(sub)}</div></div>
     <div class="ct-phone__transcript" aria-live="polite">${lines}</div>
     <div class="ct-phone__state" role="status">${state}</div>`;
   paint(box, `

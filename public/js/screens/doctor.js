@@ -36,7 +36,7 @@ export async function mount(root) {
         <tbody id="dr-vitals" aria-busy="true"><tr><td colspan="6">${skeleton(3)}</td></tr></tbody></table></div>
     </section>
     <section class="ct-card">
-      <div class="ct-card__head"><h2 class="ct-section-title">${icon('shield')}Alert ranges</h2><p>A reading outside these goes to the nurse. Care Taker gives no advice.</p></div>
+      <div class="ct-card__head"><h2 class="ct-section-title">${icon('shield')}Alert ranges</h2><p>A reading outside these goes to the nurse. Caretaker gives no advice.</p></div>
       <form class="ct-stack" id="dr-ranges">
         <label class="ct-field ct-dr-patient"><span class="ct-field__label">Patient</span><select class="ct-select" id="dr-r-patient"></select></label>
         <div class="ct-form-grid ct-form-grid--3" id="dr-r-fields" aria-busy="true">${skeleton(3)}</div>

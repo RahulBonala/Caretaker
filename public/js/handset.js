@@ -2,7 +2,7 @@
 //   kind 'keypad': a candybar keypad phone. A small screen, green and red call keys, 12 hard keys.
 //   kind 'touch':  a smartphone in a call. Edge to edge glass, the on-screen dial pad, round
 //                  answer and decline buttons.
-// Every key is there: 1 to 9, *, 0 and #. Keys 1, 2, 3 and 9 carry their Care Taker meaning
+// Every key is there: 1 to 9, *, 0 and #. Keys 1, 2, 3 and 9 carry their Caretaker meaning
 // under the digit; the rest show their letters, as on a real phone.
 import { esc, icon } from './lib.js';
 

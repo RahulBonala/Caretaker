@@ -69,7 +69,6 @@ function cleanForSpeech(text, langCode) {
   let s = String(text || '');
   if (langCode === 'en' || String(langCode || '').startsWith('en')) {
     s = s
-      .replace(/\bCare Taker\b/gi, 'Caretaker')
       .replace(/\bafter-breakfast\b/gi, 'after breakfast')
       .replace(/\bafter-lunch\b/gi, 'after lunch')
       .replace(/\bafter-dinner\b/gi, 'after dinner')

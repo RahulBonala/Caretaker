@@ -14,22 +14,40 @@ const fresh = () => seed(new Date('2026-11-28T03:00:00Z'));
 const pat = (db, name) => db.patients.find((p) => p.name.startsWith(name));
 const ringAndAnswer = (db, name) => flow.answer(db, flow.startNext(db, pat(db, name).id));
 
-test('every call opens by naming Care Taker as an automated assistant and the hospital', () => {
+test('every call opens by naming Caretaker as an automated assistant and the hospital', () => {
   for (const name of ['Lakshmi', 'Arjun', 'Meena']) {
     const db = fresh();
     const call = ringAndAnswer(db, name);
     assert.equal(call.turn.say[0].lineId, 'intro');
-    assert.equal(call.turn.say[0].en, 'Hello, this is Care Taker, an automated assistant calling for Sample City Hospital.');
+    assert.equal(call.turn.say[0].en, 'Hello, this is Caretaker, an automated assistant calling for Sample City Hospital.');
     assert.ok(call.turn.say[0].text.includes('Sample City Hospital'), `${name}: hospital named in the call language`);
   }
 });
 
-test('a patient-initiated call opens the same way', () => {
-  const db = fresh();
-  const call = flow.callIn(db, pat(db, 'Lakshmi').id);
-  assert.equal(call.initiatedBy, 'patient');
-  assert.equal(call.status, 'active');
-  assert.equal(call.turn.say[0].lineId, 'intro');
+test('a patient-initiated call says who it is, without "calling for"', () => {
+  for (const name of ['Lakshmi', 'Arjun', 'Meena']) {
+    const db = fresh();
+    const call = flow.callIn(db, pat(db, name).id);
+    assert.equal(call.initiatedBy, 'patient');
+    assert.equal(call.status, 'active');
+    assert.equal(call.turn.say[0].lineId, 'introInbound');
+    assert.equal(call.turn.say[0].en, 'Hello, this is Caretaker, an automated assistant.');
+    assert.ok(!call.turn.say[0].text.includes('Sample City Hospital'), `${name}: no hospital on an inbound call`);
+  }
+});
+
+test('the opening names Caretaker in every language', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const dir = path.join(__dirname, '..', 'server', 'lang');
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+    const L = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    for (const id of ['intro', 'introInbound']) {
+      assert.ok(L.lines[id], `${f} has ${id}`);
+      assert.ok(!/Care Taker/.test(L.lines[id]), `${f} ${id} uses the old brand`);
+    }
+    assert.ok(!L.lines.introInbound.includes('{hospital}'), `${f} introInbound names no hospital`);
+  }
 });
 
 test('the read-back names the medicine, colour and shape from the prescription', () => {

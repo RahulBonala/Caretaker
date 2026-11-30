@@ -72,7 +72,7 @@ function renderCalls() {
   body.innerHTML = data.calls.length ? data.calls.map((c) => `<tr>
     <td data-label="Started" class="tabular">${when(c.startedAt)}</td>
     <td data-label="Participant">${esc(idOf.get(c.patientId) || c.patientName || '')}</td>
-    <td data-label="Who started it">${c.initiatedBy === 'patient' ? 'Patient called in' : 'Care Taker called'}</td>
+    <td data-label="Who started it">${c.initiatedBy === 'patient' ? 'Patient called in' : 'Caretaker called'}</td>
     <td data-label="Tone">${c.condition ? esc(TONE[c.condition.tone]) : '<span class="muted">Not recorded</span>'}</td>
     <td data-label="Initiative">${c.condition ? esc(INITIATIVE[c.condition.initiative]) : '<span class="muted">Not recorded</span>'}</td>
     <td data-label="Outcome">${esc(c.outcome || c.status)}</td></tr>`).join('')

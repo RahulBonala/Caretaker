@@ -1,7 +1,7 @@
 # English voiceover clips (`public/audio/en/`)
 
 Drop your recorded `.mp4` (or `.m4a`, `.mp3`, `.wav`) voiceover files directly into this folder (`public/audio/en/<lineId>.mp4`).
-When a file exists here, Care Taker plays your realistic recorded voiceover first instead of browser speech synthesis.
+When a file exists here, Caretaker plays your realistic recorded voiceover first instead of browser speech synthesis.
 
 > Note: `greeting.mp4` and `nurseComing.mp4` use old wording and are no longer played. The call now opens with `intro` and urgent replies end with `nurseShortly`. Record those (and `readbackRx`, `confirmAsk`) to replace them.
 
@@ -11,7 +11,7 @@ These 8 sentences cover the complete live demo and mobile app call flows for Lak
 
 | File Name | Spoken Sentence to Record (English) | When It Plays |
 |---|---|---|
-| `intro.mp4` | Hello, this is Care Taker, an automated assistant calling for Sample City Hospital. | Opening line of every call |
+| `intro.mp4` | Hello, this is Caretaker, an automated assistant calling for Sample City Hospital. | Opening line of every call |
 | `askTaken.mp4` | Have you eaten? Have you taken your after-breakfast tablets? | Right after the intro on a breakfast dose call |
 | `readback.mp4` | You took your after-breakfast tablets at 9 AM. Is that right? Say yes or press 1. | After patient says "Yes, I took it" or presses 1 |
 | `confirmed.mp4` | Thank you. I have written it down. | After patient confirms with "Yes" or presses 1 at read-back |
@@ -24,7 +24,7 @@ These 8 sentences cover the complete live demo and mobile app call flows for Lak
 
 | File Name (`<lineId>.mp4` or `.mp3`) | Template in `en.json` | Recommended Spoken Recording Script |
 |---|---|---|
-| `intro.mp4` | `Hello, this is Care Taker, an automated assistant calling for {hospital}.` | Hello, this is Care Taker, an automated assistant calling for Sample City Hospital. |
+| `intro.mp4` | `Hello, this is Caretaker, an automated assistant calling for {hospital}.` | Hello, this is Caretaker, an automated assistant calling for Sample City Hospital. |
 | `readbackRx.mp4` | `You took your {slot} {medicine}, the {colour} {shape}, at {time}.` | You took your after-breakfast Amoxiclav, the white long tablet, at 09:00. |
 | `confirmAsk.mp4` | `Is that right? Say yes or press 1.` | Is that right? Say yes or press 1. |
 | `askTaken.mp4` | `Have you eaten? Have you taken your {slot} tablets?` | Have you eaten? Have you taken your after-breakfast tablets? |

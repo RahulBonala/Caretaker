@@ -83,7 +83,7 @@ export function mount(root) {
             <div class="ct-phone__status"><span id="ph-who">No patient</span><span id="ph-time" class="tabular"></span></div>
             <div class="ct-phone__caller">
               <div class="ct-phone__avatar">${icon('mark')}</div>
-              <div class="ct-phone__caller-name">Care Taker</div>
+              <div class="ct-phone__caller-name">Caretaker</div>
               <div class="muted small" id="ph-sub">Waiting for the next dose</div>
             </div>
             <div class="ct-phone__transcript" id="ph-transcript" aria-live="polite"></div>
@@ -117,11 +117,11 @@ export function mount(root) {
               <button class="ct-btn ct-btn--secondary" id="ph-real" type="button">${icon('phone')}Call real phone</button>
             </div>
             <p class="ct-field__error" id="ph-real-err"></p>
-            <p class="small muted">Patient calls in: the patient rings Care Taker for today's next dose instead of waiting. The clock does not move.</p>
+            <p class="small muted">Patient calls in: the patient rings Caretaker for today's next dose instead of waiting. The clock does not move.</p>
           </div>
         </section>
         <section class="ct-card ct-understood">
-          <div class="ct-card__head"><h2>What Care Taker understood</h2><p>Logged only after a yes</p></div>
+          <div class="ct-card__head"><h2>What Caretaker understood</h2><p>Logged only after a yes</p></div>
           <div class="ct-phone__heard" id="ph-heard"></div>
           <p class="muted small" id="ph-heard-empty">Nothing heard yet. Ring the patient, then reply by voice, text or keys.</p>
           <div class="ct-phone__chip" id="ph-chip" aria-hidden="true"></div>
@@ -350,7 +350,7 @@ function renderPhone() {
   const states = {
     idle: `${icon('clock')}Press Next slot to ring`,
     ringing: `${icon('phone')}Ringing`,
-    speaking: `${icon('mark')}Care Taker is speaking`,
+    speaking: `${icon('mark')}Caretaker is speaking`,
     listening: `<span class="ct-mic" id="ph-mic" data-level="0"><span></span><span></span><span></span><span></span><span></span></span>Listening, speak now`,
     typing: `${icon('keypad')}Type a reply or press a key`,
     waitingKey: `${icon('keypad')}Press a key: <span class="tabular" id="ph-count">${Math.max(0, Math.ceil((keyDeadline - Date.now()) / 1000))}</span>s`,

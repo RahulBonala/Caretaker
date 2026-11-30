@@ -36,7 +36,7 @@ out.push('5. **Short.** Call lines stay under 15 words. No long dash characters:
 out.push('How to mark a line:', '');
 out.push('- Put `yes` in the OK? column if the line is right.');
 out.push('- If it is wrong, write the better wording in the OK? column, or send it to the team with the key name.', '');
-out.push('When every line in a language is ticked, open `server/lang/<code>.json` and set `"reviewedByNativeSpeaker": true`. The app then stops showing the "Language under review" tag for that language.', '');
+out.push('When every line in a language is ticked, open `server/lang/<code>.json` and set `"reviewedByNativeSpeaker": true`. The app then stops showing the "AI translated, not yet reviewed" tag for that language.', '');
 out.push('## Languages', '');
 out.push('| Code | Language | Reviewed by a native speaker |');
 out.push('| --- | --- | --- |');

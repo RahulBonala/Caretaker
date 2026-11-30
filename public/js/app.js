@@ -57,7 +57,7 @@ function doRoute() {
   closeMenus();
   if (current && current.unmount) current.unmount();
   current = SCREENS[key];
-  document.title = key === 'home' ? `Care Taker: ${TITLES.home}` : `${TITLES[key]} | Care Taker`;
+  document.title = key === 'home' ? `Caretaker: ${TITLES.home}` : `${TITLES[key]} | Caretaker`;
   const view = document.getElementById('view');
   view.className = key === 'home' ? 'ct-home' : 'ct-page';
   view.innerHTML = '';

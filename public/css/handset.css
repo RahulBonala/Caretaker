@@ -152,6 +152,6 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
 }
 @media (max-height: 700px) and (min-width: 900px) { .ct-phone-page__device { position: static; } }
 
-/* What Care Taker understood: the heard line and the dose record, next to the reply box. */
+/* What Caretaker understood: the heard line and the dose record, next to the reply box. */
 .ct-understood { display: flex; flex-direction: column; gap: var(--space-3); }
 .ct-understood .ct-phone__chip:empty { display: none; }

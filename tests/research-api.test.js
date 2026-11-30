@@ -68,7 +68,7 @@ test('call in opens an answered call with the intro and records who started it',
   assert.equal(c.status, 200);
   assert.equal(c.body.status, 'active');
   assert.equal(c.body.initiatedBy, 'patient');
-  assert.equal(c.body.turn.say[0].lineId, 'intro');
+  assert.equal(c.body.turn.say[0].lineId, 'introInbound');
   assert.equal((await req('GET', '/api/clock')).body.clock, clock, 'clock unchanged');
   assert.equal((await req('POST', '/api/calls/call-in', { patientId: lakshmi.id })).status, 400, 'one call at a time');
 });

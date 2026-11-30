@@ -18,7 +18,7 @@ const CHAPTERS = [
       { screen: 'call', stage: 1, spot: 'reply', tip: 'br', title: 'Reply by voice or keypad',
         text: 'Lakshmi says she took it in Telugu. Anyone can press 1 taken, 2 later, 3 nurse or 9 stop calls instead.' },
       { screen: 'call', stage: 2, spot: 'readback', tip: 'bl', title: 'Every dose is read back',
-        text: 'Care Taker repeats the meal slot and time, then asks her to say yes or press 1.' },
+        text: 'Caretaker repeats the meal slot and time, then asks her to say yes or press 1.' },
       { screen: 'call', stage: 3, spot: 'logged', tip: 'br', title: 'Logged only after a yes',
         text: 'The dose is saved as taken only after a spoken or pressed yes. Nothing is ever guessed.' },
       { screen: 'unwell', spot: 'urgent', tip: 'br', title: 'Unwell outranks everything',
@@ -87,7 +87,7 @@ function phone({ who, time, lang, lines, kind = 'keypad' }) {
   const screen = `
     <div class="ct-wk-phone__head">
       <span class="ct-wk-phone__avatar" aria-hidden="true">${icon('mark')}</span>
-      <span class="ct-wk-phone__who"><strong>Care Taker</strong><span>Calling ${esc(who)}, ${esc(time)}</span></span>
+      <span class="ct-wk-phone__who"><strong>Caretaker</strong><span>Calling ${esc(who)}, ${esc(time)}</span></span>
     </div>
     <div class="ct-wk-phone__lang" data-spot="lang">${icon('globe')}${esc(lang)}</div>
     <ol class="ct-wk-phone__lines">${lines.map((l) => `
@@ -304,7 +304,7 @@ export function renderTourWidget(container, opts = {}) {
       <div class="ct-walk__intro">
         ${full ? `
           <span class="ct-walk__eyebrow">Interactive tour</span>
-          <h1 class="ct-walk__title">See Care Taker in three minutes</h1>
+          <h1 class="ct-walk__title">See Caretaker in three minutes</h1>
           <p class="ct-walk__lead">Click through the real product with sample data. No sign-up, no install, nothing to connect.</p>` : ''}
         <div class="ct-walk__ctas">
           <button type="button" class="ct-btn ct-btn--primary ct-walk__start" id="${id}-start">Start the tour${icon('arrow-right')}</button>

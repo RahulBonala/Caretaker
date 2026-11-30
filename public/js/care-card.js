@@ -1,4 +1,4 @@
-// Care cards: the one widget Care Taker uses to show what a call produced for each role.
+// Care cards: the one widget Caretaker uses to show what a call produced for each role.
 // Naming: each card is named after the screen it lands on (Nurse board, Doctor review, Family view,
 // Patient), the same names as the navigation. Class: ct-care-card.
 // Every card has: role emoji, role name, a state chip, one line of what happened, and a time.

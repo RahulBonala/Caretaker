@@ -6,7 +6,7 @@ Note: any existing `greeting` or `nurseComing` clips in this folder use the old 
 
 | lineId | Text |
 |---|---|
-| `intro` | ନମସ୍କାର, ମୁଁ କେୟାର ଟେକର, {hospital} ପକ୍ଷରୁ ଫୋନ କରୁଥିବା ଏକ ସ୍ୱୟଂଚାଳିତ ସହାୟକ। |
+| `intro` | ନମସ୍କାର, ମୁଁ କେୟାରଟେକର, {hospital} ପକ୍ଷରୁ ଫୋନ କରୁଥିବା ଏକ ସ୍ୱୟଂଚାଳିତ ସହାୟକ। |
 | `askTaken` | ଆପଣ ଖାଇଲେଣି କି? ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେଣି କି? |
 | `progress` | ଆଜି ଆପଣଙ୍କ {total} ଦିନର କୋର୍ସର {n} ନମ୍ବର ଦିନ। ଡାକ୍ତର କୋର୍ସ ଶେଷ କରିବାକୁ କହିଛନ୍ତି। |
 | `readback` | ଆପଣ {time}ରେ ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେ। ଠିକ୍ ତ? ହଁ କୁହନ୍ତୁ କିମ୍ବା 1 ଦବାନ୍ତୁ। |

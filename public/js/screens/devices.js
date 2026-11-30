@@ -32,7 +32,7 @@ export async function mount(root) {
         <label class="ct-field ct-field--picker"><span class="ct-field__label">Patient</span><select class="ct-select" id="dv-patient"></select></label>
       </div>
     </div>
-    <div class="ct-notice">${icon('info')}<p>Care Taker shows readings next to the ranges your doctor set. It does not give health advice. A reading outside a range goes to your nurse.</p></div>
+    <div class="ct-notice">${icon('info')}<p>Caretaker shows readings next to the ranges your doctor set. It does not give health advice. A reading outside a range goes to your nurse.</p></div>
 
     <section class="ct-card" aria-labelledby="dv-today-t">
       <div class="ct-card__head"><h2 id="dv-today-t" class="ct-section-title">${icon('chart')}Today</h2><p id="dv-synced"></p></div>
@@ -121,7 +121,7 @@ async function onAdd(e) {
   if (!b || !pid) return;
   if (b.dataset.sample) {
     const k = kinds[b.dataset.sample];
-    if (k.via === 'healthApp') toast(`A real ${k.label} connects through ${k.app} in the Care Taker phone app. Showing sample data.`);
+    if (k.via === 'healthApp') toast(`A real ${k.label} connects through ${k.app} in the Caretaker phone app. Showing sample data.`);
     await busy(b, () => post('/api/devices', { patientId: pid, kind: b.dataset.sample, via: 'sample' }));
     toast(`${k.label} added with sample readings`);
     return refresh();

@@ -6,7 +6,7 @@ Note: any existing `greeting` or `nurseComing` clips in this folder use the old 
 
 | lineId | Text |
 |---|---|
-| `intro` | नमस्ते, मैं केयर टेकर हूँ, {hospital} का स्वचालित कॉल सहायक. |
+| `intro` | नमस्ते, मैं केयरटेकर हूँ, {hospital} का स्वचालित कॉल सहायक. |
 | `askTaken` | क्या आपने खाना खा लिया? क्या आपने अपनी {slot} दवाई ले ली? |
 | `progress` | आज आपके कोर्स का {total} में से {n}वां दिन है. आपके डॉक्टर ने कोर्स पूरा करने को कहा है. |
 | `readback` | आपने {time} बजे अपनी {slot} दवाई ली. क्या यह सही है? हाँ बोलिए या 1 दबाइए. |

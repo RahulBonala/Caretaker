@@ -27,7 +27,7 @@ export async function mount(root) {
                 <select class="ct-select" id="f-lang" name="lang"></select>
                 <button class="ct-btn ct-btn--secondary" type="button" id="f-lang-detect">${icon('mic')}<span>Detect</span></button>
               </div>
-              <span class="ct-field__help" id="f-lang-help">Choose, or let the patient speak and Care Taker finds the language. It also switches if they answer a call in another one.</span>
+              <span class="ct-field__help" id="f-lang-help">Choose, or let the patient speak and Caretaker finds the language. It also switches if they answer a call in another one.</span>
             </div>
             ${field('phone', 'Phone number', '<input class="ct-input" id="f-phone" name="phone" type="tel" autocomplete="off" placeholder="+91">')}
             <fieldset class="ct-fieldset ct-span-2"><legend>Phone type</legend>

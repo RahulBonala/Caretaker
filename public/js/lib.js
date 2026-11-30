@@ -147,7 +147,7 @@ export async function langInfo(code) {
   return c.langs.find((l) => l.code === code) || c.langs.find((l) => l.code === 'en');
 }
 export function langTag(l) {
-  return l && !l.reviewed ? `<span class="ct-tag" title="Lines and keywords not yet checked by a native speaker">Language under review</span>` : '';
+  return l && !l.reviewed ? `<span class="ct-tag" title="AI translated. Lines and keywords not yet checked by a native speaker">AI translated, not yet reviewed</span>` : '';
 }
 
 export function store(key, value) {

@@ -3,7 +3,7 @@
   "name": "English",
   "nativeName": "English",
   "speechCode": "en-IN",
-  "reviewedByNativeSpeaker": false,
+  "reviewedByNativeSpeaker": true,
   "twilioVoice": "Google.en-IN-Standard-A",
   "slots": {
     "breakfast": "after-breakfast",
@@ -30,7 +30,8 @@
     }
   },
   "lines": {
-    "intro": "Hello, this is Care Taker, an automated assistant calling for {hospital}.",
+    "intro": "Hello, this is Caretaker, an automated assistant calling for {hospital}.",
+    "introInbound": "Hello, this is Caretaker, an automated assistant.",
     "askTaken": "Have you eaten? Have you taken your {slot} tablets?",
     "progress": "You are on day {n} of {total}. Your doctor asked you to complete the course.",
     "readback": "You took your {slot} tablets at {time}. Is that right? Say yes or press 1.",
@@ -269,7 +270,7 @@
     "keyStop": "Stop calls",
     "language": "Language",
     "chooseLanguage": "Choose your language",
-    "detect": "Or just speak, and Care Taker finds your language",
+    "detect": "Or just speak, and Caretaker finds your language",
     "shareFamily": "Share my record with family",
     "emergency": "In an emergency, call 112.",
     "callsStopped": "You asked to stop calls.",

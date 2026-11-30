@@ -77,7 +77,7 @@ function startNext(db, patientId) {
   return call;
 }
 
-// "Call in": the patient calls Care Taker for today's next dose instead of waiting to be called.
+// "Call in": the patient calls Caretaker for today's next dose instead of waiting to be called.
 // The clock does not move, and a dose due on a later day cannot be reported early.
 function callIn(db, patientId) {
   const p = checkCallable(db, patientId);
@@ -157,7 +157,8 @@ function answer(db, call) {
   call.stage = 'ask';
   note(call, db, `Answered at ${T.timeOf(db.clock)}`);
   // Every call opens by saying who is calling, that it is automated, and for which hospital.
-  const lines = [lang.line(code, 'intro', { hospital: hospitalName(db) })];
+  // When the patient called in, Caretaker is not "calling for" anyone, so it only says who it is.
+  const lines = [call.initiatedBy === 'patient' ? lang.line(code, 'introInbound') : lang.line(code, 'intro', { hospital: hospitalName(db) })];
   // From the halfway day on, remind the patient to finish the course.
   if (s.day >= Math.ceil(rx.days / 2)) lines.push(lang.line(code, 'progress', { n: s.day, total: rx.days }));
   lines.push(lang.line(code, 'askTaken', { slot: s.slot }));
@@ -255,7 +256,7 @@ function reply(db, call, { text = '', confidence, silence = false, via = 'voice'
   if (call.status !== 'active') throw new FlowError('Call is not active');
   if (call.stage === 'keypad') throw new FlowError('Waiting for a key press');
   let { p, code } = ctx(db, call);
-  // The patient may answer in another language. Care Taker follows them, and remembers it.
+  // The patient may answer in another language. Caretaker follows them, and remembers it.
   let switched = false;
   if (!silence && text) {
     const d = detect(text, { current: code });
