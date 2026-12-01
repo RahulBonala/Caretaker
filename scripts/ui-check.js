@@ -31,6 +31,14 @@ const WIDTHS = [360, 768, 1280];
 
 let failed = 0;
 function pass(msg) { console.log(`PASS  ${msg}`); }
+
+// The smartphone's dial pad shows only after tapping Keypad, as on a real phone.
+async function pressPhoneKey(page, k) {
+  const key = `#ph-device .ct-hs__key[data-key="${k}"]`;
+  await page.waitForSelector(`${key}:not([disabled])`, { state: 'attached', timeout: 20000 });
+  if (!(await page.isVisible(key))) await page.click('#ph-keys');
+  await page.click(key);
+}
 function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
 
 (async () => {
@@ -124,8 +132,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     const notTakenYet = await callPage.$eval('#ph-chip .ct-dose-chip', (c) => c.dataset.state !== 'taken' && !c.classList.contains('ct-status--taken'));
     if (!notTakenYet) fail('3. Dose chip showed taken before confirmation');
 
-    await callPage.waitForSelector('[data-key="1"]:not([disabled])', { timeout: 20000 });
-    await callPage.click('[data-key="1"]');
+    await pressPhoneKey(callPage, '1');
     await callPage.waitForFunction(() => {
       const chip = document.querySelector('#ph-chip .ct-dose-chip');
       return chip && chip.dataset.state === 'taken';
@@ -171,14 +178,13 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
       const chip = document.querySelector('#ph-chip .ct-dose-chip');
       return chip && chip.dataset.state === 'pending' && chip.innerText.includes('Waiting for key 1');
     }, { timeout: 20000 });
-    await callPage.waitForSelector('[data-key="1"]:not([disabled])', { timeout: 20000 });
-    await callPage.click('[data-key="1"]');
+    await pressPhoneKey(callPage, '1');
     await callPage.waitForFunction(() => {
       const chip = document.querySelector('#ph-chip .ct-dose-chip');
       const btn = document.querySelector('[data-key="1"]');
       return chip && chip.dataset.state === 'pending' && btn && !btn.disabled;
     }, { timeout: 20000 });
-    await callPage.click('[data-key="1"]');
+    await pressPhoneKey(callPage, '1');
     await callPage.waitForFunction(() => {
       const chip = document.querySelector('#ph-chip .ct-dose-chip');
       return chip && chip.dataset.state === 'taken';
@@ -197,8 +203,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     await rmPage.waitForSelector('#ph-text:not([disabled])', { timeout: 20000 });
     await rmPage.fill('#ph-text', 'వేసుకున్నాను');
     await rmPage.click('#ph-send');
-    await rmPage.waitForSelector('[data-key="1"]:not([disabled])', { timeout: 20000 });
-    await rmPage.click('[data-key="1"]');
+    await pressPhoneKey(rmPage, '1');
     await rmPage.waitForFunction(() => {
       const chip = document.querySelector('#ph-chip .ct-dose-chip');
       return chip && chip.dataset.state === 'taken';
@@ -430,6 +435,51 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     if (devBad.length) fail(`12. Devices: ${devBad.join('; ')}`);
     else pass('12. Phone, tablet, laptop and keypad phone render; the keypad phone rings and answers');
     await devCtx.close();
+
+    // 13. The smartphone call screens: ringing shows only the caller and Answer/Decline; a call
+    // shows the transcript and Mute, Keypad, Speaker, End; the pad opens on Keypad and closes on
+    // Hide; simulator notes (study condition) sit in the Simulation panel, not on the phone.
+    const ucBad = [];
+    for (const w of [360, 1280]) {
+      const ucCtx = await browser.newContext({ viewport: { width: w, height: 900 } });
+      const uc = await ucCtx.newPage();
+      await fetch(`${BASE}/api/reset`, { method: 'POST' });
+      await uc.goto(`${BASE}/#phone`, { waitUntil: 'networkidle' });
+      await uc.waitForSelector('#ph-next:not([disabled])');
+      await uc.click('#ph-next');
+      await uc.waitForSelector('#ph-answer:not([disabled])');
+      const vis = (sel) => uc.isVisible(sel);
+      if (await vis('#ph-device .ct-hs__pad')) ucBad.push(`${w}: keypad visible while ringing`);
+      if (await vis('#ph-transcript')) ucBad.push(`${w}: transcript visible while ringing`);
+      if (!(await vis('#ph-decline'))) ucBad.push(`${w}: no Decline while ringing`);
+      const sub = await uc.textContent('#ph-sub');
+      if (!/Incoming call, ring 1 of 3/.test(sub)) ucBad.push(`${w}: ringing line "${sub}"`);
+      await uc.click('#ph-answer');
+      await uc.waitForSelector('#ph-text:not([disabled])', { timeout: 20000 });
+      for (const b of ['#ph-mute', '#ph-keys', '#ph-speaker', '#ph-end']) if (!(await vis(b))) ucBad.push(`${w}: ${b} not shown in call`);
+      if (await vis('#ph-device .ct-hs__pad')) ucBad.push(`${w}: pad open before Keypad`);
+      if (await vis('#ph-answer')) ucBad.push(`${w}: Answer shown during the call`);
+      const phoneText = await uc.textContent('#ph-device .ct-hs__screen');
+      if (/Study condition/.test(phoneText)) ucBad.push(`${w}: study condition on the phone`);
+      if (!/Study condition/.test(await uc.textContent('#ph-notes'))) ucBad.push(`${w}: study condition missing from the Simulation panel`);
+      // No two transcript bubbles overlap, and none is clipped sideways.
+      const overlap = await uc.evaluate(() => {
+        const r = [...document.querySelectorAll('#ph-transcript .ct-phone__line')].map((n) => n.getBoundingClientRect());
+        const box = document.querySelector('#ph-transcript').getBoundingClientRect();
+        return r.some((a, i) => i && a.top < r[i - 1].bottom - 0.5) || r.some((a) => a.right > box.right + 0.5);
+      });
+      if (overlap) ucBad.push(`${w}: transcript lines overlap or overflow`);
+      await uc.click('#ph-keys');
+      if (!(await vis('#ph-device .ct-hs__pad'))) ucBad.push(`${w}: Keypad did not open the pad`);
+      if (!(await vis('#ph-hide'))) ucBad.push(`${w}: no Hide with the pad open`);
+      await uc.click('#ph-hide');
+      if (await vis('#ph-device .ct-hs__pad')) ucBad.push(`${w}: Hide did not close the pad`);
+      await uc.click('#ph-end');
+      await uc.waitForFunction(() => /ended by the patient/i.test(document.querySelector('#ph-sub').textContent), null, { timeout: 10000 }).catch(() => ucBad.push(`${w}: End did not end the call`));
+      await ucCtx.close();
+    }
+    if (ucBad.length) fail(`13. Call screens: ${ucBad.join('; ')}`);
+    else pass('13. Smartphone call screens: ringing shows caller, ring count, Answer and Decline only; a call shows Mute, Keypad, Speaker, End; Keypad and Hide work; study notes sit in the Simulation panel');
   } catch (err) {
     fail(`ui-check crashed: ${err.message}`);
   } finally {
@@ -437,6 +487,6 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     server.close();
   }
 
-  console.log(failed ? `\n${failed} UI check(s) failed` : '\nui-check: all 12 groups passed');
+  console.log(failed ? `\n${failed} UI check(s) failed` : '\nui-check: all 13 groups passed');
   process.exit(failed ? 1 : 0);
 })();

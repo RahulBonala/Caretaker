@@ -133,6 +133,53 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
 .ct-hs--keypad .ct-phone__caller { flex-direction: row; justify-content: space-between; text-align: left; }
 .ct-hs--keypad .ct-phone__caller-name { font-size: var(--text-md); }
 
+/* ---------- Live Patient phone: a real phone's call screens (ct-hs--callui) ---------- */
+/* Ringing: the caller, "Incoming call, ring X of 3", Answer and Decline. Nothing else. */
+.ct-hs--callui.is-ringing .ct-phone__transcript,
+.ct-hs--callui.is-ringing .ct-phone__live,
+.ct-hs--callui.is-ringing .ct-phone__state { display: none; }
+.ct-hs--callui.ct-hs--touch.is-ringing .ct-phone__caller { margin-block: auto; }
+/* The smartphone's Answer and Decline appear only while it rings. */
+.ct-hs--callui.ct-hs--touch .ct-hs__call { display: none; }
+.ct-hs--callui.ct-hs--touch.is-ringing .ct-hs__call { display: grid; }
+/* The dial pad is hidden until Keypad is tapped; then it takes the transcript's place. */
+.ct-hs--callui.ct-hs--touch .ct-hs__pad { display: none; }
+.ct-hs--callui.ct-hs--touch.is-padopen .ct-hs__pad { display: grid; }
+.ct-hs--callui.ct-hs--touch.is-padopen .ct-phone__transcript,
+.ct-hs--callui.ct-hs--touch.is-padopen .ct-phone__live { display: none; }
+/* In a call: Mute, Keypad, Speaker and End. With the pad open: End and Hide. */
+.ct-hs__controls { display: none; }
+.ct-hs--callui.ct-hs--touch.is-incall .ct-hs__controls {
+  order: 4; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); justify-items: center;
+}
+.ct-hs--callui.ct-hs--touch.is-incall.is-padopen .ct-hs__controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ct-hs__ctl {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; padding: 0;
+  background: transparent; border: 0; color: var(--color-ink-muted); font: inherit; font-size: var(--text-xs); font-weight: var(--weight-medium); cursor: pointer;
+}
+.ct-hs__ctl-round {
+  display: inline-grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken); color: var(--color-ink); transition: background-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.ct-hs__ctl-round .ct-icon { width: 1.35em; height: 1.35em; }
+.ct-hs__ctl:hover .ct-hs__ctl-round { background: var(--color-border); }
+.ct-hs__ctl:active .ct-hs__ctl-round { transform: scale(0.94); }
+.ct-hs__ctl[aria-pressed="true"] .ct-hs__ctl-round { background: var(--color-ink); color: var(--color-ink-inverse); }
+.ct-hs__ctl[aria-pressed="true"] { color: var(--color-ink); }
+.ct-hs__ctl--end .ct-hs__ctl-round, .ct-hs__ctl--end:hover .ct-hs__ctl-round { background: var(--status-urgent); color: var(--color-ink-inverse); }
+.ct-hs__ctl--hide { display: none; }
+.ct-hs.is-padopen .ct-hs__ctl--hide { display: flex; }
+.ct-hs.is-padopen .ct-hs__ctl--mute, .ct-hs.is-padopen .ct-hs__ctl--keys, .ct-hs.is-padopen .ct-hs__ctl--speaker { display: none; }
+/* Transcript lines wrap inside the bubble and never overlap: no fixed heights, long words break. */
+.ct-hs--callui .ct-phone__transcript {
+  gap: var(--space-2); padding-top: var(--space-3); padding-bottom: var(--space-1);
+  /* Older lines scroll up under a soft fade, so a line cut at the top reads as scrolled, not broken. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--space-5));
+  mask-image: linear-gradient(to bottom, transparent, black var(--space-5));
+}
+.ct-hs--callui .ct-phone__line { flex: none; overflow-wrap: anywhere; line-height: var(--leading-body); }
+.ct-hs--callui .ct-phone__line-en { margin-top: var(--space-1); line-height: var(--leading-tight); }
+
 @media (prefers-reduced-motion: reduce) {
   .ct-hs *, .ct-hs *::before, .ct-hs *::after { animation: none !important; transition: none !important; }
 }

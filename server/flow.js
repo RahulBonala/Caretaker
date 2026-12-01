@@ -334,6 +334,22 @@ function reply(db, call, { text = '', confidence, silence = false, via = 'voice'
   return say(db, call, [lang.line(code, 'notTakenOffer')], 'speech');
 }
 
+// The patient pressed End during a call. Nothing is logged: a dose waiting for its yes is dropped,
+// and the dose goes back to pending so the next call asks again.
+function hangUp(db, call) {
+  if (call.status !== 'active') throw new FlowError('Call is not active');
+  const s = M.slot(db, call.slotId);
+  if (s && s.status === 'calling') s.status = 'pending';
+  call.pendingTaken = null;
+  note(call, db, `Patient ended the call at ${T.timeOf(db.clock)}${call.stage === 'confirm' ? ', before saying yes: nothing logged' : ''}`);
+  call.stage = 'ended';
+  call.status = 'ended';
+  call.outcome = 'hungUp';
+  call.endedAt = db.clock;
+  call.turn = { seq: ++call.seq, say: [], expect: 'none', stage: 'ended' };
+  return call;
+}
+
 // A key press. key === null means no key within 10 seconds.
 function key(db, call, k) {
   if (call.status !== 'active') throw new FlowError('Call is not active');
@@ -357,4 +373,4 @@ function key(db, call, k) {
   throw new FlowError(`Key ${k} does nothing here`);
 }
 
-module.exports = { startNext, callIn, decline, answer, reply, key, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES };
+module.exports = { startNext, callIn, hangUp, decline, answer, reply, key, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES };

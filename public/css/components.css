@@ -270,6 +270,11 @@
 .ct-research__card h3 { margin-top: var(--space-2); font-size: var(--text-lg); }
 .ct-research__card p { margin-top: var(--space-2); }
 .ct-research__unknowns { list-style: none; padding: 0; margin: var(--space-6) 0 0; display: flex; flex-direction: column; gap: var(--space-3); max-width: 72ch; }
+/* Simulator call notes on the Patient phone page: ringing, study condition, language switches. */
+.ct-call-notes:empty { display: none; }
+.ct-call-notes { padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-sunken); font-size: var(--text-sm); color: var(--color-ink-muted); }
+.ct-call-notes__title { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-medium); color: var(--color-ink); }
+.ct-call-notes ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); }
 .ct-notice { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--status-unclear-bg); color: var(--color-ink); }
 .ct-notice .ct-icon { color: var(--status-unclear); margin-top: var(--space-1); }
 .ct-notice--warn { background: var(--status-later-bg); }

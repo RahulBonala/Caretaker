@@ -164,3 +164,18 @@ test('call in is refused when the next dose is on a later day', () => {
   assert.throws(() => flow.callIn(db, arjun.id), /No dose is due today/);
   assert.equal(db.clock, before, 'clock does not move');
 });
+
+test('End during a call logs nothing and puts the dose back to pending', () => {
+  const db = fresh();
+  const logs = db.doseLogs.length;
+  const call = ringAndAnswer(db, 'Meena');
+  flow.reply(db, call, { text: 'taken' });
+  assert.equal(call.stage, 'confirm');
+  flow.hangUp(db, call);
+  assert.equal(db.doseLogs.length, logs, 'a read-back without yes is never logged');
+  assert.equal(call.status, 'ended');
+  assert.equal(call.outcome, 'hungUp');
+  assert.equal(M.slot(db, call.slotId).status, 'pending');
+  assert.ok(call.transcript.some((t) => t.who === 'system' && /ended the call.*nothing logged/.test(t.text)));
+  assert.throws(() => flow.hangUp(db, call), /not active/);
+});
