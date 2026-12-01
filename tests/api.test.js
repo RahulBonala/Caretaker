@@ -125,26 +125,21 @@ test('switching patient language to English updates existing call transcripts an
   }
 });
 
-test('all recorded MP4 voiceover clips are registered in /api/config and served cleanly', async () => {
+test('recorded clips are registered in /api/config with the clip policy, and served', async () => {
   const cfg = await (await fetch(base + '/api/config')).json();
-  const enLines = [
-    'askAgain', 'askCallbackWhen', 'askTaken', 'askWhyStopped', 'confirmed',
-    'goodbye', 'goodbyeDone', 'greeting', 'keypad', 'noKey',
-    'notTakenOffer', 'nurseComing', 'optOut', 'postponeLimit', 'postponeOk',
-    'progress', 'readback', 'takeNow', 'tellingTeam', 'unclear',
-  ];
-  for (const id of enLines) {
-    assert.ok(cfg.audio.en.includes(`${id}.mp4`), `en audio missing ${id}.mp4`);
-    const r = await fetch(`${base}/audio/en/${id}.mp4`);
-    assert.equal(r.status, 200, `/audio/en/${id}.mp4 status`);
+  const { expectedClips } = await import('../public/js/clip-policy.mjs');
+  assert.ok(Array.isArray(cfg.clipPolicy.plain) && cfg.clipPolicy.plain.includes('confirmed'));
+  assert.equal(cfg.clipPolicy.introHospital, 'Sample City Hospital');
+  for (const code of ['en', 'te', 'hi']) {
+    for (const f of expectedClips(cfg.clipPolicy.plain)) {
+      assert.ok(cfg.audio[code].includes(f), `${code} audio missing ${f}`);
+    }
   }
-  for (const id of ['greeting', 'askTaken', 'readback', 'confirmed', 'goodbye']) {
-    assert.ok(cfg.audio.te.includes(`${id}.mp4`), `te audio missing ${id}.mp4`);
+  for (const f of ['intro.mp3', 'askTaken.breakfast.mp3']) {
+    const r = await fetch(`${base}/audio/te/${f}`);
+    assert.equal(r.status, 200, f);
+    assert.match(r.headers.get('content-type') || '', /audio\/mpeg/);
   }
-  for (const id of ['greeting', 'askTaken', 'postponeOk', 'nurseComing', 'goodbye']) {
-    assert.ok(cfg.audio.hi.includes(`${id}.mp4`), `hi audio missing ${id}.mp4`);
-  }
-  for (const code of ['ta', 'gu', 'ml', 'mr', 'or', 'pa']) {
-    assert.ok(cfg.audio[code].includes('sample.mp4'), `${code} audio missing sample.mp4`);
-  }
+  const mod = await fetch(`${base}/js/clip-policy.mjs`);
+  assert.match(mod.headers.get('content-type') || '', /javascript/);
 });

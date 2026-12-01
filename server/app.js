@@ -61,7 +61,10 @@ function createApp() {
     }
     return out;
   };
-  app.get('/api/config', (req, res) => res.json({ keys: keys.status(), langs: lang.publicInfo(), audio: audioClips(), slots: VALID_SLOTS, slotTimes: T.SLOT_TIMES,
+  // Which lines a recorded clip may voice (see public/js/clip-policy.mjs): plain lines with no
+  // placeholders, the meal-slot clips, and the intro for the hospital it was recorded for.
+  const clipPolicy = { plain: lang.plainLineIds(), introHospital: 'Sample City Hospital' };
+  app.get('/api/config', (req, res) => res.json({ keys: keys.status(), langs: lang.publicInfo(), audio: audioClips(), clipPolicy, slots: VALID_SLOTS, slotTimes: T.SLOT_TIMES,
     maxRings: flow.MAX_RINGS, retryMinutes: flow.RETRY_MINUTES }));
   app.get('/api/clock', (req, res) => res.json({ clock: db().clock, date: T.dateOf(db().clock), time: T.timeOf(db().clock) }));
 
@@ -320,6 +323,7 @@ function createApp() {
       silence: !!b.silence, via: b.via === 'typed' ? 'typed' : 'voice' });
   }));
   app.post('/api/calls/:id/key', act((req, d) => flow.key(d, call(d, req.params.id), (req.body || {}).key ?? null)));
+  app.post('/api/calls/:id/hangup', act((req, d) => flow.hangUp(d, call(d, req.params.id))));
 
   // ---- flags, misheard, reports
   app.get('/api/flags', (req, res) => {

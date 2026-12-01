@@ -1,9 +1,10 @@
 // Voice in and out for the patient phone and mobile app.
-// Out: recorded voiceover files in /audio/{lang}/{lineId}.(mp4|m4a|mp3|wav) first,
-//      else Sarvam (if its key is set), else browser speechSynthesis in the line's language,
-//      else the line is shown as text only.
+// Out, per line: a recorded clip from /audio/{lang}/ when clip-policy.mjs allows one for this
+//      line, else Sarvam (if its key is set), else browser speechSynthesis in the line's language,
+//      else the line is shown as text only. A language with no clips skips straight to Sarvam.
 // In:  webkitSpeechRecognition in the patient's language. Never listens while speaking.
-import { post } from './lib.js';
+import { post, config } from './lib.js';
+import { resolveClip } from './clip-policy.mjs';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const readingTime = (text) => Math.min(7000, 1100 + String(text || '').length * 48);
@@ -54,15 +55,6 @@ async function findVoice(speechCode) {
   return candidates[0] ? candidates[0].v : null;
 }
 
-function resolveClip(lineId, clips = []) {
-  if (!lineId || !Array.isArray(clips) || !clips.length) return null;
-  for (const ext of ['.mp4', '.m4a', '.mp3', '.wav', '.ogg']) {
-    if (clips.includes(`${lineId}${ext}`)) return `${lineId}${ext}`;
-  }
-  if (clips.includes(lineId)) return `${lineId}.mp3`;
-  return null;
-}
-
 // Describes how lines will be voiced, for the screen.
 // Prepares text so browser TTS pronounces hospital terms, meal slots, and times naturally.
 function cleanForSpeech(text, langCode) {
@@ -98,6 +90,7 @@ async function speakSynth(text, voice, langCode) {
     u.lang = voice.lang;
     u.rate = 0.94;
     u.pitch = 1.0;
+    u.volume = outVolume;
     let done = false;
     const finish = () => {
       if (!done) {
@@ -114,6 +107,13 @@ async function speakSynth(text, voice, langCode) {
   });
 }
 
+// Speaker on: full volume. Speaker off: earpiece level, as on a real phone.
+let outVolume = 1;
+export function setOutputVolume(v) {
+  outVolume = Math.max(0, Math.min(1, Number(v)));
+  if (currentAudio) currentAudio.volume = outVolume;
+}
+
 function play(src) {
   return new Promise((resolve, reject) => {
     if (currentAudio) {
@@ -121,6 +121,7 @@ function play(src) {
       currentAudio = null;
     }
     const a = new Audio(src);
+    a.volume = outVolume;
     if (navigator.webdriver) a.playbackRate = 4.0;
     currentAudio = a;
     let done = false;
@@ -153,12 +154,14 @@ function play(src) {
 export async function speakLine(line, speechCode, { sarvamKey = false, clips = [] } = {}) {
   const lineLang = (line && line.lang) || 'en';
   const targetSpeechCode = LANG_SPEECH[lineLang] || speechCode || 'en-IN';
-  const clipFile = resolveClip(line && line.lineId, clips);
+  let policy = {};
+  try { policy = (await config()).clipPolicy || {}; } catch { /* no policy: no clips */ }
+  const clipFile = resolveClip(line && line.lineId, line && line.params, clips, policy);
   if (clipFile) {
     try {
       await play(`/audio/${lineLang}/${clipFile}`);
       return 'file';
-    } catch { /* fall through if file cannot play */ }
+    } catch { /* fall through if the file cannot play */ }
   }
   // The combined opening sample.mp4 in some languages used the old greeting, so it is no longer played
   // in place of progress and askTaken: those lines are spoken like any other.
@@ -170,12 +173,6 @@ export async function speakLine(line, speechCode, { sarvamKey = false, clips = [
   }
   const voice = await findVoice(targetSpeechCode);
   if (voice) return await speakSynth(line.text, voice, lineLang);
-  // Final fallback if lineId.mp4 or lineId.mp3 was dropped in after config loaded
-  for (const ext of ['.mp4', '.mp3']) {
-    if (clips.includes(line.lineId)) {
-      try { await play(`/audio/${lineLang}/${line.lineId}${ext}`); return 'file'; } catch { /* ignore */ }
-    }
-  }
   await wait(readingTime(line.text));
   return 'text';
 }

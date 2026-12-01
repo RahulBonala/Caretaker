@@ -27,12 +27,22 @@ function line(code, lineId, vars = {}) {
   const look = (table, key, from) => (key ? (((from.appearance || {})[table] || {})[key] || ((en.appearance || {})[table] || {})[key] || key) : undefined);
   const native = (L.lines && L.lines[lineId]) || en.lines[lineId] || lineId;
   const english = en.lines[lineId] || lineId;
+  // The values a recorded clip depends on: the meal slot (askTaken.breakfast.mp3) and the hospital
+  // (intro.mp3 is recorded for one hospital). Anything else with a value is spoken by TTS.
+  const params = {};
+  if (vars.slot) params.slot = vars.slot;
+  if (vars.hospital) params.hospital = vars.hospital;
   return {
-    lineId,
+    lineId, params,
     text: fill(native, { ...vars, slot: slotNative, colour: look('colours', vars.colour, L), shape: look('shapes', vars.shape, L) }),
     en: fill(english, { ...vars, slot: slotEn, colour: look('colours', vars.colour, en), shape: look('shapes', vars.shape, en) }),
     lang: L.code,
   };
+}
+
+// Call lines with no placeholders: the same words on every call, so a recording can voice them.
+function plainLineIds() {
+  return Object.keys(en.lines).filter((id) => !/\{\w+\}/.test(en.lines[id]));
 }
 
 function publicInfo() {
@@ -45,4 +55,4 @@ function publicInfo() {
   });
 }
 
-module.exports = { get, codes, line, fill, publicInfo, all: langs };
+module.exports = { get, codes, line, fill, publicInfo, plainLineIds, all: langs };

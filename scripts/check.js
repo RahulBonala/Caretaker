@@ -31,7 +31,7 @@ const jsFiles = [
   ...walk(path.join(ROOT, 'scripts')),
   ...walk(path.join(ROOT, 'tests')),
   ...walk(path.join(ROOT, 'public', 'js')),
-].filter((f) => f.endsWith('.js'));
+].filter((f) => f.endsWith('.js') || f.endsWith('.mjs'));
 
 let syntaxBad = 0;
 for (const f of jsFiles) {
