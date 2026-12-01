@@ -46,13 +46,13 @@ const PATIENT_SLIDES = [
     ic: 'globe',
     badge: '1 of 3: Your language',
     title: 'Calls in the language you speak at home',
-    body: 'Care Taker calls in your own language at each meal slot: ten Indian languages and English. Pick yours, or just speak and it finds it. Works on basic keypad phones by voice and keys, and right here on your smartphone.',
+    body: 'Caretaker calls in your own language at each meal slot: ten Indian languages and English. Pick yours, or just speak and it finds it. Works on basic keypad phones by voice and keys, and right here on your smartphone.',
   },
   {
     ic: 'check',
     badge: '2 of 3: Read-back safety',
     title: 'Every dose is confirmed before it is logged',
-    body: 'Say "vesukunnanu" or "le li", or press 1. Care Taker repeats the meal slot and time back to you and logs the dose only after you confirm with yes.',
+    body: 'Say "vesukunnanu" or "le li", or press 1. Caretaker repeats the meal slot and time back to you and logs the dose only after you confirm with yes.',
   },
   {
     ic: 'shield',
@@ -99,7 +99,7 @@ const DEVICE_NOTE = {
   phone: 'The patient and clinician apps on a smartphone.',
   tablet: 'The same app on a tablet: wider cards, two columns, the tab bar at the bottom.',
   laptop: 'The same app in a laptop browser: tabs in a side bar, two columns of cards.',
-  keypad: 'A keypad phone has no app. Care Taker calls it: answer with the green key, reply by voice or keys 1, 2, 3 and 9.',
+  keypad: 'A keypad phone has no app. Caretaker calls it: answer with the green key, reply by voice or keys 1, 2, 3 and 9.',
 };
 
 const STAGE_GUIDE = {
@@ -169,7 +169,7 @@ export async function mount(root, params) {
   el.innerHTML = `
       <div class="ct-mobile-showcase" data-device="${device}">
         <div class="ct-mobile-showcase__device">
-          <div class="ct-device ct-device--${device}" id="mb-device" aria-label="Care Taker app">
+          <div class="ct-device ct-device--${device}" id="mb-device" aria-label="Caretaker app">
             <div class="ct-device__notch" aria-hidden="true"></div>
             <div class="ct-device__screen">
               <div class="ct-device__statusbar">
@@ -177,7 +177,7 @@ export async function mount(root, params) {
                 <span class="ct-device__url" aria-hidden="true">${icon('lock')}<span>app.caretaker.in</span></span>
                 <span id="mb-clock" class="tabular">--:--</span>
                 <span class="ct-device__icons" aria-hidden="true"><span class="ct-device__signal"><span></span><span></span><span></span><span></span></span><span class="ct-device__battery"></span></span>
-                <span id="mb-badge" class="visually-hidden">Care Taker</span>
+                <span id="mb-badge" class="visually-hidden">Caretaker</span>
               </div>
               <div class="ct-device__body" id="mb-body" aria-busy="true">${skeleton(4)}${skeleton(3)}</div>
               <nav class="ct-device__nav" id="mb-nav" aria-label="Mobile app tabs" hidden></nav>
@@ -191,7 +191,7 @@ export async function mount(root, params) {
         <div class="ct-stack--lg ct-mobile-showcase__side">
           <div class="ct-mobile-showcase__head">
             <span class="ct-eyebrow">Interactive app prototype</span>
-            <h1>Care Taker on every device</h1>
+            <h1>Caretaker on every device</h1>
             <p class="muted" id="mb-device-note"></p>
             <div class="ct-segmented ct-segmented--fill ct-mb-devices" role="radiogroup" aria-label="Device" id="mb-devices">
               ${DEVICES.map(([k, ic, lbl]) => `<button type="button" class="ct-segmented__item" role="radio" data-device="${k}">${icon(ic)}<span>${esc(lbl)}</span></button>`).join('')}
@@ -527,7 +527,7 @@ function renderPatientSetup() {
       ${languagePicker(p)}
 
       <div class="ct-card ct-stack">
-        ${rx ? `<p class="small"><strong>Verified medicine:</strong> ${esc(rx.medicine)} ${esc(rx.dose)}, ${rx.days} days (${esc(rx.slots.map((s) => `${SLOT_LABEL[s]} ${cfg.slotTimes[s]}`).join(', '))}).</p>` : ''}
+        ${rx ? `<p class="small"><strong>Verified medicine:</strong> ${esc(rx.medicine)} ${esc(rx.dose)}, ${rx.days} days (${esc(rx.slots.map((s) => `${SLOT_LABEL[s]} ${(p.callTimes && p.callTimes[s]) || cfg.slotTimes[s]}`).join(', '))}).</p>` : ''}
         <fieldset class="ct-fieldset">
           <legend>How do you prefer to answer?</legend>
           <div class="ct-choices">
@@ -566,7 +566,7 @@ function renderDoctorSetup() {
             <label class="ct-choice"><input type="radio" name="mb-alertpref" value="urgent" ${alertPref === 'urgent' ? 'checked' : ''}><span>Urgent &amp; Stopped first</span></label>
           </div>
         </fieldset>
-        <p class="small muted">Clinical rule: Care Taker never sends medical advice. Flagged replies wait for your human callback.</p>
+        <p class="small muted">Clinical rule: Caretaker never sends medical advice. Flagged replies wait for your human callback.</p>
       </div>
       <button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="finish-doc-setup">Open clinician workspace${icon('arrow-right')}</button>
     </div>`;
@@ -600,7 +600,8 @@ function renderPatientApp() {
           ${progress(rx.day, rx.days, fillUi(ui.dayOf, { n: rx.day, total: rx.days }), `${rx.taken} / ${rx.totalDoses}`)}
           ${p.callsStopped
             ? `<div class="ct-notice ct-notice--warn">${icon('stop')}<p class="small">${esc(ui.callsStopped)}</p></div>`
-            : `<button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="ring-next">${icon('phone')}${esc(ui.ringNext)}${p.nextDue ? `, ${esc(hm(p.nextDue))}` : ''}</button>`}
+            : `<button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="ring-next">${icon('phone')}${esc(ui.ringNext)}${p.nextDue ? `, ${esc(hm(p.nextDue))}` : ''}</button>
+              <button type="button" class="ct-btn ct-btn--secondary ct-btn--block" data-act="call-in" lang="${esc(l.code)}">${icon('phone')}${esc(ui.callIn)}</button>`}
         </div>` : ''}
 
         <div class="ct-card ct-stack">
@@ -628,7 +629,7 @@ function renderPatientApp() {
             <button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="ring-next" ${p.callsStopped ? 'disabled' : ''}>${icon('forward')}${esc(ui.ringNext || 'Start next dose call')}</button>
           ` : ''}
           ${ringing ? `
-            <p class="small">Care Taker is calling in <strong>${esc(l.name)}</strong>.</p>
+            <p class="small">Caretaker is calling in <strong>${esc(l.name)}</strong>.</p>
             <div class="ct-row">
               <button type="button" class="ct-btn ct-btn--primary" data-act="call-answer">${icon('phone')}${esc(ui.answer || 'Answer')}</button>
               <button type="button" class="ct-btn ct-btn--danger" data-act="call-decline">${icon('phone-down')}${esc(ui.decline || 'Decline')}</button>
@@ -705,16 +706,22 @@ function renderPatientApp() {
       <div class="ct-stack">
         <div class="ct-card ct-stack">
           <div class="ct-row ct-row--between">
-            <strong>Family view (${esc((p.family && p.family.name) || 'Relative')})</strong>
+            <strong lang="${esc(l.code)}">${esc(ui.sharedWith)}</strong>
             ${p.shareWithFamily ? status('taken', 'Shared') : status('missed', 'Private')}
           </div>
-          <label class="ct-check">
-            <input type="checkbox" data-toggle-share="${esc(p.id)}" ${p.shareWithFamily ? 'checked' : ''}>
-            <span>${esc(ui.shareFamily)}</span>
-          </label>
+          <ul class="ct-list">
+            ${(p.sharing || []).filter((r) => !r.revokedAt).map((r) => `<li><span>${esc(r.name)}${r.relation ? `<br><span class="small muted">${esc(r.relation)}, since ${when(r.addedAt)}</span>` : ''}</span>
+              <button type="button" class="ct-btn ct-btn--ghost ct-btn--sm" data-act="revoke-share" data-rid="${esc(r.id)}" lang="${esc(l.code)}">${esc(ui.shareRevoke)}</button></li>`).join('') || `<li><span class="small muted">Nobody. Your report is private.</span></li>`}
+          </ul>
+          <form class="ct-stack" id="mb-share-form">
+            <label class="ct-field"><span class="ct-field__label">Name</span><input class="ct-input" id="mb-share-name" autocomplete="off" value="${esc(p.shareWithFamily ? '' : ((p.family && p.family.name) || ''))}"></label>
+            <label class="ct-field"><span class="ct-field__label">Relation</span><input class="ct-input" id="mb-share-rel" autocomplete="off" placeholder="Son, daughter, neighbour" value="${esc(p.shareWithFamily ? '' : ((p.family && p.family.relation) || ''))}"></label>
+            <button type="submit" class="ct-btn ct-btn--secondary ct-btn--block" lang="${esc(l.code)}">${icon('users')}${esc(ui.shareAdd)}</button>
+          </form>
+          <p class="small muted">Only you choose who sees your report. You can stop sharing with anyone at any time.</p>
         </div>
 
-        ${!p.shareWithFamily ? `<div class="ct-card">${empty(`${p.name} has kept the family view private.`, 'lock')}</div>` : rep ? `
+        ${!p.shareWithFamily ? `<div class="ct-card">${empty(`${p.name} has kept the report private.`, 'lock')}</div>` : rep ? `
           <div class="ct-card ct-stack">
             <strong>This week</strong>
             ${rep.summary.map((s) => `<p class="small">${esc(s)}</p>`).join('')}
@@ -730,16 +737,25 @@ function renderPatientApp() {
           <div class="ct-card ct-stack">
             <strong>In ${esc(p.name.split(' ')[0])}'s own words</strong>
             <ul class="ct-list">
-              ${rep.quotes.slice(0, 4).map((q) => `<li><span><span class="ct-quote">${esc(q.words)}</span><br><span class="small muted">${when(q.at)}</span></span>${intentStatus(q.intent, q.label)}</li>`).join('') || `<li><span class="small muted">No spoken replies yet.</span></li>`}
+              ${rep.quotes.slice(0, 4).map((q) => `<li><span><span class="ct-quote">${esc(q.words)}</span><br><span class="small muted">${when(q.at)}, ${esc(ui.selfReported)}</span></span>${intentStatus(q.intent, q.label)}</li>`).join('') || `<li><span class="small muted">No spoken replies yet.</span></li>`}
             </ul>
           </div>
         ` : ''}
       </div>`;
   }
 
+  const teamTimes = p.study && p.study.initiative === 'agent';
+  const slotsFor = rx ? rx.slots : [];
   return `
     <div class="ct-stack">
       ${languagePicker(p)}
+      ${slotsFor.length ? `<form class="ct-card ct-stack" id="mb-times-form">
+        <strong lang="${esc(l.code)}">${esc(ui.callTimes)}</strong>
+        ${teamTimes ? `<p class="ct-notice">${icon('info')}<span lang="${esc(l.code)}">${esc(ui.timesByTeam)}</span></p>` : ''}
+        ${slotsFor.map((sl) => `<label class="ct-field"><span class="ct-field__label" lang="${esc(l.code)}">${esc(slotName(ui, sl))}</span>
+          <input class="ct-input tabular" type="time" min="05:00" data-calltime="${esc(sl)}" value="${esc((!teamTimes && p.callTimes && p.callTimes[sl]) || cfg.slotTimes[sl])}" ${teamTimes ? 'disabled' : ''}></label>`).join('')}
+        ${teamTimes ? '' : `<button type="submit" class="ct-btn ct-btn--secondary ct-btn--block" lang="${esc(l.code)}">${icon('clock')}${esc(ui.saveTimes)}</button>`}
+      </form>` : ''}
       <div class="ct-card ct-stack">
         <strong>Consent and safety</strong>
         <p class="small muted">Consent recorded by ${esc((p.consent && p.consent.recordedBy) || 'Nurse')} for calls in ${esc(l.name)}.</p>
@@ -901,7 +917,7 @@ function renderKeypad(box) {
   const labels = Object.fromEntries(['keyTaken', 'keyLater', 'keyNurse', 'keyStop', 'answer', 'decline'].filter((k) => ui[k]).map((k) => [k, ui[k]]));
   const screen = `
     <div class="ct-phone__status"><span>${esc(p.name)}, keypad phone</span><span class="tabular">${esc(clockTime())}</span></div>
-    <div class="ct-phone__caller"><div class="ct-phone__caller-name">Care Taker</div><div class="muted small">${esc(sub)}</div></div>
+    <div class="ct-phone__caller"><div class="ct-phone__caller-name">Caretaker</div><div class="muted small">${esc(sub)}</div></div>
     <div class="ct-phone__transcript" aria-live="polite">${lines}</div>
     <div class="ct-phone__state" role="status">${state}</div>`;
   paint(box, `
@@ -1071,6 +1087,26 @@ async function handleAct(act, actEl) {
       window.dispatchEvent(new Event('ct:refresh'));
     } catch (err) { toast(err.message, 'error'); }
   }
+  else if (act === 'call-in') {
+    try {
+      const c = await busy(actEl, () => post('/api/calls/call-in', { patientId: pid }));
+      activeCall = c;
+      lastHeard = null;
+      appTab = 'call';
+      await loadData();
+      renderDevice();
+      await playCallTurn(c);
+      window.dispatchEvent(new Event('ct:refresh'));
+    } catch (err) { toast(err.message, 'error'); }
+  }
+  else if (act === 'revoke-share') {
+    try {
+      await busy(actEl, () => post(`/api/patients/${encodeURIComponent(pid)}/sharing/${encodeURIComponent(actEl.dataset.rid)}/revoke`));
+      await loadData();
+      renderDevice();
+      toast('Sharing stopped');
+    } catch (err) { toast(err.message, 'error'); }
+  }
   else if (act === 'call-answer' && activeCall) {
     const c = await busy(actEl, () => post(`/api/calls/${activeCall.id}/answer`));
     await playCallTurn(c);
@@ -1128,11 +1164,6 @@ async function handleChange(e) {
     selectedCoursePid = e.target.value;
     await loadData();
     renderDevice();
-  } else if (e.target.dataset.toggleShare) {
-    await api(`/api/patients/${e.target.dataset.toggleShare}`, { method: 'PATCH', body: { shareWithFamily: e.target.checked } });
-    await loadData();
-    renderDevice();
-    toast(e.target.checked ? 'Family sharing enabled' : 'Family sharing turned off');
   }
 }
 
@@ -1161,6 +1192,25 @@ async function onSubmit(e) {
     if (staffPin.join('').length < 4) { staffPin = ['1', '2', '0', '4']; }
     stage = 'setup';
     renderAll();
+  } else if (e.target.id === 'mb-share-form') {
+    const name = el.querySelector('#mb-share-name').value.trim();
+    const relation = el.querySelector('#mb-share-rel').value.trim();
+    try {
+      await post(`/api/patients/${encodeURIComponent(pid)}/sharing`, { name, relation });
+      await loadData();
+      renderDevice();
+      toast(`Report shared with ${name}`);
+    } catch (err) { toast(err.message, 'error'); }
+  } else if (e.target.id === 'mb-times-form') {
+    const times = {};
+    for (const inp of e.target.querySelectorAll('input[data-calltime]')) times[inp.dataset.calltime] = inp.value;
+    try {
+      await api(`/api/patients/${encodeURIComponent(pid)}/call-times`, { method: 'PUT', body: { times } });
+      await loadData();
+      renderDevice();
+      toast('Call times saved');
+      window.dispatchEvent(new Event('ct:refresh'));
+    } catch (err) { toast(err.message, 'error'); }
   } else if (e.target.id === 'mb-reply-form') {
     const inp = el.querySelector('#mb-reply-in');
     if (inp && inp.value.trim()) {

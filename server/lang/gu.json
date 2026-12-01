@@ -5,28 +5,45 @@
   "speechCode": "gu-IN",
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.gu-IN-Standard-A",
-  "aliases": [
-    "gujarati",
-    "ગુજરાતી"
-  ],
   "slots": {
     "breakfast": "નાસ્તા પછીની",
     "lunch": "બપોરના જમણ પછીની",
     "dinner": "રાતના જમણ પછીની",
     "night": "રાતની"
   },
+  "appearance": {
+    "colours": {
+      "white": "સફેદ",
+      "yellow": "પીળી",
+      "pink": "ગુલાબી",
+      "orange": "નારંગી",
+      "red": "લાલ",
+      "blue": "વાદળી",
+      "green": "લીલી",
+      "brown": "કથ્થઈ"
+    },
+    "shapes": {
+      "round": "ગોળ ગોળી",
+      "oval": "અંડાકાર ગોળી",
+      "oblong": "લાંબી ગોળી",
+      "capsule": "કેપ્સ્યુલ"
+    }
+  },
   "lines": {
-    "greeting": "નમસ્તે {name}. હું તમારી હોસ્પિટલમાંથી કેર ટેકર બોલું છું.",
+    "intro": "નમસ્તે, હું કેરટેકર છું, {hospital} તરફથી ફોન કરતો સ્વચાલિત સહાયક.",
+    "introInbound": "નમસ્તે, હું કેરટેકર છું, એક સ્વચાલિત સહાયક.",
     "askTaken": "તમે જમ્યા? તમારી {slot} ગોળીઓ લીધી?",
     "progress": "આજે તમારા {total} દિવસના કોર્સનો {n}મો દિવસ છે. ડૉક્ટરે કોર્સ પૂરો કરવા કહ્યું છે.",
     "readback": "તમે {time} વાગ્યે તમારી {slot} ગોળીઓ લીધી. બરાબર છે? હા કહો અથવા 1 દબાવો.",
+    "readbackRx": "તમે {time} વાગ્યે તમારી {slot} {medicine} લીધી, એ જ {colour} {shape}.",
+    "confirmAsk": "બરાબર છે? હા કહો અથવા 1 દબાવો.",
     "confirmed": "આભાર. મેં લખી લીધું છે.",
     "askAgain": "માફ કરશો. ફરી કહો. તમારી {slot} ગોળીઓ લીધી?",
     "notTakenOffer": "હમણાં લેશો? હું 30 મિનિટ પછી ફરી ફોન કરી શકું.",
     "takeNow": "કૃપા કરીને હમણાં જ લઈ લો. હું {minutes} મિનિટ પછી ફોન કરીશ.",
     "postponeOk": "સારું. હું {minutes} મિનિટ પછી ફરી ફોન કરીશ.",
     "postponeLimit": "આ ડોઝ ત્રણ વાર પાછળ ગયો છે. હું તમારી સંભાળ ટીમને જણાવું છું.",
-    "nurseComing": "થોડી મિનિટોમાં એક નર્સ તમને ફોન કરશે.",
+    "nurseShortly": "થોડી વારમાં એક નર્સ તમને ફોન કરશે.",
     "askWhyStopped": "તમે કેમ બંધ કર્યું તે કહેશો?",
     "tellingTeam": "આભાર. હું તમારી સંભાળ ટીમને જણાવું છું.",
     "askCallbackWhen": "હું ફરી ક્યારે ફોન કરું?",
@@ -35,7 +52,11 @@
     "noKey": "મને જવાબ મળ્યો નહીં. હું તમારી સંભાળ ટીમને જણાવું છું.",
     "goodbye": "ધ્યાન રાખજો. હું {time} વાગ્યે ફરી ફોન કરીશ.",
     "goodbyeDone": "ધ્યાન રાખજો. આ તમારા કોર્સનો છેલ્લો ડોઝ હતો.",
-    "optOut": "સારું. હું ફોન બંધ કરું છું. તમારી સંભાળ ટીમને જણાવવામાં આવશે."
+    "optOut": "સારું. હું ફોન બંધ કરું છું. તમારી સંભાળ ટીમને જણાવવામાં આવશે.",
+    "confirmedNeutral": "ડોઝ નોંધાઈ ગયો છે.",
+    "postponeOkNeutral": "આગલો ફોન {minutes} મિનિટ પછી.",
+    "goodbyeNeutral": "આગલો ફોન {time} વાગ્યે.",
+    "goodbyeDoneNeutral": "આ કોર્સનો છેલ્લો ડોઝ હતો."
   },
   "keywords": {
     "unwell": [
@@ -49,6 +70,45 @@
       "tabiyat sari nathi",
       "dukhavo",
       "taav"
+    ],
+    "doubleDose": [
+      "ફરીથી લીધી",
+      "ફરી લીધી",
+      "farithi lidhi",
+      "fari lidhi",
+      "double dose",
+      "ડબલ ડોઝ",
+      "એક વધારે ગોળી",
+      "ek vadhare goli",
+      "extra goli",
+      "બે ગોળી લીધી",
+      "બે ગોળીઓ લીધી",
+      "be goli lidhi"
+    ],
+    "wrongDose": [
+      "ખોટી ગોળી",
+      "ખોટી દવા",
+      "ભૂલથી",
+      "bhulthi",
+      "bhul thi",
+      "khoti goli",
+      "khoti dava",
+      "બીજાની દવા",
+      "બીજાની ગોળી",
+      "bijani dava",
+      "bijani goli",
+      "wrong goli"
+    ],
+    "unsure": [
+      "યાદ નથી",
+      "ખબર નથી",
+      "ખાતરી નથી",
+      "શ્યોર નથી",
+      "yaad nathi",
+      "yad nathi",
+      "khabar nathi",
+      "khatri nathi",
+      "sure nathi"
     ],
     "optOut": [
       "ફોન બંધ કરો",
@@ -120,6 +180,17 @@
       "બરાબર",
       "haji",
       "barabar"
+    ],
+    "twice": [
+      "બે વાર",
+      "be vaar",
+      "be var"
+    ],
+    "perDay": [
+      "દિવસમાં",
+      "રોજ",
+      "divasma",
+      "roj"
     ]
   },
   "numbers": {
@@ -140,7 +211,13 @@
     "હજુ ગોળી લીધી નથી",
     "jamyo nathi, vees minute pachhi phone karo",
     "ચક્કર આવે છે",
-    "મેં ગોળી બંધ કરી દીધી"
+    "મેં ગોળી બંધ કરી દીધી",
+    "યાદ નથી કે લીધી કે નહીં",
+    "ભૂલથી બે વાર લીધી"
+  ],
+  "aliases": [
+    "gujarati",
+    "ગુજરાતી"
   ],
   "ui": {
     "tabToday": "આજે",
@@ -160,7 +237,7 @@
     "keyStop": "કૉલ બંધ કરો",
     "language": "ભાષા",
     "chooseLanguage": "તમારી ભાષા પસંદ કરો",
-    "detect": "અથવા ફક્ત બોલો, કેર ટેકર તમારી ભાષા ઓળખી લેશે",
+    "detect": "અથવા ફક્ત બોલો, કેરટેકર તમારી ભાષા ઓળખી લેશે",
     "shareFamily": "મારો રેકોર્ડ પરિવાર સાથે શેર કરો",
     "emergency": "કટોકટીમાં 112 પર કૉલ કરો.",
     "callsStopped": "તમે કૉલ બંધ કરવા કહ્યું છે.",
@@ -184,7 +261,15 @@
     "mSleep": "ઊંઘ",
     "mBp": "બ્લડ પ્રેશર",
     "mSugar": "સુગર",
-    "mHeart": "ધબકારા"
+    "mHeart": "ધબકારા",
+    "callIn": "હમણાં કૉલ કરો",
+    "callTimes": "મારા કૉલના સમય",
+    "saveTimes": "કૉલના સમય સેવ કરો",
+    "timesByTeam": "આ અભ્યાસ માટે તમારા કૉલના સમય કેર ટીમ નક્કી કરે છે.",
+    "sharedWith": "આમની સાથે શેર કર્યું",
+    "shareAdd": "મારો રિપોર્ટ કોઈની સાથે શેર કરો",
+    "shareRevoke": "શેર કરવાનું બંધ કરો",
+    "selfReported": "દર્દીએ જાતે જણાવ્યું"
   },
   "feedback": {
     "stepsToday": "આજે {steps} પગલાં ચાલ્યા. ડૉક્ટરનું લક્ષ્ય રોજ {goal} પગલાં છે.",

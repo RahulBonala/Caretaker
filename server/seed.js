@@ -1,11 +1,13 @@
 'use strict';
 // Sample data only. Three patients at different points of their course, with a little history.
+// The hospital, people, tablets and study conditions are all made up.
 const T = require('./time');
 const M = require('./model');
 const H = require('./health');
 
 function seed(now = new Date()) {
-  const db = { version: 1, seq: 0, clock: null, patients: [], prescriptions: [], slots: [], calls: [], doseLogs: [], flags: [], misheard: [], devices: [], readings: [] };
+  const db = { version: 2, seq: 0, clock: null, hospital: { name: 'Sample City Hospital' }, patients: [], prescriptions: [], slots: [], calls: [],
+    doseLogs: [], doseEvents: [], flags: [], misheard: [], devices: [], readings: [] };
   const today = T.dateOf(now.toISOString());
   db.clock = T.at(today, '08:55');
   const consent = (lang) => ({ calls: true, stopInfo: true, language: lang, recordedBy: 'Nurse Priya', at: T.at(T.addDays(today, -20), '11:00') });
@@ -13,33 +15,42 @@ function seed(now = new Date()) {
   const people = [
     {
       p: { name: 'Lakshmi Devi', age: 67, lang: 'te', phoneType: 'keypad', phone: '+91 90000 00001',
-        notes: 'Lives alone. Son Ravi lives abroad.', shareWithFamily: true,
+        notes: 'Lives alone. Son Ravi lives abroad.', shares: true,
         family: { name: 'Ravi', relation: 'Son', phone: '+44 7700 900001', note: 'Lives abroad' } },
-      rx: { medicine: 'Amoxiclav', dose: '625 mg', slots: ['breakfast', 'lunch', 'dinner'], days: 14, day: 3 },
+      study: { participantId: 'P01', tone: 'warm', initiative: 'agent' },
+      rx: { medicine: 'Amoxiclav', dose: '625 mg', colour: 'white', shape: 'oblong', slots: ['breakfast', 'lunch', 'dinner'], days: 14, day: 3 },
       words: 'వేసుకున్నాను', yes: 'అవును',
     },
     {
       p: { name: 'Arjun', age: 24, lang: 'hi', phoneType: 'smart', phone: '+91 90000 00002',
-        notes: 'Skin course. Says he feels fine.', shareWithFamily: false,
+        notes: 'Skin course. Says he feels fine.', shares: false,
         family: { name: 'Sunita', relation: 'Mother', phone: '+91 90000 00012', note: '' } },
-      rx: { medicine: 'Isotretinoin', dose: '20 mg', slots: ['night'], days: 60, day: 15 },
+      study: { participantId: 'P02', tone: 'neutral', initiative: 'patient' },
+      rx: { medicine: 'Isotretinoin', dose: '20 mg', colour: 'brown', shape: 'capsule', slots: ['night'], days: 60, day: 15 },
       words: 'haan le li', yes: 'haan',
     },
     {
       p: { name: 'Meena', age: 20, lang: 'ta', phoneType: 'smart', phone: '+91 90000 00003',
-        notes: 'College student. Hostel.', shareWithFamily: true,
+        notes: 'College student. Hostel.', shares: true,
         family: { name: 'Selvi', relation: 'Mother', phone: '+91 90000 00013', note: '' } },
-      rx: { medicine: 'Cefuroxime', dose: '500 mg', slots: ['breakfast', 'dinner'], days: 10, day: 5 },
+      study: { participantId: 'P03', tone: 'warm', initiative: 'patient' },
+      callTimes: { breakfast: '08:30', dinner: '21:00' },
+      rx: { medicine: 'Cefuroxime', dose: '500 mg', colour: 'blue', shape: 'oval', slots: ['breakfast', 'dinner'], days: 10, day: 5 },
       words: 'எடுத்துட்டேன்', yes: 'ஆமாம்',
     },
   ];
 
-  for (const { p, rx, words, yes } of people) {
-    const patient = { id: M.nextId(db, 'pat'), createdAt: T.at(T.addDays(today, -rx.day), '11:00'),
+  for (const { p: { shares, ...p }, study, callTimes, rx, words, yes } of people) {
+    const createdAt = T.at(T.addDays(today, -rx.day), '11:00');
+    const patient = { id: M.nextId(db, 'pat'), createdAt,
       verified: true, verifiedAt: T.at(T.addDays(today, -rx.day), '12:00'), verifiedBy: 'Nurse Priya',
-      consent: consent(p.lang), callsStopped: false, ...p };
+      consent: consent(p.lang), callsStopped: false, ...p, study, callTimes: callTimes || null,
+      // The patient chose at discharge whether to share their report, and with whom.
+      sharing: shares ? [{ id: M.nextId(db, 'share'), name: p.family.name, relation: p.family.relation, contact: p.family.phone,
+        addedAt: createdAt, addedBy: 'patient', revokedAt: null }] : [] };
+    M.syncSharing(patient);
     db.patients.push(patient);
-    const pres = { id: M.nextId(db, 'rx'), patientId: patient.id, medicine: rx.medicine, dose: rx.dose,
+    const pres = { id: M.nextId(db, 'rx'), patientId: patient.id, medicine: rx.medicine, dose: rx.dose, colour: rx.colour, shape: rx.shape,
       slots: rx.slots, days: rx.days, relation: 'after', startDate: T.addDays(today, -(rx.day - 1)),
       verified: true, createdAt: patient.createdAt };
     db.prescriptions.push(pres);
@@ -64,7 +75,7 @@ function seed(now = new Date()) {
       s.takenAt = T.addMinutes(s.due, late + 2);
       db.doseLogs.push({ id: M.nextId(db, 'log'), slotId: s.id, patientId: patient.id, prescriptionId: pres.id,
         medicine: s.medicine, slot: s.slot, day: s.day, takenAt: s.takenAt, loggedAt: T.addMinutes(s.takenAt, 1),
-        words, confirmWords: yes, via: 'voice', callId: null });
+        words, confirmWords: yes, via: 'voice', callId: null, source: M.SELF_REPORTED, condition: M.conditionOf(patient) });
     });
   }
 

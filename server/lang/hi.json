@@ -11,18 +11,39 @@
     "dinner": "रात के खाने के बाद की",
     "night": "रात की"
   },
+  "appearance": {
+    "colours": {
+      "white": "सफ़ेद",
+      "yellow": "पीली",
+      "pink": "गुलाबी",
+      "orange": "नारंगी",
+      "red": "लाल",
+      "blue": "नीली",
+      "green": "हरी",
+      "brown": "भूरी"
+    },
+    "shapes": {
+      "round": "गोल गोली",
+      "oval": "अंडाकार गोली",
+      "oblong": "लंबी गोली",
+      "capsule": "कैप्सूल"
+    }
+  },
   "lines": {
-    "greeting": "नमस्ते {name} जी. मैं आपके अस्पताल से केयर टेकर बोल रहा हूँ.",
+    "intro": "नमस्ते, मैं केयरटेकर हूँ, {hospital} का स्वचालित कॉल सहायक.",
+    "introInbound": "नमस्ते, मैं केयरटेकर हूँ, एक स्वचालित कॉल सहायक.",
     "askTaken": "क्या आपने खाना खा लिया? क्या आपने अपनी {slot} दवाई ले ली?",
     "progress": "आज आपके कोर्स का {total} में से {n}वां दिन है. आपके डॉक्टर ने कोर्स पूरा करने को कहा है.",
     "readback": "आपने {time} बजे अपनी {slot} दवाई ली. क्या यह सही है? हाँ बोलिए या 1 दबाइए.",
+    "readbackRx": "आपने {time} बजे अपनी {slot} {medicine} ली, वही {colour} {shape}.",
+    "confirmAsk": "क्या यह सही है? हाँ बोलिए या 1 दबाइए.",
     "confirmed": "धन्यवाद. मैंने लिख लिया है.",
     "askAgain": "माफ़ कीजिए. फिर से बताइए. क्या आपने अपनी {slot} दवाई ले ली?",
     "notTakenOffer": "क्या आप अभी ले लेंगे? मैं 30 मिनट बाद फिर से कॉल कर सकता हूँ.",
     "takeNow": "कृपया अभी ले लीजिए. मैं {minutes} मिनट बाद फिर से कॉल करूँगा.",
     "postponeOk": "ठीक है. मैं {minutes} मिनट बाद फिर से कॉल करूँगा.",
     "postponeLimit": "यह खुराक तीन बार आगे बढ़ चुकी है. मैं आपकी केयर टीम को बता रहा हूँ.",
-    "nurseComing": "कुछ ही मिनटों में एक नर्स आपको कॉल करेंगी.",
+    "nurseShortly": "जल्द ही एक नर्स आपको कॉल करेंगी.",
     "askWhyStopped": "क्या आप बता सकते हैं कि आपने दवाई क्यों बंद की?",
     "tellingTeam": "धन्यवाद. मैं आपकी केयर टीम को बता रहा हूँ.",
     "askCallbackWhen": "मैं कब फिर से कॉल करूँ?",
@@ -31,7 +52,11 @@
     "noKey": "मुझे जवाब नहीं मिला. मैं आपकी केयर टीम को बता रहा हूँ.",
     "goodbye": "अपना ध्यान रखिए. मैं {time} बजे फिर से कॉल करूँगा.",
     "goodbyeDone": "अपना ध्यान रखिए. यह आपके कोर्स की आखिरी खुराक थी.",
-    "optOut": "ठीक है. मैं कॉल बंद कर दूँगा. आपकी केयर टीम को बताया जाएगा."
+    "optOut": "ठीक है. मैं कॉल बंद कर दूँगा. आपकी केयर टीम को बताया जाएगा.",
+    "confirmedNeutral": "खुराक दर्ज हो गई है.",
+    "postponeOkNeutral": "अगली कॉल {minutes} मिनट बाद होगी.",
+    "goodbyeNeutral": "अगली कॉल {time} बजे होगी.",
+    "goodbyeDoneNeutral": "यह कोर्स की आखिरी खुराक थी."
   },
   "keywords": {
     "unwell": [
@@ -54,6 +79,67 @@
       "सांस",
       "theek nahi lag",
       "ठीक नहीं लग"
+    ],
+    "doubleDose": [
+      "double dose",
+      "डबल डोज़",
+      "डबल डोज",
+      "dobara le li",
+      "dobara le liya",
+      "dobara kha li",
+      "दोबारा ले ली",
+      "दोबारा ले लिया",
+      "दोबारा खा ली",
+      "phir se le li",
+      "phir se kha li",
+      "फिर से ले ली",
+      "फिर से खा ली",
+      "ek aur goli",
+      "एक और गोली",
+      "extra goli",
+      "zyada le li",
+      "jyada le li",
+      "ज़्यादा ले ली",
+      "ज्यादा ले ली",
+      "do goli le li",
+      "do goliyan le li",
+      "दो गोली ले ली",
+      "दो गोलियां ले ली",
+      "दो गोलियाँ ले ली"
+    ],
+    "wrongDose": [
+      "galat dawai",
+      "galat dawa",
+      "galat goli",
+      "galat tablet",
+      "galat medicine",
+      "गलत दवा",
+      "ग़लत दवा",
+      "गलत गोली",
+      "ग़लत गोली",
+      "galti se",
+      "गलती से",
+      "ग़लती से",
+      "kisi aur ki dawai",
+      "kisi aur ki goli",
+      "किसी और की दवा",
+      "किसी और की गोली"
+    ],
+    "unsure": [
+      "pata nahi",
+      "pata nahin",
+      "पता नहीं",
+      "yaad nahi",
+      "yaad nahin",
+      "yad nahi",
+      "याद नहीं",
+      "pakka nahi",
+      "पक्का नहीं",
+      "sure nahi",
+      "श्योर नहीं",
+      "shayad le li",
+      "शायद ले ली",
+      "confuse"
     ],
     "optOut": [
       "calls band karo",
@@ -170,6 +256,20 @@
       "जी",
       "सही",
       "ठीक है"
+    ],
+    "twice": [
+      "do baar",
+      "do bar",
+      "दो बार"
+    ],
+    "perDay": [
+      "din mein",
+      "din me",
+      "roz",
+      "rozana",
+      "दिन में",
+      "रोज़",
+      "रोज"
     ]
   },
   "numbers": {
@@ -207,7 +307,9 @@
     "khana nahi khaya, aadha ghanta baad",
     "haan le li, lekin chakkar aa raha hai",
     "tabiyat theek nahi",
-    "maine band kar di, ab theek hoon"
+    "maine band kar di, ab theek hoon",
+    "pata nahi maine li ya nahi",
+    "galti se do baar le li"
   ],
   "aliases": [
     "hindi",
@@ -232,7 +334,7 @@
     "keyStop": "कॉल बंद करें",
     "language": "भाषा",
     "chooseLanguage": "अपनी भाषा चुनें",
-    "detect": "या बस बोलिए, केयर टेकर आपकी भाषा पहचान लेगा",
+    "detect": "या बस बोलिए, केयरटेकर आपकी भाषा पहचान लेगा",
     "shareFamily": "मेरा रिकॉर्ड परिवार के साथ साझा करें",
     "emergency": "आपातकाल में 112 पर कॉल करें.",
     "callsStopped": "आपने कॉल बंद करने को कहा.",
@@ -256,7 +358,15 @@
     "mSleep": "नींद",
     "mBp": "ब्लड प्रेशर",
     "mSugar": "शुगर",
-    "mHeart": "धड़कन"
+    "mHeart": "धड़कन",
+    "callIn": "अभी कॉल करें",
+    "callTimes": "मेरे कॉल के समय",
+    "saveTimes": "कॉल के समय सेव करें",
+    "timesByTeam": "इस अध्ययन के लिए आपके कॉल के समय केयर टीम तय करती है.",
+    "sharedWith": "इनके साथ साझा",
+    "shareAdd": "मेरी रिपोर्ट किसी के साथ साझा करें",
+    "shareRevoke": "साझा करना बंद करें",
+    "selfReported": "मरीज़ ने खुद बताया"
   },
   "feedback": {
     "stepsToday": "आज {steps} कदम चले। डॉक्टर का लक्ष्य रोज़ {goal} कदम है।",

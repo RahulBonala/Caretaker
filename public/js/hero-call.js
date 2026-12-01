@@ -119,7 +119,7 @@ export function markup() {
         <div class="ct-hcall__status"><span id="hc-clock">9:02</span><span class="ct-hcall__net"><span></span><span></span><span></span></span></div>
         <div class="ct-hcall__caller">
           <span class="ct-hcall__avatar">${logo()}</span>
-          <strong>Care Taker</strong>
+          <strong>Caretaker</strong>
           <span class="ct-hcall__sub" id="hc-sub"></span>
         </div>
         <div class="ct-hcall__talk" id="hc-talk"></div>
@@ -136,7 +136,7 @@ export function markup() {
       </div>
     </div>
     <div class="ct-hcall__aside">
-      <p class="ct-hcall__tag">Every confirmed dose reaches everyone who cares.</p>
+      <p class="ct-hcall__tag">Every confirmed dose reaches the care team, and family if the patient shares.</p>
       <ul class="ct-hcall__cards" id="hc-cards">
         ${ROLES.map((r) => `<li class="ct-hcall__card" data-role="${r}">${liveCard(r)}</li>`).join('')}
       </ul>
@@ -315,7 +315,7 @@ async function play(t) {
 
     for (const [n, l] of call.lines.entries()) {
       const bot = l.from === 'bot';
-      setState(bot ? 'speaking' : 'listening', bot ? `${icon('waveform')}Care Taker speaking` : `${icon('mic')}Listening`);
+      setState(bot ? 'speaking' : 'listening', bot ? `${icon('waveform')}Caretaker speaking` : `${icon('mic')}Listening`);
       talk.insertAdjacentHTML('beforeend', bubble(l));
       while (talk.children.length > 3) talk.firstElementChild.remove();
       await wait(bot ? 1500 : 900); if (!live()) return;

@@ -10,13 +10,13 @@ import { story, frame, bar, statusBar, swap } from './story-markup.js';
 
 const HOW = [
   {
-    key: 'call', icon: 'phone', title: 'Call', lead: 'Care Taker calls at every dose time.',
+    key: 'call', icon: 'phone', title: 'Call', lead: 'Caretaker calls at every dose time.',
     text: 'The patient just answers, on a keypad phone or a smartphone, and replies in the language they speak at home.',
     points: ['Rings up to 3 times, 10 minutes apart', 'Listens only after it finishes speaking', 'Hears which language the patient answers in'],
   },
   {
     key: 'confirm', icon: 'check', title: 'Confirm', lead: 'Nothing is logged until the patient says yes.',
-    text: 'Care Taker reads the dose and the time back. A spoken yes or a pressed 1 logs it. Anything else asks again.',
+    text: 'Caretaker reads the dose and the time back. A spoken yes or a pressed 1 logs it. Anything else asks again.',
     points: ['Read back before every log', 'Never guesses taken', 'Keypad fallback after two unclear replies'],
   },
   {
@@ -33,14 +33,14 @@ const HOW = [
 
 const wave = '<span class="ct-ui__wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>';
 
-// 1. Call: the patient's phone, an incoming Care Taker call that is answered.
+// 1. Call: the patient's phone, an incoming Caretaker call that is answered.
 function callScreen() {
   return frame('phone', `
     ${statusBar('09:00')}
     <div class="ct-scr__body ct-scr__body--call">
       <div class="ct-scr__caller">
         <span class="ct-scr__avatar">${logo()}</span>
-        <strong>Care Taker</strong>
+        <strong>Caretaker</strong>
         <span class="ct-scr__callstate">${swap(`${icon('phone')}Incoming call`, `${icon('check')}Answered, 00:06`, 2)}</span>
       </div>
       <p class="ct-ui__bubble ct-ui__bubble--bot ct-seq" data-d="3"><span lang="te">మీ ఉదయం మాత్రలు వేసుకున్నారా?</span><span>Have you taken your breakfast tablets?</span></p>

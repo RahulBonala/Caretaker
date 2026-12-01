@@ -11,4 +11,8 @@ require('./helpers').intentSuite('en', [
   ['I took it', 'taken'], ['yes I have taken them', 'taken'],
   ['no', 'no'], ['that is wrong', 'no'],
   ['yes', 'yes'], ['correct', 'yes'],
+  ['I took it twice by mistake', 'doubleDose'], ['I think I took a double dose', 'doubleDose'], ['took it again, extra tablet', 'doubleDose'],
+  ['I took the wrong tablet', 'wrongDose'], ['I took my husbands medicine by mistake', 'wrongDose'],
+  ['I am not sure if I took it', 'unsure'], ['I dont remember', 'unsure'], ['cant remember whether I took it', 'unsure'],
+  ['yes I took my two tablets', 'taken'],
 ]);

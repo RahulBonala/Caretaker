@@ -12,7 +12,7 @@ function courseStats(db, rx) {
   const taken = slots.filter((s) => s.status === 'taken').length;
   const resolved = slots.filter((s) => s.status === 'taken' || MISSED.includes(s.status)).length;
   return {
-    prescriptionId: rx.id, medicine: rx.medicine, dose: rx.dose, slots: rx.slots, days: rx.days, verified: !!rx.verified,
+    prescriptionId: rx.id, medicine: rx.medicine, dose: rx.dose, colour: rx.colour || null, shape: rx.shape || null, slots: rx.slots, days: rx.days, verified: !!rx.verified,
     day: M.currentDay(db, rx), totalDoses: total, taken, resolved,
     missed: slots.filter((s) => MISSED.includes(s.status)).length,
     completionPct: total ? Math.round((taken / total) * 100) : 0,
@@ -25,12 +25,12 @@ function quotesFor(db, patientId, fromDate) {
   for (const c of db.calls.filter((x) => x.patientId === patientId)) {
     for (const t of c.transcript) {
       if (t.who === 'patient' && t.via !== 'key' && t.via !== 'silence' && t.text && T.dateOf(t.at) >= fromDate) {
-        quotes.push({ at: t.at, words: t.text, intent: t.intent, label: t.label || LABELS[t.intent] });
+        quotes.push({ at: t.at, words: t.text, intent: t.intent, label: t.label || LABELS[t.intent], source: M.SELF_REPORTED });
       }
     }
   }
   for (const l of db.doseLogs.filter((x) => x.patientId === patientId && !x.callId && T.dateOf(x.takenAt) >= fromDate)) {
-    quotes.push({ at: l.takenAt, words: l.words, intent: 'taken', label: LABELS.taken });
+    quotes.push({ at: l.takenAt, words: l.words, intent: 'taken', label: LABELS.taken, source: M.SELF_REPORTED });
   }
   return quotes.sort((a, b) => b.at.localeCompare(a.at));
 }
@@ -56,7 +56,7 @@ function report(db, patientId) {
   const first = p.name.split(' ')[0];
   const summary = [];
   if (courses[0]) summary.push(`${first} is on day ${courses[0].day} of ${courses[0].days} of ${courses[0].medicine}.`);
-  summary.push(`This week ${first} confirmed ${weekTaken} of ${weekDone} doses that were due.`);
+  summary.push(`This week ${first} reported taking ${weekTaken} of ${weekDone} doses that were due.`);
   const openFlags = flags.filter((f) => f.status === 'open');
   if (openFlags.length) summary.push(`The care team is following up on ${openFlags.length} open ${openFlags.length === 1 ? 'item' : 'items'}.`);
   if (p.callsStopped) summary.push(`${first} asked to stop the calls on ${T.dateOf(p.callsStoppedAt)}.`);
@@ -66,6 +66,10 @@ function report(db, patientId) {
   const lastTakenAt = confirmedToday.map((s) => s.takenAt).filter(Boolean).sort().pop() || null;
   return {
     patient: p, courses, week, summary, flags,
+    // Everything in this report is what the patient said or pressed on a call. Nothing was observed.
+    source: M.SELF_REPORTED,
+    sharedWith: M.activeRecipients(p).map((r) => ({ name: r.name, relation: r.relation, addedAt: r.addedAt })),
+    doseEvents: (db.doseEvents || []).filter((e) => e.patientId === p.id).sort((a, b) => b.at.localeCompare(a.at)),
     quotes: quotesFor(db, p.id, from).slice(0, 20),
     today: todaySlots,
     todaySummary: { due: dueToday.length, confirmed: confirmedToday.length, lastTakenAt },

@@ -1,5 +1,5 @@
 // Hero: headline, the doctor writing the prescription, the live dose call with Care cards,
-// and the strip of people Care Taker is made for.
+// and the strip of people Caretaker is made for.
 import { esc, icon } from '../lib.js';
 import { markup as heroCallMarkup, doctorMarkup, flowMarkup, mountHeroCall, stopHeroCall } from '../hero-call.js';
 
@@ -198,8 +198,8 @@ export function heroMarkup() {
           <span class="ct-hero__sentence"><em class="ct-hero__serif-italic">Every dose, confirmed.</em></span>
         </h1>
         <div class="ct-hero2__rx ct-hero2__rx--wide">${doctorMarkup('wide')}</div>
-        <p class="ct-hero2__one">In your language, by voice or keypad, on any phone.</p>
-        <p class="ct-hero2__lead">Care Taker calls patients at every dose time after they leave hospital. It reads each dose back, logs it only after a yes, and turns every call into Care cards for the nurse, doctor and family.</p>
+        <p class="ct-hero2__one">Built to study one question: what makes older adults trust, and keep answering, a voice agent's medication calls beyond the first week?</p>
+        <p class="ct-hero2__lead">Caretaker calls patients at every dose time after they leave hospital. It reads each dose back, logs it only after a yes, and turns every call into Care cards for the nurse, doctor and family.</p>
         <div class="ct-hero__ctas">
           <a class="ct-btn ct-btn--hero-cta" href="#phone">${icon('phone')}<span>Try a call</span></a>
           <a class="ct-btn ct-btn--secondary" href="#how">${icon('compass')}<span>See how it works</span></a>
@@ -209,7 +209,7 @@ export function heroMarkup() {
       <div class="ct-hero2__visual">
         <div class="ct-hero2__rx ct-hero2__rx--narrow">${doctorMarkup('narrow')}</div>
         ${heroCallMarkup()}
-        <p class="visually-hidden">Animation: a doctor writes a prescription, the dose times travel to the patient's phone, Care Taker calls the patient in their language, and Care cards update for the nurse, doctor and family.</p>
+        <p class="visually-hidden">Animation: a doctor writes a prescription, the dose times travel to the patient's phone, Caretaker calls the patient in their language, and Care cards update for the nurse, doctor and family.</p>
       </div>
       ${flowMarkup()}
     </section>`;

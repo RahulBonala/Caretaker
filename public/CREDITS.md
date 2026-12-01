@@ -1,9 +1,9 @@
-# Care Taker Illustrations & Motion Credits
+# Caretaker Illustrations & Motion Credits
 
 - **Tool used:** Hand-crafted SVG & CSS keyframe vector illustration (Gemini 4 High Reasoning editorial illustration studio)
 - **Date:** 28 November 2026
-- **Authors:** Rahul Bonala & Care Taker Design Studio
-- **Licence statement:** Original work created specifically for the Care Taker project. Commercial use, modification, and redistribution are allowed without restriction.
+- **Authors:** Rahul Bonala & Caretaker Design Studio
+- **Licence statement:** Original work created specifically for the Caretaker project. Commercial use, modification, and redistribution are allowed without restriction.
 
 ## Delivered Scenes
 

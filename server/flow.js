@@ -4,6 +4,8 @@
 //
 // Stages: ask -> (confirm | takeNow | callbackWhen | reason | keypad) -> ended
 // Rule: a dose is logged only after a spoken "yes" or a pressed 1 at the read-back.
+// Rule: a wrong, double or uncertain dose is never logged as taken; it goes to a nurse.
+// Every call carries the study condition (tone, initiative) that was in force when it started.
 const T = require('./time');
 const M = require('./model');
 const lang = require('./lang');
@@ -29,26 +31,64 @@ function activeCall(db, patientId) {
 
 function note(call, db, text) { call.transcript.push({ who: 'system', text, at: db.clock }); }
 
-// "Next slot": move the clock to this patient's next dose and ring the phone.
-function startNext(db, patientId) {
+// Under the neutral tone a few lines are swapped for plain versions without thanks or "take care".
+const NEUTRAL = new Set(['confirmed', 'postponeOk', 'goodbye', 'goodbyeDone']);
+function toned(call, lineId) {
+  return call.condition && call.condition.tone === 'neutral' && NEUTRAL.has(lineId) ? `${lineId}Neutral` : lineId;
+}
+function hospitalName(db) { return (db.hospital && db.hospital.name) || 'your hospital'; }
+
+function checkCallable(db, patientId) {
   const p = M.patient(db, patientId);
   if (!p) throw new FlowError('Patient not found');
   if (!p.verified) throw new FlowError('A nurse has not verified this patient yet');
   if (p.callsStopped) throw new FlowError('This patient asked to stop calls');
+  return p;
+}
+
+function newCall(db, p, s, initiatedBy) {
+  const condition = M.conditionOf(p);
+  const call = {
+    id: M.nextId(db, 'call'), patientId: p.id, slotId: s.id, status: 'ringing', rings: 1, answered: false,
+    startedAt: db.clock, endedAt: null, outcome: null, stage: null, unclear: 0, keypadMode: false, lang: p.lang,
+    seq: 0, turn: null, transcript: [], via: 'browser', initiatedBy, condition,
+  };
+  s.status = 'calling';
+  db.calls.push(call);
+  return call;
+}
+
+function noteCondition(db, call) {
+  const c = call.condition;
+  note(call, db, `Study condition: tone ${c.tone}, call times ${c.initiative === 'agent' ? 'set by the care team' : 'chosen by the patient'}`);
+}
+
+// "Next slot": move the clock to this patient's next dose and ring the phone.
+function startNext(db, patientId) {
+  const p = checkCallable(db, patientId);
   const open = activeCall(db, patientId);
   if (open) return open;
   const s = nextSlotFor(db, patientId);
   if (!s) throw new FlowError('No doses left in this course');
   if (s.due > db.clock) db.clock = s.due;
-  s.status = 'calling';
-  const call = {
-    id: M.nextId(db, 'call'), patientId, slotId: s.id, status: 'ringing', rings: 1, answered: false,
-    startedAt: db.clock, endedAt: null, outcome: null, stage: null, unclear: 0, keypadMode: false, lang: p.lang,
-    seq: 0, turn: null, transcript: [], via: 'browser',
-  };
+  const call = newCall(db, p, s, 'agent');
   note(call, db, `Ringing at ${T.timeOf(db.clock)} for the ${s.slot} dose, day ${s.day}`);
-  db.calls.push(call);
+  noteCondition(db, call);
   return call;
+}
+
+// "Call in": the patient calls Caretaker for today's next dose instead of waiting to be called.
+// The clock does not move, and a dose due on a later day cannot be reported early.
+function callIn(db, patientId) {
+  const p = checkCallable(db, patientId);
+  if (activeCall(db, patientId)) throw new FlowError('A call is already in progress');
+  const s = nextSlotFor(db, patientId);
+  if (!s) throw new FlowError('No doses left in this course');
+  if (s.date > T.dateOf(db.clock)) throw new FlowError('No dose is due today. Your next call is on ' + s.date + ' at ' + T.timeOf(s.due) + '.');
+  const call = newCall(db, p, s, 'patient');
+  note(call, db, `Patient called in at ${T.timeOf(db.clock)} for the ${s.slot} dose, day ${s.day}`);
+  noteCondition(db, call);
+  return answer(db, call);
 }
 
 function decline(db, call, why = 'Declined') {
@@ -101,7 +141,7 @@ function say(db, call, lines, expect) {
 function finish(db, call, outcome, lines) {
   const { p, code } = ctx(db, call);
   const next = p.callsStopped ? null : nextSlotFor(db, p.id);
-  const bye = p.callsStopped ? [] : next ? [lang.line(code, 'goodbye', { time: T.timeOf(next.due) })] : [lang.line(code, 'goodbyeDone')];
+  const bye = p.callsStopped ? [] : next ? [lang.line(code, toned(call, 'goodbye'), { time: T.timeOf(next.due) })] : [lang.line(code, toned(call, 'goodbyeDone'))];
   call.stage = 'ended';
   call.status = 'ended';
   call.outcome = outcome;
@@ -111,24 +151,36 @@ function finish(db, call, outcome, lines) {
 
 function answer(db, call) {
   if (call.status !== 'ringing') throw new FlowError('Call is not ringing');
-  const { p, s, rx, code } = ctx(db, call);
+  const { s, rx, code } = ctx(db, call);
   call.status = 'active';
   call.answered = true;
   call.stage = 'ask';
   note(call, db, `Answered at ${T.timeOf(db.clock)}`);
-  const lines = [lang.line(code, 'greeting', { name: p.name.split(' ')[0] })];
+  // Every call opens by saying who is calling, that it is automated, and for which hospital.
+  // When the patient called in, Caretaker is not "calling for" anyone, so it only says who it is.
+  const lines = [call.initiatedBy === 'patient' ? lang.line(code, 'introInbound') : lang.line(code, 'intro', { hospital: hospitalName(db) })];
   // From the halfway day on, remind the patient to finish the course.
   if (s.day >= Math.ceil(rx.days / 2)) lines.push(lang.line(code, 'progress', { n: s.day, total: rx.days }));
   lines.push(lang.line(code, 'askTaken', { slot: s.slot }));
   return say(db, call, lines, 'speech');
 }
 
+// The read-back names the tablet as dispensed: medicine, colour and shape from the prescription
+// record. A prescription without colour and shape falls back to the plain read-back.
+function readbackLines(db, call) {
+  const { s, rx, code } = ctx(db, call);
+  const time = T.timeOf(call.pendingTaken ? call.pendingTaken.at : db.clock);
+  if (rx && rx.colour && rx.shape) {
+    return [lang.line(code, 'readbackRx', { slot: s.slot, medicine: rx.medicine, colour: rx.colour, shape: rx.shape, time }), lang.line(code, 'confirmAsk')];
+  }
+  return [lang.line(code, 'readback', { slot: s.slot, time })];
+}
+
 function readback(db, call, words) {
-  const { s, code } = ctx(db, call);
   call.stage = 'confirm';
   call.unclear = 0;
   call.pendingTaken = { at: db.clock, words };
-  return say(db, call, [lang.line(code, 'readback', { slot: s.slot, time: T.timeOf(db.clock) })], call.keypadMode ? 'key' : 'speech');
+  return say(db, call, readbackLines(db, call), call.keypadMode ? 'key' : 'speech');
 }
 
 function logDose(db, call, confirmWords, via) {
@@ -138,9 +190,9 @@ function logDose(db, call, confirmWords, via) {
   db.doseLogs.push({
     id: M.nextId(db, 'log'), slotId: s.id, patientId: s.patientId, prescriptionId: s.prescriptionId,
     medicine: s.medicine, slot: s.slot, day: s.day, takenAt: s.takenAt, loggedAt: db.clock,
-    words: call.pendingTaken.words, confirmWords, via, callId: call.id,
+    words: call.pendingTaken.words, confirmWords, via, callId: call.id, source: M.SELF_REPORTED, condition: call.condition || null,
   });
-  return finish(db, call, 'taken', [lang.line(code, 'confirmed')]);
+  return finish(db, call, 'taken', [lang.line(code, toned(call, 'confirmed'))]);
 }
 
 function postpone(db, call, minutes, { count = true, lineId = 'postponeOk' } = {}) {
@@ -152,7 +204,7 @@ function postpone(db, call, minutes, { count = true, lineId = 'postponeOk' } = {
   if (count) s.postpones += 1;
   s.status = 'postponed';
   s.due = T.addMinutes(db.clock, minutes);
-  return finish(db, call, 'postponed', [lang.line(code, lineId, { minutes })]);
+  return finish(db, call, 'postponed', [lang.line(code, lineId === 'postponeOk' ? toned(call, lineId) : lineId, { minutes })]);
 }
 
 function urgent(db, call, r) {
@@ -160,7 +212,21 @@ function urgent(db, call, r) {
   s.status = 'flagged';
   M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'urgent',
     reason: r.intent === 'unwell' ? 'Says they feel unwell' : 'Asked to talk to a person', words: r.text || null, intent: r.intent });
-  return finish(db, call, 'urgent', [lang.line(code, 'nurseComing')]);
+  return finish(db, call, 'urgent', [lang.line(code, 'nurseShortly')]);
+}
+
+// Wrong dose, double dose or "not sure": log what was said, raise an urgent flag, and tell the
+// patient a nurse will call. The agent says nothing about what to do with the medicine.
+const DOSE_PROBLEM = { doubleDose: 'Says they took a double dose', wrongDose: 'Says they took the wrong dose or tablet', unsure: 'Not sure whether they took the dose' };
+function doseProblem(db, call, r) {
+  const { s, code } = ctx(db, call);
+  s.status = 'flagged';
+  db.doseEvents = db.doseEvents || [];
+  db.doseEvents.push({ id: M.nextId(db, 'evt'), patientId: s.patientId, slotId: s.id, prescriptionId: s.prescriptionId, callId: call.id,
+    medicine: s.medicine, slot: s.slot, day: s.day, kind: r.intent, words: r.text || null, at: db.clock,
+    source: M.SELF_REPORTED, condition: call.condition || null });
+  M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'doseProblem', reason: DOSE_PROBLEM[r.intent], words: r.text || null, intent: r.intent });
+  return finish(db, call, 'doseProblem', [lang.line(code, 'nurseShortly')]);
 }
 
 function optOut(db, call, r) {
@@ -181,8 +247,8 @@ function unclear(db, call) {
     call.keypadMode = true;
     return say(db, call, [lang.line(code, 'keypad')], 'key');
   }
-  const lineId = call.stage === 'confirm' ? 'readback' : 'unclear';
-  return say(db, call, [lang.line(code, lineId, { slot: s.slot, time: T.timeOf(call.pendingTaken ? call.pendingTaken.at : db.clock) })], 'speech');
+  if (call.stage === 'confirm') return say(db, call, readbackLines(db, call), 'speech');
+  return say(db, call, [lang.line(code, 'unclear', { slot: s.slot })], 'speech');
 }
 
 // A spoken (or typed) reply.
@@ -190,7 +256,7 @@ function reply(db, call, { text = '', confidence, silence = false, via = 'voice'
   if (call.status !== 'active') throw new FlowError('Call is not active');
   if (call.stage === 'keypad') throw new FlowError('Waiting for a key press');
   let { p, code } = ctx(db, call);
-  // The patient may answer in another language. Care Taker follows them, and remembers it.
+  // The patient may answer in another language. Caretaker follows them, and remembers it.
   let switched = false;
   if (!silence && text) {
     const d = detect(text, { current: code });
@@ -217,6 +283,7 @@ function reply(db, call, { text = '', confidence, silence = false, via = 'voice'
     return finish(db, call, 'stopped', [lang.line(code, 'tellingTeam')]);
   }
   if (call.stage === 'callbackWhen') {
+    if (DOSE_PROBLEM[r.intent]) return doseProblem(db, call, r);
     if (r.intent === 'unwell' || r.intent === 'wantPerson') return urgent(db, call, r);
     if (r.intent === 'optOut') return optOut(db, call, r);
     return postpone(db, call, r.minutes || OFFER_MINUTES, { count: false });
@@ -225,9 +292,9 @@ function reply(db, call, { text = '', confidence, silence = false, via = 'voice'
   // Only asked to change language: ask the same question again, now in that language.
   if (switched && r.intent === 'unclear') {
     const { s } = ctx(db, call);
-    const again = call.stage === 'confirm' ? lang.line(code, 'readback', { slot: s.slot, time: T.timeOf(call.pendingTaken ? call.pendingTaken.at : db.clock) })
-      : lang.line(code, call.stage === 'ask' ? 'askTaken' : 'askAgain', { slot: s.slot });
-    return say(db, call, [again], call.keypadMode ? 'key' : 'speech');
+    const again = call.stage === 'confirm' ? readbackLines(db, call)
+      : [lang.line(code, call.stage === 'ask' ? 'askTaken' : 'askAgain', { slot: s.slot })];
+    return say(db, call, again, call.keypadMode ? 'key' : 'speech');
   }
   if (r.intent === 'unclear') {
     db.misheard.push({ id: M.nextId(db, 'mis'), patientId: p.id, callId: call.id, lang: code,
@@ -236,6 +303,7 @@ function reply(db, call, { text = '', confidence, silence = false, via = 'voice'
   }
   switch (r.intent) {
     case 'unwell': case 'wantPerson': return urgent(db, call, r);
+    case 'doubleDose': case 'wrongDose': case 'unsure': return doseProblem(db, call, r);
     case 'optOut': return optOut(db, call, r);
     case 'stopped':
       call.stage = 'reason';
@@ -266,6 +334,22 @@ function reply(db, call, { text = '', confidence, silence = false, via = 'voice'
   return say(db, call, [lang.line(code, 'notTakenOffer')], 'speech');
 }
 
+// The patient pressed End during a call. Nothing is logged: a dose waiting for its yes is dropped,
+// and the dose goes back to pending so the next call asks again.
+function hangUp(db, call) {
+  if (call.status !== 'active') throw new FlowError('Call is not active');
+  const s = M.slot(db, call.slotId);
+  if (s && s.status === 'calling') s.status = 'pending';
+  call.pendingTaken = null;
+  note(call, db, `Patient ended the call at ${T.timeOf(db.clock)}${call.stage === 'confirm' ? ', before saying yes: nothing logged' : ''}`);
+  call.stage = 'ended';
+  call.status = 'ended';
+  call.outcome = 'hungUp';
+  call.endedAt = db.clock;
+  call.turn = { seq: ++call.seq, say: [], expect: 'none', stage: 'ended' };
+  return call;
+}
+
 // A key press. key === null means no key within 10 seconds.
 function key(db, call, k) {
   if (call.status !== 'active') throw new FlowError('Call is not active');
@@ -289,4 +373,4 @@ function key(db, call, k) {
   throw new FlowError(`Key ${k} does nothing here`);
 }
 
-module.exports = { startNext, decline, answer, reply, key, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES };
+module.exports = { startNext, callIn, hangUp, decline, answer, reply, key, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES };

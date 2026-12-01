@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Care Taker: Voice-first hospital after-care for India</title>
-  <meta name="description" content="Voice-first hospital after-care prototype for India. Hospital-verified prescriptions, dose calls in the patient's own language, and read-back confirmation before any dose is logged.">
+  <title>Caretaker: Voice-first hospital after-care for India</title>
+  <meta name="description" content="Voice-first hospital after-care research prototype for India. Hospital verification planned, dose calls in the patient's own language, and read-back confirmation before any dose is logged.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/noto-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/noto-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -63,6 +63,7 @@
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16"/><path d="M9 3v4"/><path d="M15 3v4"/></symbol>
   <symbol id="i-quote" viewBox="0 0 24 24"><path d="M5 18c3 0 4-2 4-5V7H4v6h4"/><path d="M15 18c3 0 4-2 4-5V7h-5v6h4"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
   <symbol id="i-keypad" viewBox="0 0 24 24"><path d="M6 5h.5M12 5h.5M18 5h.5M6 11h.5M12 11h.5M18 11h.5M6 17h.5M12 17h.5M18 17h.5"/></symbol>
   <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></symbol>
@@ -70,11 +71,11 @@
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></symbol>
 </svg>
 <a class="skip-link" href="#view">Skip to content</a>
+<p class="ct-research-strip" role="note"><svg class="ct-icon" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span>Research prototype · sample data · not tested with real patients · not medical advice</span></p>
 <header class="ct-pill-header">
   <nav class="ct-pill-navbar" aria-label="Main">
-    <a class="ct-pill-brand" href="#home" aria-label="Care Taker home"><svg class="ct-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="ct-logo__phone" x="8.5" y="3" width="15" height="26" rx="3.6"/><path class="ct-logo__heart" d="M16 19.6l-3.7-3.5a2.4 2.4 0 0 1 3.3-3.4l.4.4.4-.4a2.4 2.4 0 0 1 3.3 3.4z"/><path class="ct-logo__slot" d="M14 25.3h4"/></svg><span class="ct-pill-brand__text">Care Taker</span></a>
+    <a class="ct-pill-brand" href="#home" aria-label="Caretaker home"><svg class="ct-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="ct-logo__phone" x="8.5" y="3" width="15" height="26" rx="3.6"/><path class="ct-logo__heart" d="M16 19.6l-3.7-3.5a2.4 2.4 0 0 1 3.3-3.4l.4.4.4-.4a2.4 2.4 0 0 1 3.3 3.4z"/><path class="ct-logo__slot" d="M14 25.3h4"/></svg><span class="ct-pill-brand__text">Caretaker</span></a>
     <div class="ct-nav-links" id="ct-nav-links">
-      <a class="ct-nav-link" href="#home">Overview</a>
       <div class="ct-nav-dd">
         <button class="ct-nav-link ct-nav-dd__btn" type="button" aria-expanded="false" aria-controls="ct-features-menu">Features<svg class="ct-icon ct-nav-dd__chev" aria-hidden="true"><use href="#i-chevron"/></svg></button>
         <div class="ct-nav-dd__panel" id="ct-features-menu">
@@ -85,14 +86,9 @@
         <a class="ct-nav-dd__item" href="#phone"><svg class="ct-icon" aria-hidden="true"><use href="#i-phone"/></svg><span><strong>Patient phone</strong><span>The dose call, answered by voice or keypad</span></span></a>
         <a class="ct-nav-dd__item" href="#family"><svg class="ct-icon" aria-hidden="true"><use href="#i-users"/></svg><span><strong>Family</strong><span>A weekly record in the patient's own words</span></span></a>
         <a class="ct-nav-dd__item" href="#doctor"><svg class="ct-icon" aria-hidden="true"><use href="#i-stethoscope"/></svg><span><strong>Doctor</strong><span>Course completion, vitals and what was said</span></span></a>
-        <a class="ct-nav-dd__item" href="#devices"><svg class="ct-icon" aria-hidden="true"><use href="#i-watch"/></svg><span><strong>Health devices</strong><span>Blood pressure, sugar, watches and rings</span></span></a>
           </div>
-          <a class="ct-nav-dd__more" href="#home?section=features">See every screen in action<svg class="ct-icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
         </div>
       </div>
-      <a class="ct-nav-link" href="#tour">Tour</a>
-      <a class="ct-nav-link" href="#mobile" id="nav-app">Phone app</a>
-      <a class="ct-nav-link" href="#devices">Devices</a>
     </div>
     <div class="ct-pill-actions">
       <a class="ct-btn ct-btn--pill-cta" href="#phone"><svg class="ct-icon" aria-hidden="true"><use href="#i-phone"/></svg><span>Call</span></a>
@@ -105,7 +101,7 @@
   <div class="ct-footer__inner">
     <div class="ct-footer__cols">
       <div class="ct-footer__about">
-        <p>Voice-first hospital after-care prototype for India. A nurse verifies the discharge schedule, Care Taker calls at each meal slot in the patient's language, and every dose is read back before it is logged.</p>
+        <p>Voice-first hospital after-care research prototype for India. In this prototype a nurse verifies the discharge schedule, Caretaker calls at each meal slot in the patient's language, and every dose is read back before it is logged.</p>
         <p class="ct-footer__credits">
           <a href="https://rahulbonala.me/">Built by Rahul Bonala</a>
           <a href="https://github.com/RahulBonala/Caretaker">GitHub</a>
@@ -115,8 +111,8 @@
         <h2>Explore</h2>
         <ul>
           <li><a href="#home">Product overview</a></li>
-          <li><a href="#tour">Application tour</a></li>
-          <li><a href="#mobile">App on every device</a></li>
+          <li><a href="#home?section=research">Open research questions</a></li>
+          <li><a href="#home?section=unknowns">What this prototype does not know yet</a></li>
         </ul>
       </nav>
       <nav aria-label="Live workspaces" class="ct-footer__col">
@@ -149,10 +145,10 @@
       </nav>
     </div>
 
-    <div class="ct-signature" aria-hidden="true"><svg class="ct-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="ct-logo__phone" x="8.5" y="3" width="15" height="26" rx="3.6"/><path class="ct-logo__heart" d="M16 19.6l-3.7-3.5a2.4 2.4 0 0 1 3.3-3.4l.4.4.4-.4a2.4 2.4 0 0 1 3.3 3.4z"/><path class="ct-logo__slot" d="M14 25.3h4"/></svg><span class="ct-signature__word">Care Taker</span></div>
+    <div class="ct-signature" aria-hidden="true"><svg class="ct-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect class="ct-logo__phone" x="8.5" y="3" width="15" height="26" rx="3.6"/><path class="ct-logo__heart" d="M16 19.6l-3.7-3.5a2.4 2.4 0 0 1 3.3-3.4l.4.4.4-.4a2.4 2.4 0 0 1 3.3 3.4z"/><path class="ct-logo__slot" d="M14 25.3h4"/></svg><span class="ct-signature__word">Caretaker</span></div>
 
     <div class="ct-footer__bottom">
-      <span><strong>Sample data. Not medical advice.</strong> Care Taker is a prototype, not a medical device. In an emergency call 112.</span>
+      <span><strong>Sample data. Not medical advice.</strong> Caretaker is a prototype, not a medical device. In an emergency call 112.</span>
       <nav aria-label="Legal">
         <a href="/terms.html">Terms</a>
         <a href="/privacy.html">Privacy</a>
@@ -163,6 +159,6 @@
   </div>
 </footer>
 <div class="ct-toasts" id="toasts" aria-live="polite"></div>
-<noscript><p class="ct-page">Care Taker needs JavaScript to run.</p></noscript>
+<noscript><p class="ct-page">Caretaker needs JavaScript to run.</p></noscript>
 </body>
 </html>

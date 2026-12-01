@@ -1,6 +1,6 @@
 // Footer signature: one calm loop that tells the product, drawn on one line across the footer.
 //   rest      a solid line enters from the left edge and turns into a dotted reply line that loops
-//             and runs into the phone; it leaves the phone on the right, through the "Care Taker"
+//             and runs into the phone; it leaves the phone on the right, through the "Caretaker"
 //             wordmark, and out to the right edge. The reply line carries one reply per loop:
 //             "I took my tablet at 1:00 pm", then the same reply in Telugu, Hindi or Tamil
 //   dissolve  each wordmark letter unravels into a short line on the right-hand line; the lines join
@@ -18,7 +18,7 @@ const LOOP = 9.6; // seconds per loop
 // Phase starts, in seconds from the moment the stroke and the reply are both inside the phone.
 const AT = { dissolve: -2.12, tick: 0.12, heart: 0.8, checked: 1.45, reset: 4.4, rest: 5.2 };
 const ORDER = ['dissolve', 'tick', 'heart', 'checked', 'reset', 'rest'];
-const WORD = 'Care Taker';
+const WORD = 'Caretaker';
 const STAG = 45;    // ms between one letter unravelling and the next
 const DRAW = 380;   // ms a letter takes to unravel into its line
 const JOIN = 280;   // ms the lines take to close up end to end

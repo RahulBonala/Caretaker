@@ -4,7 +4,8 @@
 // There is deliberately no fallback that turns an uncertain reply into "taken".
 const langs = require('./lang');
 
-const PRIORITY = ['unwell', 'optOut', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'notTaken', 'taken', 'no', 'yes'];
+// Dose problems rank right after feeling unwell, above taken: "took it twice by mistake" must never log a dose.
+const PRIORITY = ['unwell', 'doubleDose', 'wrongDose', 'unsure', 'optOut', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'notTaken', 'taken', 'no', 'yes'];
 const MIN_CONFIDENCE = 0.5;
 const DEFAULT_MINUTES = 30;
 
@@ -59,6 +60,16 @@ function extractMinutes(text, list) {
   return null;
 }
 
+// "Twice" alone is a frequency ("twice a day"), not a double dose. It means a double dose only
+// next to a past-tense "took" word, and never when a per-day word ("a day", "daily") is present.
+function tookTwice(heard, list) {
+  const any = (key) => list.flatMap((L) => L.keywords[key] || []).find((k) => contains(heard, k));
+  const twice = any('twice');
+  if (!twice || any('perDay')) return null;
+  const took = any('taken');
+  return took ? `${twice} + ${took}` : null;
+}
+
 function parse(text, opts = {}) {
   const { lang, confidence } = opts;
   const heard = normalize(text);
@@ -68,25 +79,30 @@ function parse(text, opts = {}) {
     return { ...base, intent: 'unclear', reason: 'low confidence' };
   }
   const list = langsFor(lang);
+  const result = (intent, hit, code) => {
+    const minutes = extractMinutes(text, list);
+    const out = { ...base, intent, matched: hit, matchedLang: code };
+    if (intent === 'later' || intent === 'notEaten') out.minutes = minutes || DEFAULT_MINUTES;
+    else if (minutes) out.minutes = minutes;
+    return out;
+  };
   for (const intent of PRIORITY) {
     for (const L of list) {
       const hit = (L.keywords[intent] || []).find((k) => contains(heard, k));
-      if (hit) {
-        const minutes = extractMinutes(text, list);
-        const out = { ...base, intent, matched: hit, matchedLang: L.code };
-        if (intent === 'later' || intent === 'notEaten') out.minutes = minutes || DEFAULT_MINUTES;
-        else if (minutes) out.minutes = minutes;
-        return out;
-      }
+      if (hit) return result(intent, hit, L.code);
+    }
+    if (intent === 'doubleDose') {
+      const hit = tookTwice(heard, list);
+      if (hit) return result(intent, hit, lang || null);
     }
   }
   return { ...base, intent: 'unclear', reason: 'no rule matched' };
 }
 
 const LABELS = {
-  unwell: 'Feels unwell', optOut: 'Stop calls', wantPerson: 'Wants a person', someoneElse: 'Someone else answered',
+  unwell: 'Feels unwell', doubleDose: 'Double dose', wrongDose: 'Wrong dose', unsure: 'Not sure', optOut: 'Stop calls', wantPerson: 'Wants a person', someoneElse: 'Someone else answered',
   stopped: 'Stopped the medicine', notEaten: 'Not eaten yet', later: 'Call later', notTaken: 'Not taken',
   taken: 'Taken', no: 'No', yes: 'Yes', unclear: 'Unclear',
 };
 
-module.exports = { parse, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };
+module.exports = { parse, tookTwice, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };

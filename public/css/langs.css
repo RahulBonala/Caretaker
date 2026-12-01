@@ -1,7 +1,7 @@
 /* langs styles: owned by one change set at a time. Tokens only. */
 
 /* ct-lring: the languages ring on the home page (public/js/home/languages.js).
-   Each pill sits on a circle round the Care Taker phone. The ring class sets the count
+   Each pill sits on a circle round the Caretaker phone. The ring class sets the count
    (--n), nth-child rules set each index (--i), so every angle is pure CSS.
    Placement: rotate(angle) translateY(-radius) rotate(-angle) keeps text upright.
    Radius follows the ring's own width through container units, so it shrinks with the column.
@@ -16,7 +16,7 @@
 /* The turning ring's box pokes out sideways while it spins (a rotated square); clip that
    so the page never scrolls sideways. Nothing visible sits out there. */
 .ct-langband { overflow-x: clip; }
-/* Heading: one sentence per line, and "Care Taker" never splits */
+/* Heading: one sentence per line, and "Caretaker" never splits */
 .ct-langtitle__line { display: block; }
 .ct-nowrap { white-space: nowrap; }
 
@@ -406,3 +406,12 @@
   .ct-lring__spoke,
   .ct-lring__ctrl { display: none; }
 }
+
+/* Language status groups under the checks: reviewed, AI translated, planned. */
+.ct-langgroups { margin: var(--space-5) 0 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.ct-langgroups__row { padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.ct-langgroups__row dt { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-ink); }
+.ct-langgroups__row dd { margin: var(--space-1) 0 0; color: var(--color-ink); }
+.ct-langgroups__row--planned { border-style: dashed; background: transparent; }
+.ct-langgroups__row--planned dd { color: var(--color-ink-muted); }
+.ct-langgroups__row--planned p { margin-top: var(--space-2); }

@@ -3,7 +3,7 @@
   "name": "English",
   "nativeName": "English",
   "speechCode": "en-IN",
-  "reviewedByNativeSpeaker": false,
+  "reviewedByNativeSpeaker": true,
   "twilioVoice": "Google.en-IN-Standard-A",
   "slots": {
     "breakfast": "after-breakfast",
@@ -11,18 +11,39 @@
     "dinner": "after-dinner",
     "night": "bedtime"
   },
+  "appearance": {
+    "colours": {
+      "white": "white",
+      "yellow": "yellow",
+      "pink": "pink",
+      "orange": "orange",
+      "red": "red",
+      "blue": "blue",
+      "green": "green",
+      "brown": "brown"
+    },
+    "shapes": {
+      "round": "round tablet",
+      "oval": "oval tablet",
+      "oblong": "long tablet",
+      "capsule": "capsule"
+    }
+  },
   "lines": {
-    "greeting": "Hello {name}. This is Care Taker, calling from your hospital.",
+    "intro": "Hello, this is Caretaker, an automated assistant calling for {hospital}.",
+    "introInbound": "Hello, this is Caretaker, an automated assistant.",
     "askTaken": "Have you eaten? Have you taken your {slot} tablets?",
     "progress": "You are on day {n} of {total}. Your doctor asked you to complete the course.",
     "readback": "You took your {slot} tablets at {time}. Is that right? Say yes or press 1.",
+    "readbackRx": "You took your {slot} {medicine}, the {colour} {shape}, at {time}.",
+    "confirmAsk": "Is that right? Say yes or press 1.",
     "confirmed": "Thank you. I have written it down.",
     "askAgain": "Sorry. Please tell me again. Have you taken your {slot} tablets?",
     "notTakenOffer": "Will you take it now? I can call back in 30 minutes.",
     "takeNow": "Please take it now. I will call back in {minutes} minutes to check.",
     "postponeOk": "Okay. I will call you again in {minutes} minutes.",
     "postponeLimit": "We have moved this dose three times. I am telling your care team.",
-    "nurseComing": "A nurse will call you in a few minutes.",
+    "nurseShortly": "A nurse will call you shortly.",
     "askWhyStopped": "Can you tell me why you stopped?",
     "tellingTeam": "Thank you. I am telling your care team.",
     "askCallbackWhen": "When should I call back?",
@@ -31,7 +52,11 @@
     "noKey": "I did not get an answer. I am telling your care team.",
     "goodbye": "Take care. I will call again at {time}.",
     "goodbyeDone": "Take care. This was the last dose of your course.",
-    "optOut": "All right. I will stop the calls. Your care team will be told."
+    "optOut": "All right. I will stop the calls. Your care team will be told.",
+    "confirmedNeutral": "Dose recorded.",
+    "postponeOkNeutral": "Next call in {minutes} minutes.",
+    "goodbyeNeutral": "Next call at {time}.",
+    "goodbyeDoneNeutral": "That was the last dose of the course."
   },
   "keywords": {
     "unwell": [
@@ -56,6 +81,39 @@
       "bleeding",
       "fainted",
       "headache"
+    ],
+    "doubleDose": [
+      "double dose",
+      "took it again",
+      "took again",
+      "extra tablet",
+      "extra dose",
+      "one more tablet",
+      "took two",
+      "taken two",
+      "had two"
+    ],
+    "wrongDose": [
+      "wrong tablet",
+      "wrong tablets",
+      "wrong medicine",
+      "wrong pill",
+      "wrong dose",
+      "different tablet",
+      "someone elses tablet",
+      "took the wrong",
+      "by mistake"
+    ],
+    "unsure": [
+      "not sure",
+      "dont know",
+      "do not know",
+      "dont remember",
+      "do not remember",
+      "cant remember",
+      "cannot remember",
+      "not certain",
+      "confused"
     ],
     "optOut": [
       "stop calls",
@@ -151,6 +209,18 @@
       "okay",
       "thats right",
       "sure"
+    ],
+    "twice": [
+      "twice",
+      "two times"
+    ],
+    "perDay": [
+      "a day",
+      "per day",
+      "daily",
+      "every day",
+      "each day",
+      "everyday"
     ]
   },
   "numbers": {
@@ -175,7 +245,9 @@
     "I have not eaten, call me in 20 minutes",
     "I feel dizzy",
     "I feel fine, I have stopped",
-    "Yes"
+    "Yes",
+    "I am not sure if I took it",
+    "I took it twice by mistake"
   ],
   "aliases": [
     "english"
@@ -198,7 +270,7 @@
     "keyStop": "Stop calls",
     "language": "Language",
     "chooseLanguage": "Choose your language",
-    "detect": "Or just speak, and Care Taker finds your language",
+    "detect": "Or just speak, and Caretaker finds your language",
     "shareFamily": "Share my record with family",
     "emergency": "In an emergency, call 112.",
     "callsStopped": "You asked to stop calls.",
@@ -222,7 +294,15 @@
     "mSleep": "Sleep",
     "mBp": "Blood pressure",
     "mSugar": "Sugar",
-    "mHeart": "Heart rate"
+    "mHeart": "Heart rate",
+    "callIn": "Call in now",
+    "callTimes": "My call times",
+    "saveTimes": "Save call times",
+    "timesByTeam": "Your call times are set by the care team for this study.",
+    "sharedWith": "Shared with",
+    "shareAdd": "Share my report with someone",
+    "shareRevoke": "Stop sharing",
+    "selfReported": "Self-reported by patient"
   },
   "feedback": {
     "stepsToday": "{steps} steps today. Your doctor's goal is {goal} a day.",

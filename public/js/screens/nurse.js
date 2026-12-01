@@ -31,7 +31,7 @@ export async function mount(root) {
       <section class="ct-card ct-col-7" aria-labelledby="nb-f-title">
         <div class="ct-card__head"><h2 id="nb-f-title" class="ct-section-title">${icon('flag')}Flags</h2>
           <label class="ct-check"><input type="checkbox" id="nb-closed" ${showClosed ? 'checked' : ''}><span>Show closed</span></label></div>
-        <p class="small muted">Urgent first, then stopped early, not reachable, missed.</p>
+        <p class="small muted">Wrong, double or unsure doses first, then other urgent, readings, stopped early, not reachable, missed, changed call times.</p>
         <ul class="ct-flag-list" id="nb-flags" aria-busy="true"><li>${skeleton(3)}</li></ul>
       </section>
       <div class="ct-col-5 ct-stack--lg">
@@ -48,8 +48,9 @@ export async function mount(root) {
     <section class="ct-card" aria-labelledby="nb-p-title">
       <div class="ct-card__head"><h2 id="nb-p-title" class="ct-section-title">${icon('user')}Patients</h2></div>
       <div class="ct-table-wrap"><table class="ct-table">
-        <thead><tr><th scope="col">Patient</th><th scope="col">Language</th><th scope="col">Course</th><th scope="col">Next call</th><th scope="col">Open flags</th><th scope="col">Family view</th></tr></thead>
+        <thead><tr><th scope="col">Patient</th><th scope="col">Language</th><th scope="col">Course</th><th scope="col">Next call</th><th scope="col">Open flags</th><th scope="col">Report shared with</th></tr></thead>
         <tbody id="nb-patients" aria-busy="true"><tr><td colspan="6">${skeleton(3)}</td></tr></tbody></table></div>
+      <p class="small muted">Every dose record is self-reported by patient. Only the patient can choose or change who sees their report.</p>
     </section>
   </div>`;
 
@@ -61,7 +62,6 @@ export async function mount(root) {
     window.dispatchEvent(new Event('ct:refresh'));
   });
   el.addEventListener('click', onClick);
-  el.addEventListener('change', onChange);
   refresh();
 }
 
@@ -87,13 +87,6 @@ async function onClick(e) {
   } catch (err) {
     toast(err.status === 503 ? 'key not set: LLM_API_KEY' : err.message, 'error');
   }
-}
-
-async function onChange(e) {
-  const t = e.target.closest('input[data-share]');
-  if (!t) return;
-  await api(`/api/patients/${t.dataset.share}`, { method: 'PATCH', body: { shareWithFamily: t.checked } });
-  toast(t.checked ? 'Family view turned on' : 'Family view turned off');
 }
 
 export async function refresh() {
@@ -137,16 +130,17 @@ export async function refresh() {
     el.querySelector('#nb-patients').innerHTML = patients.filter((p) => p.verified).map((p) => {
       const l = cfg.langs.find((x) => x.code === p.lang);
       const rx = p.prescriptions[0];
-      const rowKey = `${p.nextDue}:${p.openFlags}:${p.shareWithFamily}:${rx ? rx.taken : 0}`;
+      const shared = (p.sharing || []).filter((r) => !r.revokedAt);
+      const rowKey = `${p.nextDue}:${p.openFlags}:${shared.map((r) => r.id).join()}:${rx ? rx.taken : 0}`;
       const changed = prevPatients && prevPatients.has(p.id) && prevPatients.get(p.id) !== rowKey;
       nextPatients.set(p.id, rowKey);
       return `<tr class="${changed ? 'ct-row-changed' : ''}">
         <td data-label="Patient"><strong>${esc(p.name)}</strong>${p.age ? `, ${esc(p.age)}` : ''}<br><span class="small muted">${p.phoneType === 'keypad' ? 'Keypad phone' : 'Smartphone'}</span></td>
         <td data-label="Language">${esc(l ? l.name : p.lang)} ${langTag(l)}</td>
-        <td data-label="Course">${rx ? progress(rx.day, rx.days, `Day ${rx.day} of ${rx.days}`, `${rx.taken} doses confirmed`) : 'None'}</td>
+        <td data-label="Course">${rx ? progress(rx.day, rx.days, `Day ${rx.day} of ${rx.days}`, `${rx.taken} doses self-reported`) : 'None'}</td>
         <td data-label="Next call" class="tabular">${p.callsStopped ? 'Calls stopped' : p.nextDue ? esc(hm(p.nextDue)) : 'Course done'}</td>
         <td data-label="Open flags" class="tabular">${p.openFlags}</td>
-        <td data-label="Family view"><label class="ct-check"><input type="checkbox" data-share="${esc(p.id)}" ${p.shareWithFamily ? 'checked' : ''}><span>Shared</span></label></td></tr>`;
+        <td data-label="Report shared with">${shared.length ? esc(shared.map((r) => r.relation ? `${r.name} (${r.relation})` : r.name).join(', ')) : `${icon('lock')}<span class="muted">Not shared</span>`}</td></tr>`;
     }).join('');
     prevPatients = nextPatients;
   } catch (err) {
@@ -177,9 +171,9 @@ function renderMetrics(m) {
   };
   el.querySelector('#nb-metrics').innerHTML = [
     tile('logsWithoutYes', m.logsWithoutYes, 'Doses logged without a yes', `${icon(m.logsWithoutYes ? 'alert' : 'check')}Must be 0`, m.logsWithoutYes ? 'ct-metric--bad' : 'ct-metric--ok'),
-    tile('takenPct', `${m.takenPct}%`, `Doses confirmed (${m.taken} of ${m.dosesResolved})`),
+    tile('takenPct', `${m.takenPct}%`, `Doses self-reported taken (${m.taken} of ${m.dosesResolved})`),
     tile('missed', m.missed, 'Not confirmed'),
-    tile('openFlags', m.openFlags, 'Open flags', m.flagsByType.urgent ? `${icon('alert')}${m.flagsByType.urgent} urgent` : '', m.flagsByType.urgent ? 'ct-metric--bad' : ''),
+    tile('openFlags', m.openFlags, 'Open flags', urgentCount(m) ? `${icon('alert')}${urgentCount(m)} urgent` : '', urgentCount(m) ? 'ct-metric--bad' : ''),
     tile('answerPct', m.answerPct === null ? 'None' : `${m.answerPct}%`, `Calls answered (${m.answered} of ${m.calls})`),
     tile('misheard', m.misheard, 'Misheard replies'),
     tile('activePatients', m.activePatients, 'Patients on calls'),
@@ -187,6 +181,8 @@ function renderMetrics(m) {
   ].join('');
   prevMetrics = next;
 }
+
+const urgentCount = (m) => (m.flagsByType.urgent || 0) + (m.flagsByType.doseProblem || 0);
 
 function flagItem(f, isNew = false, phone = '') {
   const closed = f.status === 'closed';
@@ -197,7 +193,7 @@ function flagItem(f, isNew = false, phone = '') {
   const callLink = !closed && telHref
     ? `<a class="ct-btn ct-btn--secondary ct-btn--sm" href="${esc(telHref)}" aria-label="Call ${esc(f.patientName || 'patient')}">${icon('phone')}Call ${esc((f.patientName || 'patient').split(' ')[0])}</a>`
     : '';
-  return `<li class="ct-flag-item ${f.type === 'urgent' && !closed ? 'ct-flag-item--urgent' : ''} ${closed ? 'ct-flag-item--closed' : ''}${isNew ? ' ct-flag-item--enter' : ''}">
+  return `<li class="ct-flag-item ${(f.type === 'urgent' || f.type === 'doseProblem') && !closed ? 'ct-flag-item--urgent' : ''} ${closed ? 'ct-flag-item--closed' : ''}${isNew ? ' ct-flag-item--enter' : ''}">
     <div class="ct-flag-item__head">${flagStatus(f)}<span class="ct-flag-item__name">${esc(f.patientName || '')}</span>${wait ? `<span class="ct-tag tabular">${esc(wait)}</span>` : ''}<span class="small muted">${when(f.createdAt)}</span></div>
     <div class="ct-flag-item__body"><p>${esc(f.reason)}</p>${words}${why}
       ${closed ? `<p class="small muted">${esc(f.note || 'Closed')} by ${esc(f.closedBy || 'nurse')}, ${when(f.closedAt)}</p>` : ''}</div>
@@ -211,7 +207,7 @@ function verifyItem(p) {
   const consentOk = p.consent && p.consent.calls && p.consent.stopInfo;
   return `<li><div class="ct-stack">
       <div><strong>${esc(p.name)}</strong>${p.age ? `, ${esc(p.age)}` : ''}, ${esc(l ? l.name : p.lang)} ${langTag(l)}</div>
-      <div class="small">${rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, ${esc(rx.slots.join(', '))}, ${rx.days} days` : 'No prescription'}</div>
+      <div class="small">${rx ? `${esc(rx.medicine)} ${esc(rx.dose)}${rx.colour && rx.shape ? ` (${esc(rx.colour)} ${esc(rx.shape)})` : ''}, ${esc(rx.slots.join(', '))}, ${rx.days} days` : 'No prescription'}</div>
       <div class="small muted">${consentOk ? `${icon('shield')} Consent recorded by ${esc(p.consent.recordedBy)}, ${when(p.consent.at)}` : 'Consent missing'}</div>
     </div>
     <button class="ct-btn ct-btn--primary" type="button" data-act="verify" data-id="${esc(p.id)}" ${consentOk && rx ? '' : 'disabled'}>Verify</button></li>`;

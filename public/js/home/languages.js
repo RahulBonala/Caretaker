@@ -1,4 +1,4 @@
-// Languages: every supported language as a pill on a ring around the Care Taker phone.
+// Languages: every supported language as a pill on a ring around the Caretaker phone.
 // Angles come from CSS: the ring class carries the count (ct-lring--n11), nth-child rules
 // carry each index, so there are no inline styles. Big rings split into two staggered rings.
 // Motion: the ring turns slowly (CSS animation) and one pill at a time lights up with a thin
@@ -15,12 +15,14 @@ const LINK = 1700;    // how long the line to the phone stays
 const LIT = 2700;     // how long the pill stays lit
 const SWAP = 170;     // caption fade out before the text changes
 const DEFAULT_LINE = 'One call, every language';
+// Text only: none of these has translations, voices or code yet.
+const PLANNED = ['French', 'Canadian French (Québec)', 'Spanish', 'Mandarin', 'Arabic'];
 let ctl = null;
 
 function pill(l, showReview) {
   const review = showReview && !l.reviewed;
   const en = l.name && l.name !== l.nativeName ? `<span class="ct-lring__en">${esc(l.name)}</span>` : '';
-  const attrs = review ? ' tabindex="0" data-tip="Under review"' : '';
+  const attrs = review ? ' tabindex="0" data-tip="Not yet reviewed"' : '';
   return `<li class="ct-lring__item" data-code="${esc(l.code)}" data-native="${esc(l.nativeName)}">`
     + '<span class="ct-lring__spoke" aria-hidden="true"></span>'
     + `<span class="ct-lring__turn"><span class="ct-lring__pill${review ? ' ct-lring__pill--review' : ''}"${attrs}>`
@@ -41,22 +43,27 @@ export function languagesMarkup(langs) {
   const showReview = someReviewed && list.some((l) => !l.reviewed);
   const ringCls = [`ct-lring--n${n}`, n % 2 ? 'ct-lring--odd' : '', n >= 8 ? 'ct-lring--many' : '', n >= 13 ? 'ct-lring--lots' : '']
     .filter(Boolean).join(' ');
-  const third = someReviewed
-    ? 'Lines checked by a native speaker are marked reviewed'
-    : 'Native speaker review in progress';
+  const reviewed = langs.filter((l) => l.reviewed);
+  const drafted = langs.filter((l) => !l.reviewed);
+  const names = (ls) => ls.map((l) => esc(l.name)).join(', ');
   return `
     <section class="ct-band ct-band--surface ct-langband" id="languages" aria-labelledby="lang-title">
       <div class="ct-page">
         <div class="ct-split2 ct-langsplit">
           <div data-reveal="up">
             <span class="ct-eyebrow">Your language</span>
-            <h2 id="lang-title" class="ct-section-title-lg"><span class="ct-langtitle__line">Speak your language.</span> <span class="ct-langtitle__line"><span class="ct-nowrap">Care Taker</span> answers in it.</span></h2>
-            <p class="ct-section-lead">Pick a language or just start talking. Care Taker hears which one you answer in and switches the call and the app to it.</p>
+            <h2 id="lang-title" class="ct-section-title-lg"><span class="ct-langtitle__line">Speak your language.</span> <span class="ct-langtitle__line"><span class="ct-nowrap">Caretaker</span> answers in it.</span></h2>
+            <p class="ct-section-lead">Pick a language or just start talking. Caretaker hears which one you answer in and switches the call and the app to it.</p>
             <ul class="ct-checks" data-reveal-group>
               <li>${icon('tick')}<span>${indian} Indian languages and English, mixed the way people speak</span></li>
               <li>${icon('tick')}<span>Switches language mid-call, from the reply itself</span></li>
-              <li>${icon('tick')}<span>${third}</span></li>
             </ul>
+            <dl class="ct-langgroups" aria-label="Language status">
+              <div class="ct-langgroups__row"><dt>Reviewed</dt><dd>${reviewed.length ? names(reviewed) : 'None yet'}</dd></div>
+              <div class="ct-langgroups__row"><dt>AI translated, not yet reviewed by native speakers</dt><dd>${drafted.length ? names(drafted) : 'None'}</dd></div>
+              <div class="ct-langgroups__row ct-langgroups__row--planned"><dt>Planned (not built)</dt><dd>${PLANNED.map(esc).join(', ')}
+                <p class="small muted">Planned for future research with older adults in Canada; each will be reviewed by native speakers before use.</p></dd></div>
+            </dl>
           </div>
           <div class="ct-lring ${ringCls}" data-lring>
             <div class="ct-lring__stage">
@@ -82,7 +89,7 @@ export function languagesMarkup(langs) {
 function capMarkup(item) {
   const code = item.getAttribute('data-code') || '';
   const name = item.getAttribute('data-native') || '';
-  return `<span class="ct-lring__cap-pre">Care Taker answers in</span> <span class="ct-lring__cap-name" lang="${esc(code)}">${esc(name)}</span>`;
+  return `<span class="ct-lring__cap-pre">Caretaker answers in</span> <span class="ct-lring__cap-name" lang="${esc(code)}">${esc(name)}</span>`;
 }
 
 // One ring's motion: orbit on/off, the highlight cycle, and every reason to hold still.

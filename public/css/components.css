@@ -1,4 +1,4 @@
-/* Care Taker components. Every class starts with ct-. Documented in docs/DESIGN.md. */
+/* Caretaker components. Every class starts with ct-. Documented in docs/DESIGN.md. */
 
 /* Icon: inline SVG, outline, 1.5 stroke */
 .ct-icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -263,6 +263,18 @@
 .ct-mic[data-level="5"] span:nth-child(-n+5) { background: var(--status-taken); }
 
 /* Notice: inline message box */
+/* Research prototype strip: first thing on every page, above the sticky header. */
+.ct-research-strip { display: flex; justify-content: center; align-items: flex-start; gap: var(--space-2); margin: 0; padding: var(--space-2) var(--space-4); background: var(--color-accent-soft); color: var(--color-ink); font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: center; }
+.ct-research-strip .ct-icon { flex: none; margin-top: var(--space-1); }
+.ct-research { margin-top: var(--space-6); }
+.ct-research__card h3 { margin-top: var(--space-2); font-size: var(--text-lg); }
+.ct-research__card p { margin-top: var(--space-2); }
+.ct-research__unknowns { list-style: none; padding: 0; margin: var(--space-6) 0 0; display: flex; flex-direction: column; gap: var(--space-3); max-width: 72ch; }
+/* Simulator call notes on the Patient phone page: ringing, study condition, language switches. */
+.ct-call-notes:empty { display: none; }
+.ct-call-notes { padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-sunken); font-size: var(--text-sm); color: var(--color-ink-muted); }
+.ct-call-notes__title { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-medium); color: var(--color-ink); }
+.ct-call-notes ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); }
 .ct-notice { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--status-unclear-bg); color: var(--color-ink); }
 .ct-notice .ct-icon { color: var(--status-unclear); margin-top: var(--space-1); }
 .ct-notice--warn { background: var(--status-later-bg); }
@@ -763,7 +775,7 @@ html.lenis, html.lenis body { height: auto; }
 /* Voice to report ribbon (public/js/voice-ribbon.js) */
 @keyframes ct-bar { 0%, 100% { transform: scaleY(0.2); } 50% { transform: scaleY(1); } }
 
-/* The report as it lands in Care Taker */
+/* The report as it lands in Caretaker */
 
 .ct-section-title-lg { font-family: var(--font-serif); font-weight: var(--weight-regular); font-size: clamp(1.75rem, 3vw, 2.5rem); letter-spacing: -0.02em; margin-top: var(--space-3); max-width: 26ch; }
 .ct-section-lead { margin-top: var(--space-3); font-size: var(--text-lg); color: var(--color-ink-muted); max-width: 64ch; }

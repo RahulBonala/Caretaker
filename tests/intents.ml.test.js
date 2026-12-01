@@ -1,5 +1,8 @@
 'use strict';
 require('./helpers').intentSuite('ml', [
+  ['അബദ്ധത്തിൽ രണ്ട് തവണ കഴിച്ചു', 'doubleDose'], ['by mistake randu thavana kazhichu', 'doubleDose'], ['ഗുളിക വീണ്ടും കഴിച്ചു', 'doubleDose'],
+  ['വേറെ ഗുളിക കഴിച്ചു', 'wrongDose'], ['abadhathil vere tablet kazhichu', 'wrongDose'], ['തെറ്റായ ഗുളിക കഴിച്ചിട്ടുണ്ട്', 'wrongDose'],
+  ['കഴിച്ചോ എന്ന് ഓർമ്മയില്ല', 'unsure'], ['ariyilla, not sure', 'unsure'], ['ormayilla', 'unsure'],
   ["തലകറക്കം ഉണ്ട്", "unwell"],
   ["kurachu sukhamilla", "unwell"],
   ["ഇനി വിളിക്കരുത്", "optOut"],
@@ -23,3 +26,11 @@ require('./helpers').intentSuite('ml', [
   ["അതെ", "yes"],
   ["athe", "yes"],
 ]);
+
+// A dose problem said with the "taken" verb must never be logged as taken.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { parse } = require('../server/intents');
+test('ml: dose problems with the taken verb are not taken', () => {
+  for (const p of ['അബദ്ധത്തിൽ രണ്ട് തവണ കഴിച്ചു', 'വേറെ ഗുളിക കഴിച്ചിട്ടുണ്ട്', 'കഴിച്ചോ എന്ന് ഓർമ്മയില്ല', 'veendum kazhichu']) assert.notEqual(parse(p, { lang: 'ml' }).intent, 'taken', p);
+});
