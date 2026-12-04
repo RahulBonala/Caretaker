@@ -81,10 +81,7 @@
       "ডাবল ডোজ",
       "একটা বেশি",
       "ekta beshi",
-      "extra tablet",
-      "দুটো ট্যাবলেট খেয়েছি",
-      "দুটো ওষুধ খেয়েছি",
-      "duto tablet kheyechi"
+      "extra tablet"
     ],
     "wrongDose": [
       "ভুল ওষুধ",
@@ -192,6 +189,13 @@
       "প্রতিদিন",
       "dine",
       "protidin"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "দুটো ট্যাবলেট খেয়েছি",
+      "দুটো ওষুধ খেয়েছি",
+      "duto tablet kheyechi"
     ]
   },
   "numbers": {

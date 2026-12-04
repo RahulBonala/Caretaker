@@ -83,9 +83,7 @@
       "matte togonde",
       "innondu matre",
       "innondu tablet",
-      "double dose",
-      "ಎರಡು ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡೆ",
-      "eradu matre tegedukonde"
+      "double dose"
     ],
     "wrongDose": [
       "ತಪ್ಪಾಗಿ",
@@ -208,6 +206,12 @@
       "ಪ್ರತಿದಿನ",
       "dinakke",
       "pratidina"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "ಎರಡು ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡೆ",
+      "eradu matre tegedukonde"
     ]
   },
   "numbers": {

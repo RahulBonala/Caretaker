@@ -67,8 +67,9 @@ export async function mount(root) {
               <fieldset class="ct-fieldset ct-span-2"><legend>Meal slots</legend><div class="ct-choices" id="f-slots"></div>
                 <span class="ct-field__error" id="err-slots"></span></fieldset>
               ${field('days', 'Days', '<input class="ct-input" id="f-days" type="number" min="1" max="365" inputmode="numeric">')}
-              ${field('colour', 'Tablet colour', `<select class="ct-select" id="f-colour"><option value="">Not recorded</option>${lookOptions('colours')}</select>`, 'From the dispensed pack, not the prescription')}
-              ${field('shape', 'Tablet shape', `<select class="ct-select" id="f-shape"><option value="">Not recorded</option>${lookOptions('shapes')}</select>`, 'Read back on every call with the colour')}
+              ${field('tablets', 'Tablets per dose', '<select class="ct-select" id="f-tablets"><option value="1">1 tablet</option><option value="2">2 tablets</option></select>', 'With 2, "I took two" is the dose, not a double dose')}
+              ${field('colour', 'Tablet colour', `<select class="ct-select" id="f-colour"><option value="">Choose a colour</option>${lookOptions('colours')}</select>`, 'From the dispensed pack, not the prescription')}
+              ${field('shape', 'Tablet shape', `<select class="ct-select" id="f-shape"><option value="">Choose a shape</option>${lookOptions('shapes')}</select>`, 'Read back on every call with the name and colour')}
             </div>
           </div>
         </section>
@@ -141,7 +142,7 @@ const LOOK = {
 function lookOptions(kind) { return Object.entries(LOOK[kind]).map(([k, t]) => `<option value="${k}">${t}</option>`).join(''); }
 
 function field(id, label, control, help = '', extra = '') {
-  const withDesc = control.replace('<input ', `<input aria-describedby="err-${id}" `);
+  const withDesc = control.replace(/<(input|select) /, `<$1 aria-describedby="err-${id}" `);
   return `<label class="ct-field ${extra}"><span class="ct-field__label">${esc(label)}</span>${withDesc}${help ? `<span class="ct-field__help">${esc(help)}</span>` : ''}<span class="ct-field__error" id="err-${id}" role="alert"></span></label>`;
 }
 
@@ -224,6 +225,8 @@ async function save(form) {
     med: v('med') ? '' : 'Enter the medicine name from the discharge sheet',
     days: Number(v('days')) >= 1 ? '' : 'Enter the number of days (1 to 365)',
     slots: slots.length ? '' : 'Choose at least one meal slot',
+    colour: v('colour') ? '' : 'Choose the tablet colour from the dispensed pack',
+    shape: v('shape') ? '' : 'Choose the tablet shape from the dispensed pack',
     nurse: v('nurse') ? '' : 'Enter the name of the nurse recording consent',
   };
   Object.entries(errors).forEach(([k, m]) => setError(k, m));
@@ -240,7 +243,7 @@ async function save(form) {
         shareWithFamily: form.querySelector('#f-share').checked,
         consent: { calls: form.querySelector('#f-c1').checked, stopInfo: form.querySelector('#f-c2').checked, recordedBy: v('nurse') },
       });
-      await post('/api/prescriptions', { patientId: p.id, medicine: v('med'), dose: v('dose'), colour: v('colour'), shape: v('shape'), slots, days: Number(v('days')) });
+      await post('/api/prescriptions', { patientId: p.id, medicine: v('med'), dose: v('dose'), colour: v('colour'), shape: v('shape'), tablets: Number(v('tablets')), slots, days: Number(v('days')) });
       return p;
     });
     toast('Saved. Waiting for nurse verification.');

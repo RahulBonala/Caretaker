@@ -80,10 +80,7 @@
       "ડબલ ડોઝ",
       "એક વધારે ગોળી",
       "ek vadhare goli",
-      "extra goli",
-      "બે ગોળી લીધી",
-      "બે ગોળીઓ લીધી",
-      "be goli lidhi"
+      "extra goli"
     ],
     "wrongDose": [
       "ખોટી ગોળી",
@@ -191,6 +188,13 @@
       "રોજ",
       "divasma",
       "roj"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "બે ગોળી લીધી",
+      "બે ગોળીઓ લીધી",
+      "be goli lidhi"
     ]
   },
   "numbers": {

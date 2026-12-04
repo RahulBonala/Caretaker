@@ -86,10 +86,7 @@
       "marupadiyum eduthuten",
       "innoru tablet",
       "innoru mathirai",
-      "double dose",
-      "ரெண்டு மாத்திரை போட்டுட்டேன்",
-      "இரண்டு மாத்திரை போட்டுட்டேன்",
-      "rendu mathirai pottuten"
+      "double dose"
     ],
     "wrongDose": [
       "தவறுதலா",
@@ -244,6 +241,13 @@
       "oru nalaikku",
       "dhinamum",
       "dinamum"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "ரெண்டு மாத்திரை போட்டுட்டேன்",
+      "இரண்டு மாத்திரை போட்டுட்டேன்",
+      "rendu mathirai pottuten"
     ]
   },
   "numbers": {

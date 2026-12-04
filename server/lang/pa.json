@@ -84,10 +84,7 @@
       "phir lai layi",
       "ikk goli vadh",
       "vaadhu goli",
-      "double dose",
-      "ਦੋ ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ",
-      "ਦੋ ਗੋਲੀਆਂ ਖਾ ਲਈਆਂ",
-      "do goliyan lai laiyan"
+      "double dose"
     ],
     "wrongDose": [
       "ਗਲਤ ਗੋਲੀ",
@@ -199,6 +196,13 @@
       "ਰੋਜ਼",
       "din vich",
       "roz"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "ਦੋ ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ",
+      "ਦੋ ਗੋਲੀਆਂ ਖਾ ਲਈਆਂ",
+      "do goliyan lai laiyan"
     ]
   },
   "numbers": {

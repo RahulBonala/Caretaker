@@ -124,13 +124,18 @@ test('study and analytics logs carry pseudonymous IDs, never names, phone number
   }
 });
 
-test('a prescription keeps a known colour and shape and drops unknown ones', async () => {
+test('a prescription needs a known colour and shape, and 1 or 2 tablets per dose', async () => {
   const p = (await req('POST', '/api/patients', { name: 'Test Person', lang: 'en', consent: { calls: true, stopInfo: true, recordedBy: 'Nurse A' } })).body;
   assert.equal(p.shareWithFamily, false);
-  const ok = await req('POST', '/api/prescriptions', { patientId: p.id, medicine: 'Paracetamol', dose: '650 mg', colour: 'white', shape: 'round', slots: ['breakfast'], days: 3 });
+  const base = { patientId: p.id, medicine: 'Paracetamol', dose: '650 mg', colour: 'white', shape: 'round', slots: ['breakfast'], days: 3 };
+  const ok = await req('POST', '/api/prescriptions', base);
+  assert.equal(ok.status, 200);
   assert.equal(ok.body.colour, 'white');
   assert.equal(ok.body.shape, 'round');
-  const odd = await req('POST', '/api/prescriptions', { patientId: p.id, medicine: 'X', colour: '<b>', shape: 'star', slots: ['night'], days: 1 });
-  assert.equal(odd.body.colour, null);
-  assert.equal(odd.body.shape, null);
+  assert.equal(ok.body.tablets, 1, 'one tablet when not given');
+  assert.equal((await req('POST', '/api/prescriptions', { ...base, tablets: 2 })).body.tablets, 2);
+  for (const bad of [{ colour: '<b>' }, { shape: 'star' }, { colour: undefined }, { shape: undefined }, { tablets: 3 }, { tablets: 0 }]) {
+    const r = await req('POST', '/api/prescriptions', { ...base, ...bad });
+    assert.equal(r.status, 400, JSON.stringify(bad));
+  }
 });

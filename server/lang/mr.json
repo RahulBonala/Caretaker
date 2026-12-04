@@ -88,9 +88,7 @@
       "parat ghetlya",
       "ek goli jast",
       "jastichi goli",
-      "double dose",
-      "दोन गोळ्या घेतल्या",
-      "don golya ghetlya"
+      "double dose"
     ],
     "wrongDose": [
       "चुकीची गोळी",
@@ -209,6 +207,12 @@
       "रोज",
       "divsatun",
       "roj"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "दोन गोळ्या घेतल्या",
+      "don golya ghetlya"
     ]
   },
   "numbers": {

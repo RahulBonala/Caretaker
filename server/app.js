@@ -258,11 +258,17 @@ function createApp() {
     if (!medicine) throw bad('Medicine is required');
     if (!slots.length) throw bad('Choose at least one meal slot');
     if (!(days >= 1 && days <= 365)) throw bad('Days must be between 1 and 365');
-    // Colour and shape come from the dispensed pack, so they are optional and checked against known words.
+    // Colour and shape come from the dispensed pack. The read-back names them, so both are required
+    // and must be known words (they are spoken in the call language).
     const look = lang.get('en').appearance;
-    const colour = look.colours[b.colour] ? b.colour : null;
-    const shape = look.shapes[b.shape] ? b.shape : null;
-    const rx = { id: M.nextId(d, 'rx'), patientId: p.id, medicine, dose: String(b.dose || '').trim(), colour, shape, slots, days,
+    if (!look.colours[b.colour]) throw bad('Choose the tablet colour');
+    if (!look.shapes[b.shape]) throw bad('Choose the tablet shape');
+    const colour = b.colour;
+    const shape = b.shape;
+    // Tablets per dose: 1 or 2. On a 2-tablet prescription "I took two" is the dose, not a double dose.
+    const tablets = b.tablets === undefined || b.tablets === null || b.tablets === '' ? 1 : Number(b.tablets);
+    if (tablets !== 1 && tablets !== 2) throw bad('Tablets per dose must be 1 or 2');
+    const rx = { id: M.nextId(d, 'rx'), patientId: p.id, medicine, dose: String(b.dose || '').trim(), colour, shape, tablets, slots, days,
       relation: b.relation === 'before' ? 'before' : 'after', startDate: T.dateOf(d.clock), verified: false, createdAt: d.clock };
     d.prescriptions.push(rx);
     return rx;

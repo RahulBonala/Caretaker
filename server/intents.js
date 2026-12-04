@@ -70,8 +70,25 @@ function tookTwice(heard, list) {
   return took ? `${twice} + ${took}` : null;
 }
 
+// How many tablets the patient says they took, from the tabletCount phrases ("took two").
+// Returns 'one', 'two' or null.
+function tabletWords(heard, list) {
+  for (const n of ['two', 'one']) {
+    for (const L of list) {
+      const hit = ((L.tabletCount || {})[n] || []).find((k) => contains(heard, k));
+      if (hit) return { n, hit, code: L.code };
+    }
+  }
+  return null;
+}
+
+// opts.tablets is how many tablets make one dose on this prescription (1 or 2, default 1).
+// "I took two" is the dose itself on a 2-tablet prescription, and a double dose on a 1-tablet one.
+// "I took one" on a 2-tablet prescription is a wrong dose. Neither is ever guessed: anything not
+// matched still falls through to the same rules, and "taken" still needs the read-back yes.
 function parse(text, opts = {}) {
   const { lang, confidence } = opts;
+  const tablets = opts.tablets === 2 ? 2 : 1;
   const heard = normalize(text);
   const base = { text: String(text || ''), heard, confidence: typeof confidence === 'number' ? confidence : null };
   if (!heard) return { ...base, intent: 'unclear', reason: 'nothing heard' };
@@ -86,7 +103,9 @@ function parse(text, opts = {}) {
     else if (minutes) out.minutes = minutes;
     return out;
   };
+  const count = tabletWords(heard, list);
   for (const intent of PRIORITY) {
+    if (intent === 'taken' && count && count.n === 'two' && tablets === 2) return result('taken', count.hit, count.code);
     for (const L of list) {
       const hit = (L.keywords[intent] || []).find((k) => contains(heard, k));
       if (hit) return result(intent, hit, L.code);
@@ -94,7 +113,9 @@ function parse(text, opts = {}) {
     if (intent === 'doubleDose') {
       const hit = tookTwice(heard, list);
       if (hit) return result(intent, hit, lang || null);
+      if (count && count.n === 'two' && tablets === 1) return result(intent, count.hit, count.code);
     }
+    if (intent === 'wrongDose' && count && count.n === 'one' && tablets === 2) return result(intent, count.hit, count.code);
   }
   return { ...base, intent: 'unclear', reason: 'no rule matched' };
 }
@@ -105,4 +126,4 @@ const LABELS = {
   taken: 'Taken', no: 'No', yes: 'Yes', unclear: 'Unclear',
 };
 
-module.exports = { parse, tookTwice, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };
+module.exports = { parse, tookTwice, tabletWords, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };

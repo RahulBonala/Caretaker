@@ -80,10 +80,7 @@
       "veendum kazhichu",
       "vendum kazhichu",
       "oru gulika koodi",
-      "double dose",
-      "രണ്ട് ഗുളിക കഴിച്ചു",
-      "രണ്ടു ഗുളിക കഴിച്ചു",
-      "randu gulika kazhichu"
+      "double dose"
     ],
     "wrongDose": [
       "അബദ്ധത്തിൽ",
@@ -203,6 +200,13 @@
       "ദിവസേന",
       "divasam",
       "divasena"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "രണ്ട് ഗുളിക കഴിച്ചു",
+      "രണ്ടു ഗുളിക കഴിച്ചു",
+      "randu gulika kazhichu"
     ]
   },
   "numbers": {

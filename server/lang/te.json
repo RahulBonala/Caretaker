@@ -93,9 +93,7 @@
       "malli vesukunnanu",
       "inko tablet",
       "inko matra",
-      "double dose",
-      "రెండు మాత్రలు వేసుకున్న",
-      "rendu matralu vesukunna"
+      "double dose"
     ],
     "wrongDose": [
       "పొరపాటున",
@@ -256,6 +254,12 @@
       "rojuki",
       "rojuku",
       "prati roju"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "రెండు మాత్రలు వేసుకున్న",
+      "rendu matralu vesukunna"
     ]
   },
   "numbers": {

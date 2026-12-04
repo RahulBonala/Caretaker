@@ -79,10 +79,7 @@
       "puni khaili",
       "puni khaideli",
       "au thare khaili",
-      "double dose",
-      "ଦୁଇଟା ଟାବଲେଟ ଖାଇଲି",
-      "ଦୁଇଟି ଟାବଲେଟ ଖାଇଲି",
-      "duita tablet khaili"
+      "double dose"
     ],
     "wrongDose": [
       "ଭୁଲ ଔଷଧ",
@@ -190,6 +187,13 @@
       "ପ୍ରତିଦିନ",
       "dinaku",
       "pratidina"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "ଦୁଇଟା ଟାବଲେଟ ଖାଇଲି",
+      "ଦୁଇଟି ଟାବଲେଟ ଖାଇଲି",
+      "duita tablet khaili"
     ]
   },
   "numbers": {

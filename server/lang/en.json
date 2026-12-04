@@ -89,9 +89,10 @@
       "extra tablet",
       "extra dose",
       "one more tablet",
-      "took two",
-      "taken two",
-      "had two"
+      "took three",
+      "taken three",
+      "had three",
+      "three tablets"
     ],
     "wrongDose": [
       "wrong tablet",
@@ -221,6 +222,22 @@
       "every day",
       "each day",
       "everyday"
+    ]
+  },
+  "tabletCount": {
+    "two": [
+      "took two",
+      "taken two",
+      "had two"
+    ],
+    "one": [
+      "took one",
+      "taken one",
+      "had one",
+      "only one",
+      "just one",
+      "one tablet",
+      "took only one"
     ]
   },
   "numbers": {

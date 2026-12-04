@@ -166,7 +166,8 @@ function answer(db, call) {
 }
 
 // The read-back names the tablet as dispensed: medicine, colour and shape from the prescription
-// record. A prescription without colour and shape falls back to the plain read-back.
+// record. New prescriptions must have all three (see POST /api/prescriptions); only an older
+// record saved without colour and shape falls back to the plain read-back.
 function readbackLines(db, call) {
   const { s, rx, code } = ctx(db, call);
   const time = T.timeOf(call.pendingTaken ? call.pendingTaken.at : db.clock);
@@ -270,7 +271,9 @@ function reply(db, call, { text = '', confidence, silence = false, via = 'voice'
       note(call, db, `Language switched from ${from} to ${lang.get(d.lang).name} (${d.by === 'name' ? 'asked for it' : d.by === 'script' ? 'answered in its script' : 'answered in its words'})`);
     }
   }
-  const r = silence ? { text: '', heard: '', intent: 'unclear', reason: 'silence', confidence: null } : parse(text, { lang: code, confidence });
+  const { rx } = ctx(db, call);
+  const tablets = rx && rx.tablets === 2 ? 2 : 1;
+  const r = silence ? { text: '', heard: '', intent: 'unclear', reason: 'silence', confidence: null } : parse(text, { lang: code, confidence, tablets });
   call.transcript.push({ who: 'patient', text: r.text, heard: r.heard, intent: r.intent, label: LABELS[r.intent],
     minutes: r.minutes || null, confidence: r.confidence, reason: r.reason || null, via: silence ? 'silence' : via, at: db.clock });
 

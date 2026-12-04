@@ -45,7 +45,7 @@ test('new patient needs consent, prescription and verify before calls', async ()
   const p = await r.json();
   assert.equal((await post('/api/slots/next', { patientId: p.id })).status, 400);
   assert.equal((await post(`/api/verify/${p.id}`)).status, 400, 'no prescription yet');
-  await post('/api/prescriptions', { patientId: p.id, medicine: 'Paracetamol', dose: '650 mg', slots: ['breakfast', 'dinner'], days: 5 });
+  await post('/api/prescriptions', { patientId: p.id, medicine: 'Paracetamol', dose: '650 mg', colour: 'white', shape: 'round', slots: ['breakfast', 'dinner'], days: 5 });
   assert.equal((await post(`/api/verify/${p.id}`)).status, 200);
   const slots = await (await fetch(`${base}/api/slots?patientId=${p.id}`)).json();
   assert.equal(slots.length, 10);
