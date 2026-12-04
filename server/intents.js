@@ -4,7 +4,7 @@
 // There is deliberately no fallback that turns an uncertain reply into "taken".
 const langs = require('./lang');
 
-const PRIORITY = ['unwell', 'optOut', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'notTaken', 'taken', 'no', 'yes'];
+const PRIORITY = ['unwell', 'doubleDose', 'optOut', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'notTaken', 'taken', 'no', 'yes'];
 const MIN_CONFIDENCE = 0.5;
 const DEFAULT_MINUTES = 30;
 
@@ -84,7 +84,7 @@ function parse(text, opts = {}) {
 }
 
 const LABELS = {
-  unwell: 'Feels unwell', optOut: 'Stop calls', wantPerson: 'Wants a person', someoneElse: 'Someone else answered',
+  unwell: 'Feels unwell', doubleDose: 'Double dose', optOut: 'Stop calls', wantPerson: 'Wants a person', someoneElse: 'Someone else answered',
   stopped: 'Stopped the medicine', notEaten: 'Not eaten yet', later: 'Call later', notTaken: 'Not taken',
   taken: 'Taken', no: 'No', yes: 'Yes', unclear: 'Unclear',
 };

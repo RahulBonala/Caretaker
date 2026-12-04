@@ -155,11 +155,13 @@ function postpone(db, call, minutes, { count = true, lineId = 'postponeOk' } = {
   return finish(db, call, 'postponed', [lang.line(code, lineId, { minutes })]);
 }
 
+// A double dose is never logged as taken: it goes straight to a nurse, like feeling unwell.
+const URGENT_REASON = { unwell: 'Says they feel unwell', doubleDose: 'Says they took a double dose' };
 function urgent(db, call, r) {
   const { s, code } = ctx(db, call);
   s.status = 'flagged';
   M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'urgent',
-    reason: r.intent === 'unwell' ? 'Says they feel unwell' : 'Asked to talk to a person', words: r.text || null, intent: r.intent });
+    reason: URGENT_REASON[r.intent] || 'Asked to talk to a person', words: r.text || null, intent: r.intent });
   return finish(db, call, 'urgent', [lang.line(code, 'nurseComing')]);
 }
 
@@ -227,7 +229,7 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
     return finish(db, call, 'stopped', [lang.line(code, 'tellingTeam')]);
   }
   if (call.stage === 'callbackWhen') {
-    if (r.intent === 'unwell' || r.intent === 'wantPerson') return urgent(db, call, r);
+    if (r.intent === 'unwell' || r.intent === 'wantPerson' || r.intent === 'doubleDose') return urgent(db, call, r);
     if (r.intent === 'optOut') return optOut(db, call, r);
     return postpone(db, call, r.minutes || OFFER_MINUTES, { count: false });
   }
@@ -247,7 +249,7 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
     return unclear(db, call);
   }
   switch (r.intent) {
-    case 'unwell': case 'wantPerson': return urgent(db, call, r);
+    case 'unwell': case 'wantPerson': case 'doubleDose': return urgent(db, call, r);
     case 'optOut': return optOut(db, call, r);
     case 'stopped':
       call.stage = 'reason';

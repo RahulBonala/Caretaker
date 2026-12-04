@@ -57,6 +57,21 @@
       "fainted",
       "headache"
     ],
+    "doubleDose": [
+      "double dose",
+      "took it again",
+      "took again",
+      "extra tablet",
+      "extra dose",
+      "one more tablet",
+      "took three",
+      "taken three",
+      "had three",
+      "three tablets",
+      "took two",
+      "taken two",
+      "had two"
+    ],
     "optOut": [
       "stop calls",
       "stop calling",

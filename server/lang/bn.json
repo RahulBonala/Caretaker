@@ -52,6 +52,20 @@
       "byatha",
       "bomi"
     ],
+    "doubleDose": [
+      "আবার খেয়েছি",
+      "আবার খেয়ে ফেলেছি",
+      "abar kheyechi",
+      "abar kheye felechi",
+      "double dose",
+      "ডাবল ডোজ",
+      "একটা বেশি",
+      "ekta beshi",
+      "extra tablet",
+      "দুটো ট্যাবলেট খেয়েছি",
+      "দুটো ওষুধ খেয়েছি",
+      "duto tablet kheyechi"
+    ],
     "optOut": [
       "ফোন বন্ধ করুন",
       "ফোন করবেন না",

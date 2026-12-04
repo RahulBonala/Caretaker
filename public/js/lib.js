@@ -53,7 +53,7 @@ export function slotStatus(s) {
 
 // Reply intent -> pill
 const INTENT_KIND = { taken: 'taken', yes: 'taken', key1: 'taken', later: 'later', notEaten: 'later', someoneElse: 'later', key2: 'later',
-  unwell: 'urgent', wantPerson: 'urgent', key3: 'urgent', stopped: 'stopped', optOut: 'stopped', key9: 'stopped',
+  unwell: 'urgent', doubleDose: 'urgent', wantPerson: 'urgent', key3: 'urgent', stopped: 'stopped', optOut: 'stopped', key9: 'stopped',
   notTaken: 'missed', no: 'missed', unclear: 'unclear' };
 export const intentStatus = (intent, label) => status(INTENT_KIND[intent] || 'unclear', label);
 

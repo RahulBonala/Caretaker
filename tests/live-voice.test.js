@@ -171,3 +171,37 @@ test('the Sarvam key is also read from the Sarvamapi name', () => {
     { cwd: require('path').join(__dirname, '..'), env: { PATH: process.env.PATH } }).toString().trim();
   assert.equal(none, 'false');
 });
+
+test('a double dose is never logged as taken: urgent nurse flag, in English and Telugu', () => {
+  for (const [name, said] of [['Arjun', 'I took two'], ['Lakshmi', 'రెండు మాత్రలు వేసుకున్నాను'], ['Meena', 'double dose']]) {
+    const db = fresh();
+    const call = ringAndAnswer(db, name);
+    const logs = db.doseLogs.length;
+    flow.reply(db, call, { text: said, live: true });
+    assert.equal(call.outcome, 'urgent', said);
+    assert.equal(db.doseLogs.length, logs, `${said}: nothing logged`);
+    const f = db.flags.find((x) => x.slotId === call.slotId && x.type === 'urgent');
+    assert.equal(f && f.reason, 'Says they took a double dose');
+    assert.equal(call.turn.say[0].lineId, 'nurseComing');
+  }
+});
+
+test('a double dose said at the read-back also goes to a nurse, not to taken', () => {
+  const db = fresh();
+  const call = ringAndAnswer(db, 'Arjun');
+  const logs = db.doseLogs.length;
+  flow.reply(db, call, { text: 'I took it' });
+  assert.equal(call.stage, 'confirm');
+  flow.reply(db, call, { text: 'yes I took two' });
+  assert.equal(call.outcome, 'urgent');
+  assert.equal(db.doseLogs.length, logs);
+});
+
+test('every language understands a double dose', () => {
+  const { parse } = require('../server/intents');
+  for (const code of lang.codes()) {
+    const words = lang.get(code).keywords.doubleDose;
+    assert.ok(words && words.length, `${code} has double-dose words`);
+    for (const w of words) assert.equal(parse(w, { lang: code }).intent, 'doubleDose', `${code}: "${w}"`);
+  }
+});
