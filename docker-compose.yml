@@ -5,9 +5,12 @@ services:
       - "3000:3000"
     environment:
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      - Sarvamapi=${Sarvamapi:-}
       - SARVAM_TTS_MODEL=${SARVAM_TTS_MODEL:-}
       - SARVAM_STT_MODEL=${SARVAM_STT_MODEL:-}
       - SARVAM_SPEAKER=${SARVAM_SPEAKER:-}
+      - SARVAM_PACE=${SARVAM_PACE:-}
+      - VOICE_MODE=${VOICE_MODE:-}
       - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-}
       - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-}
       - TWILIO_FROM=${TWILIO_FROM:-}

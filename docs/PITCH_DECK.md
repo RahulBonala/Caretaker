@@ -67,7 +67,7 @@
     - **TTS cost:** 28 calls x 300 characters per call (greeting, progress/dose prompt, read-back, confirmation, goodbye) = 8,400 characters; `(8,400 / 10,000) x Rs 30 = Rs 25.20`.
     - **STT cost:** 28 calls x 45 seconds per call = 1,260 seconds = 21 minutes of audio; `21 minutes x Rs 0.50/min (21 / 60 x Rs 30) = Rs 10.50`.
     - **Total speech cost per 14-day course:** `Rs 25.20 (TTS) + Rs 10.50 (STT) = Rs 35.70` per course (plus standard carrier voice call charges).
-  - **Model note:** the Rs 25.20 TTS figure uses Bulbul v3 pricing and is the upper estimate. The prototype's default model, `bulbul:v2`, is published at Rs 15 per 10,000 characters, which gives Rs 12.60 TTS and **Rs 23.10** speech per course.
+  - **Model note:** the Rs 25.20 TTS figure uses Bulbul v3 pricing and is the upper estimate. The prototype now defaults to `bulbul:v3`, so this upper figure applies. `bulbul:v2` was published at Rs 15 per 10,000 characters, which gave Rs 12.60 TTS and **Rs 23.10** speech per course.
 - **If it gets costly or stops:**
   - Sarvam price rises or the service ends: speech sits in one adapter (`server/adapters/sarvam.js`), so it swaps to another Indian-language provider. Without any speech key the app already runs on the browser voice, on-screen text and keypad.
   - Telephony provider changes: calling sits in one adapter (`server/adapters/twilio.js`). Moving providers means rewriting that file, not the call flow.

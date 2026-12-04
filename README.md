@@ -166,10 +166,12 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 |---|---|---|
 | `PORT` | `3000` | HTTP server port |
 | `DATA_DIR` | `./data` (`/app/data` in Docker) | Directory for `db.json` |
-| `SARVAM_API_KEY` | unset | Optional Sarvam AI Indian-language TTS/STT |
-| `SARVAM_TTS_MODEL` | `bulbul:v2` | Sarvam TTS model when `SARVAM_API_KEY` is set |
+| `SARVAM_API_KEY` | unset | Optional Sarvam AI Indian-language TTS/STT. `Sarvamapi` is read as the same key when this is empty |
+| `SARVAM_TTS_MODEL` | `bulbul:v3` | Sarvam TTS model when `SARVAM_API_KEY` is set |
 | `SARVAM_STT_MODEL` | `saarika:v2` | Sarvam STT model when `SARVAM_API_KEY` is set |
-| `SARVAM_SPEAKER` | `anushka` | Sarvam TTS voice speaker |
+| `SARVAM_SPEAKER` | model default | Sarvam TTS voice name for the chosen model, for example `kavya` |
+| `SARVAM_PACE` | `1.0` | Sarvam speaking pace, 0.5 to 2.0 |
+| `VOICE_MODE` | `simulated` | `simulated` (on-screen phone as before), `browser` (live voice in Chrome, opened with `?voice=browser`) or `phone` |
 | `TWILIO_ACCOUNT_SID` | unset | Optional Twilio account SID for placing a real phone call |
 | `TWILIO_AUTH_TOKEN` | unset | Optional Twilio auth token |
 | `TWILIO_FROM` | unset | Optional Twilio caller number |

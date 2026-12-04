@@ -3,16 +3,30 @@
 const { has, KeyNotSet } = require('./keys');
 const BASE = 'https://api.sarvam.ai';
 
+// Each line is made once per language and kept, so repeated lines cost nothing and start faster.
+const cache = new Map();
+const CACHE_MAX = 300;
+
 async function tts(text, speechCode) {
   if (!has('SARVAM_API_KEY')) throw new KeyNotSet('SARVAM_API_KEY');
+  const model = process.env.SARVAM_TTS_MODEL || 'bulbul:v3';
+  const speaker = (process.env.SARVAM_SPEAKER || '').trim().toLowerCase() || undefined;
+  const pace = Number(process.env.SARVAM_PACE) || undefined;
+  const id = `${model}|${speaker || ''}|${pace || ''}|${speechCode}|${text}`;
+  if (cache.has(id)) return cache.get(id);
   const res = await fetch(`${BASE}/text-to-speech`, {
     method: 'POST',
     headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ inputs: [text], target_language_code: speechCode, model: process.env.SARVAM_TTS_MODEL || 'bulbul:v2', speaker: process.env.SARVAM_SPEAKER || 'anushka' }),
+    body: JSON.stringify({ text, language_code: speechCode, model, speaker, pace, output_audio_codec: 'mp3', enable_preprocessing: true }),
   });
   if (!res.ok) throw new Error(`Sarvam TTS failed with ${res.status}`);
   const json = await res.json();
-  return { audio: json.audios && json.audios[0], mime: 'audio/wav' };
+  const parts = (json.audios || []).map((a) => Buffer.from(a, 'base64'));
+  if (!parts.length) throw new Error('Sarvam TTS returned no audio');
+  const out = { audio: Buffer.concat(parts).toString('base64'), mime: 'audio/mpeg' };
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+  cache.set(id, out);
+  return out;
 }
 
 async function stt(buffer, mime, speechCode) {
