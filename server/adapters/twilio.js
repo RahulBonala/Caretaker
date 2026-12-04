@@ -20,14 +20,16 @@ async function placeCall(to, callId) {
   return res.json();
 }
 
-// TwiML for one turn of the flow.
-function twiml(call, langInfo) {
+// TwiML for one turn of the flow. `said` holds ready-made verbs for the lines (see phone-voice.js);
+// without it the lines use Twilio's own voice.
+function twiml(call, langInfo, said) {
   const voice = esc(langInfo.twilioVoice || 'alice');
-  const said = (call.turn ? call.turn.say : []).map((l) => `<Say voice="${voice}" language="${esc(langInfo.speechCode)}">${esc(l.text)}</Say>`).join('');
+  if (said === undefined) said = (call.turn ? call.turn.say : []).map((l) => `<Say voice="${voice}" language="${esc(langInfo.speechCode)}">${esc(l.text)}</Say>`).join('');
   if (!call.turn || call.turn.expect === 'none') return `<?xml version="1.0" encoding="UTF-8"?><Response>${said}<Hangup/></Response>`;
   const base = process.env.PUBLIC_URL.replace(/\/$/, '');
   const input = call.turn.expect === 'key' ? 'dtmf' : 'speech dtmf';
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : 8}" language="${esc(langInfo.speechCode)}" action="${esc(base)}/api/twilio/gather?callId=${esc(call.id)}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?callId=${esc(call.id)}&amp;silence=1</Redirect></Response>`;
+  const speech = call.turn.expect === 'key' ? '' : ' speechTimeout="auto"';
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : 8}"${speech} language="${esc(langInfo.speechCode)}" action="${esc(base)}/api/twilio/gather?callId=${esc(call.id)}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?callId=${esc(call.id)}&amp;silence=1</Redirect></Response>`;
 }
 
 module.exports = { placeCall, twiml };

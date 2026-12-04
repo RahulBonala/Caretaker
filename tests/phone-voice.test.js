@@ -1,0 +1,140 @@
+'use strict';
+// Phone mode: signed Twilio webhooks only, the same call logic and safeguards, the natural voice
+// with Twilio's voice as the fallback, and the live silence rule.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'caretaker-phone-'));
+process.env.TWILIO_ACCOUNT_SID = 'ACtest';
+process.env.TWILIO_AUTH_TOKEN = 'test-auth-token';
+process.env.TWILIO_FROM = '+10000000000';
+process.env.PUBLIC_URL = 'https://caretaker.example';
+delete process.env.SARVAM_API_KEY;
+delete process.env.Sarvamapi;
+const sarvam = require('../server/adapters/sarvam');
+const phoneVoice = require('../server/adapters/phone-voice');
+const { createApp } = require('../server/app');
+const store = require('../server/store');
+const flow = require('../server/flow');
+
+let server; let base;
+test.before(async () => {
+  store.load();
+  server = createApp().listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+test.after(() => server.close());
+
+// Posts to a Twilio webhook the way Twilio does, signed unless told not to.
+async function twilioPost(pathAndQuery, fields = {}, { sign = true } = {}) {
+  const headers = { 'content-type': 'application/x-www-form-urlencoded' };
+  if (sign) headers['x-twilio-signature'] = phoneVoice.signature(process.env.PUBLIC_URL + pathAndQuery, fields);
+  const res = await fetch(base + pathAndQuery, { method: 'POST', headers, body: new URLSearchParams(fields) });
+  return { status: res.status, xml: await res.text() };
+}
+
+function newCall(name) {
+  const d = store.get();
+  const p = d.patients.find((x) => x.name.startsWith(name));
+  const open = d.calls.find((c) => c.patientId === p.id && c.status !== 'ended');
+  if (open) { open.status = 'ended'; open.outcome = 'missed'; }
+  const c = flow.startNext(d, p.id);
+  c.via = 'twilio';
+  store.save();
+  return c.id;
+}
+const callOf = async (id) => (await (await fetch(`${base}/api/calls?limit=50`)).json()).find((c) => c.id === id);
+
+test('unsigned or wrongly signed webhooks are refused', async () => {
+  const id = newCall('Arjun');
+  assert.equal((await twilioPost(`/api/twilio/voice?callId=${id}`, {}, { sign: false })).status, 403);
+  const forged = await fetch(`${base}/api/twilio/gather?callId=${id}`, { method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-twilio-signature': 'bm90IHJpZ2h0' }, body: 'SpeechResult=yes' });
+  assert.equal(forged.status, 403);
+  assert.equal((await callOf(id)).status, 'ringing', 'nothing happened to the call');
+});
+
+test('a phone call without Sarvam uses Twilio voice, and taken is logged only after yes', async () => {
+  const id = newCall('Arjun');
+  const ans = await twilioPost(`/api/twilio/voice?callId=${id}`);
+  assert.equal(ans.status, 200);
+  assert.match(ans.xml, /<Gather input="speech dtmf" numDigits="1" timeout="8" speechTimeout="auto"/);
+  assert.match(ans.xml, /<Say voice=/);
+  const r1 = await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'haan le li', Confidence: '0.9' });
+  assert.equal((await callOf(id)).stage, 'confirm', 'read back first');
+  assert.match(r1.xml, /<Gather/);
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'haan', Confidence: '0.9' });
+  const c = await callOf(id);
+  assert.equal(c.outcome, 'taken');
+});
+
+test('a double dose on the phone goes to a nurse', async () => {
+  const id = newCall('Arjun');
+  await twilioPost(`/api/twilio/voice?callId=${id}`);
+  const r = await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'double dose', Confidence: '0.9' });
+  assert.match(r.xml, /<Hangup\/>/);
+  assert.equal((await callOf(id)).outcome, 'urgent');
+});
+
+test('silence on the phone: asked once, then the call ends politely as missed', async () => {
+  const id = newCall('Meena');
+  await twilioPost(`/api/twilio/voice?callId=${id}`);
+  const first = await twilioPost(`/api/twilio/gather?callId=${id}&silence=1`);
+  assert.match(first.xml, /<Gather/);
+  const second = await twilioPost(`/api/twilio/gather?callId=${id}&silence=1`);
+  assert.match(second.xml, /<Hangup\/>/);
+  const c = await callOf(id);
+  assert.equal(c.outcome, 'missed');
+});
+
+test('with Sarvam, lines play the natural voice through signed audio links', async () => {
+  const real = sarvam.tts;
+  process.env.SARVAM_API_KEY = 'test';
+  sarvam.tts = async () => ({ audio: Buffer.from('mp3-bytes').toString('base64'), mime: 'audio/mpeg' });
+  try {
+    const id = newCall('Lakshmi');
+    const ans = await twilioPost(`/api/twilio/voice?callId=${id}`);
+    const links = [...ans.xml.matchAll(/<Play>([^<]+)<\/Play>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+    assert.ok(links.length >= 2, ans.xml);
+    assert.ok(!/<Say/.test(ans.xml));
+    const u = new URL(links[0]);
+    assert.equal(u.origin, process.env.PUBLIC_URL);
+    const audio = await fetch(base + u.pathname + u.search);
+    assert.equal(audio.status, 200);
+    assert.equal(audio.headers.get('content-type'), 'audio/mpeg');
+    const wrong = await fetch(base + u.pathname + u.search.replace(/t=[0-9a-f]+/, 't=000000000000000000000000'));
+    assert.equal(wrong.status, 404, 'a link without the right token plays nothing');
+  } finally {
+    sarvam.tts = real;
+    delete process.env.SARVAM_API_KEY;
+  }
+});
+
+test('when Sarvam fails, the line falls back to Twilio voice and the call goes on, with a note', async () => {
+  const real = sarvam.tts;
+  process.env.SARVAM_API_KEY = 'test';
+  sarvam.tts = async () => { throw new Error('Sarvam TTS failed with 500'); };
+  try {
+    const id = newCall('Lakshmi');
+    const ans = await twilioPost(`/api/twilio/voice?callId=${id}`);
+    assert.equal(ans.status, 200);
+    assert.match(ans.xml, /<Say voice=/);
+    assert.match(ans.xml, /<Gather/);
+    const c = await callOf(id);
+    assert.ok(c.transcript.some((t) => t.who === 'system' && /Natural voice unavailable \(Sarvam TTS failed with 500\)/.test(t.text)));
+  } finally {
+    sarvam.tts = real;
+    delete process.env.SARVAM_API_KEY;
+  }
+});
+
+test('a real call can be placed only when VOICE_MODE=phone', async () => {
+  delete process.env.VOICE_MODE;
+  const res = await fetch(`${base}/api/twilio/call/pat_51`, { method: 'POST' });
+  assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /VOICE_MODE=phone/);
+});

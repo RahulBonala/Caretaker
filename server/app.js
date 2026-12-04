@@ -16,6 +16,7 @@ const keys = require('./adapters/keys');
 const sarvam = require('./adapters/sarvam');
 const llm = require('./adapters/llm');
 const twilio = require('./adapters/twilio');
+const phoneVoice = require('./adapters/phone-voice');
 
 const VALID_SLOTS = T.SLOT_ORDER;
 
@@ -297,6 +298,7 @@ function createApp() {
     const st = keys.status();
     if (!st.twilio) throw new keys.KeyNotSet('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM');
     if (!st.twilioPublicUrl) throw new keys.KeyNotSet('PUBLIC_URL');
+    if (keys.voiceMode() !== 'phone') throw bad('Real phone calls are off. Set VOICE_MODE=phone to place one.');
     const p = M.patient(d, req.params.patientId);
     if (!p) throw bad('Patient not found');
     const c = flow.startNext(d, p.id);
@@ -304,26 +306,43 @@ function createApp() {
     await twilio.placeCall(p.phone, c.id);
     return c;
   }));
-  const twimlReply = (res, c) => {
+  // A real phone call is a live call: same call logic, same safeguards, same silence rule.
+  const HANGUP = '<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>';
+  const twimlReply = async (res, c) => {
+    const L = lang.get(M.patient(db(), c.patientId).lang);
+    const { verbs, fellBack } = await phoneVoice.turnVerbs(c, L);
+    if (fellBack && !c.voiceFallback) {
+      c.voiceFallback = true;
+      c.transcript.push({ who: 'system', text: `Natural voice unavailable (${fellBack}). Twilio's voice is used for those lines.`, at: db().clock });
+    }
     store.save();
-    res.type('text/xml').send(twilio.twiml(c, lang.get(M.patient(db(), c.patientId).lang)));
+    res.type('text/xml').send(twilio.twiml(c, L, verbs));
   };
-  app.post('/api/twilio/voice', (req, res) => {
+  const twilioOnly = (req, res, next) => (phoneVoice.validRequest(req) ? next() : res.status(403).type('text/xml').send(HANGUP));
+  app.post('/api/twilio/voice', twilioOnly, async (req, res) => {
     try {
       const c = call(db(), req.query.callId);
-      twimlReply(res, c.status === 'ringing' ? flow.answer(db(), c) : c);
-    } catch (err) { res.status(400).type('text/xml').send('<Response><Hangup/></Response>'); }
+      await twimlReply(res, c.status === 'ringing' ? flow.answer(db(), c) : c);
+    } catch (err) { res.status(400).type('text/xml').send(HANGUP); }
   });
-  app.post('/api/twilio/gather', (req, res) => {
+  app.post('/api/twilio/gather', twilioOnly, async (req, res) => {
     try {
       const c = call(db(), req.query.callId);
       const b = req.body || {};
       let out;
       if (b.Digits) out = flow.key(db(), c, b.Digits);
-      else if (req.query.silence || !b.SpeechResult) out = c.stage === 'keypad' ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true });
-      else out = flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined });
-      twimlReply(res, out);
-    } catch (err) { res.status(400).type('text/xml').send('<Response><Hangup/></Response>'); }
+      else if (req.query.silence || !b.SpeechResult) out = c.stage === 'keypad' ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
+      else out = flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined, live: true });
+      await twimlReply(res, out);
+    } catch (err) { res.status(400).type('text/xml').send(HANGUP); }
+  });
+  app.get('/api/twilio/audio', async (req, res) => {
+    try {
+      const c = call(db(), req.query.callId);
+      const audio = await phoneVoice.lineAudio(c, lang.get(M.patient(db(), c.patientId).lang), req.query);
+      if (!audio) return res.status(404).end();
+      res.type('audio/mpeg').send(audio);
+    } catch (err) { res.status(404).end(); }
   });
 
   // ---- health devices and readings

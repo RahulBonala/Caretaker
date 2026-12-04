@@ -336,8 +336,9 @@ function renderPhone() {
     box.scrollTop = box.scrollHeight;
   }
   el.querySelector('#ph-live').textContent = phase === 'listening' && interim ? interim : '';
-  const live = !!vx && vx.mode === 'browser';
-  paint(el.querySelector('#ph-voice'), live ? `<span class="ct-status ct-status--taken">${icon('mic')}Live voice</span>` : '');
+  const onPhone = !!call && call.via === 'twilio' && call.status !== 'ended';
+  const live = (!!vx && vx.mode === 'browser') || onPhone;
+  paint(el.querySelector('#ph-voice'), live ? `<span class="ct-status ct-status--taken">${icon(onPhone ? 'phone' : 'mic')}${onPhone ? 'Live phone call' : 'Live voice'}</span>` : '');
   paint(el.querySelector('#ph-voicenote'), voiceNote ? `<div class="ct-notice ct-notice--warn" role="status">${icon('alert')}<p>${esc(voiceNote)}</p></div>` : '');
   el.querySelector('#ph-heard-empty').hidden = !!heard || doseChipState(call) !== 'none';
   el.querySelector('#ph-heard').innerHTML = heard
