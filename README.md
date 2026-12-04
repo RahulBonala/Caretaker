@@ -176,6 +176,7 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 | `TWILIO_AUTH_TOKEN` | unset | Optional Twilio auth token |
 | `TWILIO_FROM` | unset | Optional Twilio caller number |
 | `DEMO_CALL_TO` | unset | The phone a real call rings, for example your own verified number. Sample patients are never dialled |
+| `GOOGLE_SITE_VERIFICATION` | unset | Google Search Console HTML tag token. When set, the pages carry the verification meta tag |
 | `PUBLIC_URL` | unset | Public HTTPS URL of this server for Twilio speech/DTMF webhooks |
 | `LLM_API_KEY` | unset | Optional API key to suggest an intent label on the Nurse board Misheard list |
 | `LLM_MODEL` | `claude-haiku-5-5` | Model name used by the optional misheard-intent helper |

@@ -83,3 +83,21 @@ test('each app screen has a real address with its own title, description and can
   }
   assert.equal((await fetch(`${base}/not-a-screen`)).status, 404);
 });
+
+test('the Search Console tag appears only when its token is set, and only a plain token', async () => {
+  const tag = /name="google-site-verification"/;
+  delete process.env.GOOGLE_SITE_VERIFICATION;
+  assert.doesNotMatch(await (await fetch(`${base}/`)).text(), tag);
+  process.env.GOOGLE_SITE_VERIFICATION = 'abc_DEF-1234567890';
+  try {
+    for (const p of ['/', '/index.html', '/phone']) {
+      const html = await (await fetch(base + p)).text();
+      assert.match(html, /<meta name="google-site-verification" content="abc_DEF-1234567890">/, `${p} has the tag`);
+      assert.match(html, /Sample data\. Not medical advice\./);
+    }
+    process.env.GOOGLE_SITE_VERIFICATION = '"><script>x</script>';
+    assert.doesNotMatch(await (await fetch(`${base}/`)).text(), tag);
+  } finally {
+    delete process.env.GOOGLE_SITE_VERIFICATION;
+  }
+});

@@ -27,6 +27,23 @@ const SCREENS = {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// Google Search Console ownership check. The token is set as an env var in
+// the host, never committed; only a plain token shape is accepted.
+function verificationTag() {
+  const t = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
+  return /^[A-Za-z0-9_-]{10,100}$/.test(t) ? `<meta name="google-site-verification" content="${t}">` : '';
+}
+const withVerification = (html) => {
+  const tag = verificationTag();
+  return tag ? html.replace('</head>', `  ${tag}\n</head>`) : html;
+};
+
+// The home page with the verification tag, or null to let the static file serve it.
+function homePage() {
+  if (!verificationTag()) return null;
+  return withVerification(fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8'));
+}
+
 // index.html with the screen's title, description, canonical, social tags and heading.
 function screenPage(name) {
   const s = SCREENS[name];
@@ -44,7 +61,7 @@ function screenPage(name) {
   swap(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${esc(title)}">`);
   swap(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${esc(s.desc)}">`);
   swap(/(<noscript>\s*<div class="ct-page">\s*)<h1>[^<]*<\/h1>\s*<p>[^<]*<\/p>/, `$1<h1>${esc(s.h1)}</h1>\n    <p>${esc(s.desc)}</p>`);
-  return html;
+  return withVerification(html);
 }
 
-module.exports = { SCREENS, BASE, screenPage };
+module.exports = { SCREENS, BASE, screenPage, homePage };

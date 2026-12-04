@@ -26,6 +26,10 @@ function createApp() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '200kb' }));
   app.use(express.urlencoded({ extended: false }));
+  app.get(['/', '/index.html'], (req, res, next) => {
+    const html = screens.homePage();
+    return html ? res.type('html').send(html) : next();
+  });
   app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
   // A real address for each app screen, with that screen's title and description.
   app.get('/:screen', (req, res, next) => {
