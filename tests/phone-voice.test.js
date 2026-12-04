@@ -197,3 +197,62 @@ test('a refused real call shows Twilio\'s reason without the number, and leaves 
     delete process.env.DEMO_CALL_TO;
   }
 });
+
+test('a real call cannot be answered or declined from the page', async () => {
+  const id = newCall('Arjun');
+  for (const action of ['answer', 'decline']) {
+    const res = await fetch(`${base}/api/calls/${id}/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /real phone/);
+  }
+  const c = await callOf(id);
+  assert.equal(c.status, 'ringing', 'the real phone is still ringing');
+  assert.equal(c.rings, 1);
+});
+
+test('a real call declined or hung up on the phone ends as missed, never taken', async () => {
+  const id = newCall('Arjun');
+  assert.equal((await twilioPost(`/api/twilio/status?callId=${id}`, { CallStatus: 'busy' }, { sign: false })).status, 403);
+  assert.equal((await callOf(id)).status, 'ringing', 'an unsigned report changes nothing');
+  assert.equal((await twilioPost(`/api/twilio/status?callId=${id}`, { CallStatus: 'busy' })).status, 204);
+  let c = await callOf(id);
+  assert.equal(c.status, 'ended');
+  assert.equal(c.outcome, 'missed');
+  assert.ok(c.transcript.some((t) => t.text === 'Declined on the phone'));
+
+  const id2 = newCall('Arjun');
+  await twilioPost(`/api/twilio/voice?callId=${id2}`);
+  await twilioPost(`/api/twilio/gather?callId=${id2}`, { SpeechResult: 'haan le li', Confidence: '0.9' });
+  await twilioPost(`/api/twilio/status?callId=${id2}`, { CallStatus: 'completed' });
+  c = await callOf(id2);
+  assert.equal(c.outcome, 'missed', 'a hang-up during the read-back is not a yes');
+  assert.ok(c.transcript.some((t) => t.text === 'Hung up before confirming'));
+});
+
+test('a completed report after a confirmed dose keeps it taken', async () => {
+  const id = newCall('Arjun');
+  await twilioPost(`/api/twilio/voice?callId=${id}`);
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'haan le li', Confidence: '0.9' });
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'haan', Confidence: '0.9' });
+  await twilioPost(`/api/twilio/status?callId=${id}`, { CallStatus: 'completed' });
+  assert.equal((await callOf(id)).outcome, 'taken');
+});
+
+test('a placed call asks Twilio to report when it ends', async () => {
+  process.env.VOICE_MODE = 'phone';
+  process.env.DEMO_CALL_TO = '+919999999999';
+  const tw = fakeTwilio({ status: 201, body: { sid: 'CAtest' } });
+  try {
+    const d = store.get();
+    for (const c of d.calls) if (c.patientId === 'pat_51' && c.status !== 'ended') { c.status = 'ended'; c.outcome = 'missed'; }
+    store.save();
+    const res = await fetch(`${base}/api/twilio/call/pat_51`, { method: 'POST' });
+    assert.equal(res.status, 200);
+    const { id } = await res.json();
+    assert.equal(tw.sent[0].StatusCallback, `https://caretaker.example/api/twilio/status?callId=${id}`);
+  } finally {
+    tw.restore();
+    delete process.env.VOICE_MODE;
+    delete process.env.DEMO_CALL_TO;
+  }
+});

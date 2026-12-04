@@ -9,8 +9,12 @@ async function placeCall(to, callId) {
   if (!has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM')) throw new KeyNotSet('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM');
   if (!has('PUBLIC_URL')) throw new KeyNotSet('PUBLIC_URL');
   const sid = process.env.TWILIO_ACCOUNT_SID;
+  const base = process.env.PUBLIC_URL.replace(/\/$/, '');
+  const id = encodeURIComponent(callId);
   const body = new URLSearchParams({ To: to.replace(/\s+/g, ''), From: process.env.TWILIO_FROM,
-    Url: `${process.env.PUBLIC_URL.replace(/\/$/, '')}/api/twilio/voice?callId=${encodeURIComponent(callId)}` });
+    Url: `${base}/api/twilio/voice?callId=${id}`,
+    // Twilio reports here when the call ends, so a call declined or hung up on the phone closes.
+    StatusCallback: `${base}/api/twilio/status?callId=${id}` });
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
     method: 'POST',
     headers: { authorization: 'Basic ' + Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64'), 'content-type': 'application/x-www-form-urlencoded' },

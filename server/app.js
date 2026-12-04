@@ -241,8 +241,13 @@ function createApp() {
     if (!c) throw bad('Call not found');
     return c;
   };
-  app.post('/api/calls/:id/answer', act((req, d) => flow.answer(d, call(d, req.params.id))));
-  app.post('/api/calls/:id/decline', act((req, d) => flow.decline(d, call(d, req.params.id), (req.body || {}).reason || 'Declined')));
+  // A real phone call is answered or declined on the phone itself, never from this page.
+  const onScreen = (c) => {
+    if (c.via === 'twilio') throw bad('This call is ringing a real phone. Answer or decline it on that phone.');
+    return c;
+  };
+  app.post('/api/calls/:id/answer', act((req, d) => flow.answer(d, onScreen(call(d, req.params.id)))));
+  app.post('/api/calls/:id/decline', act((req, d) => flow.decline(d, onScreen(call(d, req.params.id)), (req.body || {}).reason || 'Declined')));
   app.post('/api/calls/:id/reply', act((req, d) => {
     const b = req.body || {};
     return flow.reply(d, call(d, req.params.id), { text: String(b.text || ''), confidence: typeof b.confidence === 'number' ? b.confidence : undefined,
@@ -355,6 +360,16 @@ function createApp() {
       });
       await twimlReply(res, out);
     } catch (err) { res.status(400).type('text/xml').send(HANGUP); }
+  });
+  // Twilio says when the real call is over. A call that ends before a confirmed dose is missed.
+  app.post('/api/twilio/status', twilioOnly, async (req, res) => {
+    try {
+      const status = String((req.body || {}).CallStatus || '');
+      if (['completed', 'busy', 'no-answer', 'canceled', 'failed'].includes(status)) {
+        await store.change(() => flow.phoneEnded(db(), call(db(), req.query.callId), status));
+      }
+      res.status(204).end();
+    } catch (err) { res.status(204).end(); }
   });
   app.get('/api/twilio/audio', async (req, res) => {
     try {

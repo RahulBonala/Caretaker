@@ -68,6 +68,19 @@ function decline(db, call, why = 'Declined') {
   return call;
 }
 
+// A real phone call ended on the phone (declined, not answered, or hung up) before a dose was
+// confirmed. It is logged as missed: nothing counts as taken without a yes.
+function phoneEnded(db, call, status) {
+  if (call.status === 'ended') return call;
+  const why = call.answered ? 'Hung up before confirming' : ({ busy: 'Declined on the phone', 'no-answer': 'Not answered on the phone', canceled: 'Call cancelled', failed: 'Call could not connect' }[status] || 'Not answered on the phone');
+  note(call, db, why);
+  missSlot(db, M.slot(db, call.slotId), why);
+  call.status = 'ended';
+  call.outcome = 'missed';
+  call.endedAt = db.clock;
+  return call;
+}
+
 function missSlot(db, s, reason) {
   s.status = 'missed';
   M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'missed', reason });
@@ -303,4 +316,4 @@ function key(db, call, k) {
   throw new FlowError(`Key ${k} does nothing here`);
 }
 
-module.exports = { startNext, decline, answer, reply, key, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES };
+module.exports = { startNext, decline, phoneEnded, answer, reply, key, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES };

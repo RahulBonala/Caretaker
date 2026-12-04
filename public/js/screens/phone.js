@@ -282,11 +282,13 @@ export async function refresh() {
   const latest = (await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
   if (t !== token) return;
   const quiet = phase === 'idle' || phase === 'ended';
-  if (quiet) {
+  // A real phone call runs on the phone: this page only follows it, whatever phase it shows.
+  const following = !!call && call.via === 'twilio' && !!latest && latest.id === call.id;
+  if (quiet || following) {
     call = latest;
     // A call started elsewhere (for example the API) rings here too.
     if (call && call.status === 'ringing') onRinging();
-    else if (call && call.status === 'active') phase = 'typing';
+    else if (call && call.status === 'active') phase = call.via === 'twilio' ? 'phone' : 'typing';
     else if (call && call.status === 'ended') phase = 'ended';
   }
   renderPhone();
@@ -361,12 +363,14 @@ function renderPhone() {
     lastChipCallId = callId;
   }
 
+  const realCallOn = !!call && call.via === 'twilio' && call.status !== 'ended';
   // State line
   const state = el.querySelector('#ph-state');
   const endedLabel = nextChipState === 'taken' ? `${icon('check')}Dose confirmed and logged` : `${icon('check')}Call ended`;
   const states = {
     idle: `${icon('clock')}Press Next slot to ring`,
-    ringing: `${icon('phone')}Ringing`,
+    ringing: realCallOn ? `${icon('phone')}Ringing the real phone. Answer it there.` : `${icon('phone')}Ringing`,
+    phone: `${icon('phone')}On the real phone. The call shows here as it goes.`,
     speaking: `${icon('mark')}Care Taker is speaking`,
     listening: `<span class="ct-mic" id="ph-mic" data-level="0"><span></span><span></span><span></span><span></span><span></span></span>Listening, speak now`,
     typing: `${icon('keypad')}Type a reply or press a key`,
@@ -374,16 +378,17 @@ function renderPhone() {
     processing: `${icon('pending')}Understanding the reply`,
     ended: endedLabel,
   };
-  const stateKey = phase === 'ended' ? `ended:${nextChipState}` : phase;
+  const stateKey = phase === 'ended' ? `ended:${nextChipState}` : `${phase}${realCallOn ? ':real' : ''}`;
   if (state.dataset.phase !== stateKey && !hintTimer) { state.innerHTML = states[phase]; state.dataset.phase = stateKey; }
 
   // Controls
-  const ringing = phase === 'ringing';
+  // During a real phone call the patient answers, speaks and presses keys on the phone itself.
+  const ringing = phase === 'ringing' && !realCallOn;
   el.querySelector('#ph-answer').disabled = !ringing;
   el.querySelector('#ph-decline').disabled = !ringing;
-  const canKey = ['listening', 'typing', 'waitingKey'].includes(phase);
+  const canKey = ['listening', 'typing', 'waitingKey'].includes(phase) && !realCallOn;
   el.querySelectorAll('.ct-hs__key[data-key]').forEach((b) => { b.disabled = !canKey; });
-  const canType = phase === 'listening' || phase === 'typing';
+  const canType = (phase === 'listening' || phase === 'typing') && !realCallOn;
   el.querySelector('#ph-text').disabled = !canType;
   el.querySelector('#ph-send').disabled = !canType;
   el.querySelector('#ph-next').disabled = !p || !p.verified || p.callsStopped || !(phase === 'idle' || phase === 'ended');
@@ -423,7 +428,8 @@ async function realCall(btn) {
   try {
     const c = await busy(btn, () => post(`/api/twilio/call/${encodeURIComponent(pid)}`));
     toast('Calling the real phone');
-    call = c;
+    call = c; heard = null; lastTranscriptLen = -1;
+    onRinging();
   } catch (err) {
     errEl.innerHTML = `${icon('alert')}${esc(err.status === 503 ? `${err.message}. Add the Twilio keys, DEMO_CALL_TO and PUBLIC_URL to place a real call.` : err.message)}`;
   }
@@ -432,6 +438,9 @@ async function realCall(btn) {
 function onRinging() {
   if (phase === 'ringing') return;
   setPhase('ringing');
+  // A real call rings the real phone: no ring here and no timeout, or the page would decline
+  // the call while the patient's phone is still ringing.
+  if (call && call.via === 'twilio') return;
   // On a narrow screen the phone sits under the controls: bring it into view as it rings.
   const dev = el && el.querySelector('#ph-device');
   if (dev && window.matchMedia('(max-width: 899px)').matches) {
