@@ -171,7 +171,7 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 | `SARVAM_STT_MODEL` | `saarika:v2` | Sarvam STT model when `SARVAM_API_KEY` is set |
 | `SARVAM_SPEAKER` | model default | Sarvam TTS voice name for the chosen model, for example `kavya` |
 | `SARVAM_PACE` | `1.0` | Sarvam speaking pace, 0.5 to 2.0 |
-| `VOICE_MODE` | `simulated` | `simulated` (on-screen phone as before), `browser` (live voice in Chrome, opened with `?voice=browser`) or `phone` |
+| `VOICE_MODE` | `simulated` | `simulated` (on-screen phone as before), `browser` (live voice in Chrome, opened with `?voice=browser`) or `phone` (real calls through Twilio, plus live voice in the browser) |
 | `TWILIO_ACCOUNT_SID` | unset | Optional Twilio account SID for placing a real phone call |
 | `TWILIO_AUTH_TOKEN` | unset | Optional Twilio auth token |
 | `TWILIO_FROM` | unset | Optional Twilio caller number |

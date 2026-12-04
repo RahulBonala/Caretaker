@@ -21,7 +21,8 @@ test('?voice=browser works only when the server allows live voice', async () => 
   assert.equal(resolveMode('browser', '').mode, 'browser');
   assert.equal(resolveMode('browser', '?voice=browser').mode, 'browser');
   assert.equal(resolveMode('browser', '?voice=simulated').mode, 'simulated');
-  assert.equal(resolveMode('phone', '?voice=browser').mode, 'simulated');
+  assert.equal(resolveMode('phone', '').mode, 'browser', 'phone mode includes live voice in the browser');
+  assert.equal(resolveMode('phone', '?voice=simulated').mode, 'simulated');
 });
 
 test('VOICE_MODE defaults to simulated and ignores unknown values', () => {

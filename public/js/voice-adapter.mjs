@@ -5,10 +5,11 @@
 // Pure functions here have no browser APIs, so they are tested in node.
 
 // Which mode this page uses. ?voice=browser works only when the server allows live voice.
+// Phone mode includes live voice in the browser, so one demo can use both.
 export function resolveMode(serverMode, search = '') {
   const asked = new URLSearchParams(search).get('voice');
   if (asked === 'simulated') return { mode: 'simulated', notice: '' };
-  if (serverMode === 'browser') return { mode: 'browser', notice: '' };
+  if (serverMode === 'browser' || serverMode === 'phone') return { mode: 'browser', notice: '' };
   if (asked === 'browser') return { mode: 'simulated', notice: 'Live voice is off on this server, so the call uses the simulated voice.' };
   return { mode: 'simulated', notice: '' };
 }
