@@ -420,6 +420,8 @@ function createApp() {
   app.post('/api/reset', act(() => { store.reset(); return { ok: true }; }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+  // Any other unknown address gets a real page, with the banner and the legal links.
+  app.use((req, res) => res.status(404).sendFile(path.join(__dirname, '..', 'public', '404.html')));
   return app;
 }
 
