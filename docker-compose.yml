@@ -4,6 +4,11 @@ services:
     ports:
       - "3000:3000"
     environment:
+      # Required: the server will not start without these two (see .env.example).
+      - DATA_ENC_KEY=${DATA_ENC_KEY:?Set DATA_ENC_KEY in .env, see .env.example}
+      - ID_HASH_KEY=${ID_HASH_KEY:?Set ID_HASH_KEY in .env, see .env.example}
+      - STUDY_PASSWORD=${STUDY_PASSWORD:-}
+      - STORE_PREFIX=${STORE_PREFIX:-}
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
       - SARVAM_TTS_MODEL=${SARVAM_TTS_MODEL:-}
       - SARVAM_STT_MODEL=${SARVAM_STT_MODEL:-}

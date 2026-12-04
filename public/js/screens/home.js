@@ -75,7 +75,7 @@ const COMPARISON = [
 const FAQS = [
   {
     q: 'Does Caretaker need API keys or an internet account to run?',
-    a: 'No. Run docker compose up --build on a fresh clone with no .env file and open http://localhost:3000 in Google Chrome. Self-hosted Noto Sans fonts, seeded Indian patient courses, rule-based dictation, voice calls, and all role screens work out of the box.',
+    a: 'Only two encryption keys. Put DATA_ENC_KEY and ID_HASH_KEY in .env (see README), run docker compose up --build and open http://localhost:3000 in Google Chrome. Self-hosted Noto Sans fonts, seeded Indian patient courses, rule-based dictation, voice calls, and all role screens work out of the box.',
   },
   {
     q: 'How do patients without a smartphone use Caretaker?',

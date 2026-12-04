@@ -73,7 +73,7 @@ test('with the shared store, a call made on one instance is answered and logged 
     assert.equal(onA.outcome, 'taken');
     assert.ok((await req(a.base, 'GET', `/api/report/${meena.id}`)).body.quotes.length > logsBefore);
     // Docker's file store is not touched in shared mode.
-    assert.ok(fake.data.get('caretaker:local:ver') > '0');
+    assert.ok(fake.data.get('research:local:ver') > '0');
   } finally { a.child.disconnect(); b.child.disconnect(); fake.server.close(); }
 });
 

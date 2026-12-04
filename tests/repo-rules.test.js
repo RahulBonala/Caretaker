@@ -31,7 +31,8 @@ test('scripts/check.js SKIP_DIRS includes .impeccable and .polish', () => {
   assert.ok(check.includes("'.impeccable'") && check.includes("'.polish'"));
 });
 
-test('docker-compose.yml has no required: false and lists all optional .env.example keys', () => {
+const REQUIRED_KEYS = ['DATA_ENC_KEY', 'ID_HASH_KEY'];
+test('docker-compose.yml has no required: false and lists every .env.example key', () => {
   const compose = read('docker-compose.yml');
   assert.ok(!compose.includes('required:'), 'docker-compose.yml must not contain required:');
   const envExample = read('.env.example');
@@ -43,6 +44,10 @@ test('docker-compose.yml has no required: false and lists all optional .env.exam
     .filter((k) => k !== 'PORT' && k !== 'DATA_DIR');
   assert.ok(keys.length >= 11, 'expected at least 11 optional keys in .env.example');
   for (const k of keys) {
+    if (REQUIRED_KEYS.includes(k)) {
+      assert.ok(compose.includes(`${k}=\${${k}:?`), `docker-compose.yml must require ${k} with \${${k}:?...}`);
+      continue;
+    }
     assert.ok(
       compose.includes(`${k}=\${${k}:-}`),
       `docker-compose.yml missing ${k}=\${${k}:-}`

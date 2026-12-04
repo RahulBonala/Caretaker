@@ -4,14 +4,14 @@ Voice-first hospital after-care prototype for India (Scaler x Wispr Flow hackath
 
 ## Commands
 - `docker compose up --build`  run the app at http://localhost:3000
-- `npm test`                   intent and API tests (must pass before every commit)
+- `npm test`                   intent and API tests (must pass before every commit; makes its own throwaway keys)
 - `npm run dev`                local run without Docker
 - `npm run check`              lint, tests, line count, banned-character check
 - `npm run smoke`              starts the app and checks pages, assets, modules, keys and one dose call (pass or fail)
 
 ## Hard rules (a submission fails if any break)
-1. `docker compose up` on a fresh clone shows the main screen on port 3000. No default server page.
-2. The app starts with no `.env` and no API keys. A feature that needs a key shows "key not set". Never commit real keys. `.env.example` lists every variable with placeholders.
+1. `docker compose up` on a fresh clone, with the two encryption keys in `.env`, shows the main screen on port 3000. No default server page.
+2. Research branch: the app needs exactly two keys, `DATA_ENC_KEY` and `ID_HASH_KEY` (encryption at rest), and refuses to start without them. No other API key is needed; a feature that needs one shows "key not set". Never commit real keys. `.env.example` lists every variable with placeholders. Tests and smoke make throwaway keys (`tests/support/test-keys.js`).
 3. No native npm modules (no better-sqlite3, bcrypt, sharp, node-gyp). Pure JS only.
 4. Nothing is logged as "taken" without a spoken or pressed yes. Never guess "taken".
 5. No medical advice anywhere in UI, voice lines or docs. Health questions go to the nurse.

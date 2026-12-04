@@ -20,6 +20,7 @@ try {
 }
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'caretaker-uicheck-'));
+require('../tests/support/test-keys');
 for (const k of ['SARVAM_API_KEY', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'LLM_API_KEY', 'PUBLIC_URL']) delete process.env[k];
 const { createApp } = require('../server/app');
 const store = require('../server/store');

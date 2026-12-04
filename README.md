@@ -8,7 +8,7 @@ Voice-first hospital after-care prototype for India: patients sent home with med
 - **Live demo:** https://caretaker-seven.vercel.app
 - **Demo video (3 min):** https://youtu.be/WlWJSMk0QLU
 - **Pitch deck (PDF):** [docs/Care_Taker_pitch_deck.pdf](docs/Care_Taker_pitch_deck.pdf) (12 slides; rebuild with `node scripts/build-deck.js`)
-- **One-command run:** `docker compose up --build` -> open `http://localhost:3000` (needs no `.env` file and no API keys)
+- **One-command run:** add the two encryption keys to `.env` (see Quick start), then `docker compose up --build` -> open `http://localhost:3000`. No other API keys are needed.
 
 > Research prototype · sample data · not tested with real patients · not medical advice. Not a medical device or emergency service. In an emergency call 112.
 
@@ -62,7 +62,15 @@ App notifications fail on keypad phones and across language barriers, while nurs
 
 ## Quick start
 
-1. Run with Docker Compose (no `.env` file and no API keys required):
+1. Create `.env` with the two encryption keys. The server will not start without them. No other API keys are needed.
+
+```bash
+echo "DATA_ENC_KEY=$(openssl rand -base64 32)" > .env
+```
+
+```bash
+echo "ID_HASH_KEY=$(openssl rand -base64 32)" >> .env
+```
 
 ```bash
 docker compose up --build
@@ -76,6 +84,7 @@ docker compose up --build
 
 ```bash
 npm ci
+export DATA_ENC_KEY=$(openssl rand -base64 32) ID_HASH_KEY=$(openssl rand -base64 32)
 npm start        # http://localhost:3000
 npm run dev      # watch mode
 npm test         # unit, acceptance and HTTP API tests
@@ -189,12 +198,16 @@ Languages live as plain JSON files in `server/lang/*.json`: call lines, reply ke
 Intent priority order (first match wins, low confidence `< 0.5` or 8s silence is always `unclear`, never `taken`):
 `unwell > optOut > wantPerson > someoneElse > stopped > notEaten > later > notTaken > taken > no > yes`.
 
-## Environment variables (all optional)
+## Environment variables
 
-Caretaker starts and runs the full demo flow with **no `.env` file and no API keys**. Copy `.env.example` to `.env` only if you want to test an optional adapter; without keys, optional actions return `"key not set"`.
+Two keys are required: `DATA_ENC_KEY` and `ID_HASH_KEY`. The server refuses to start if either is missing or is not 32 bytes, base64 encoded. Everything else is optional; without its key, an optional action returns `"key not set"`. Keep the same `DATA_ENC_KEY` for the life of a store: data sealed with one key cannot be read with another.
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `DATA_ENC_KEY` | **required** | AES-256-GCM key for personal fields at rest: patient name, phone numbers, medicine names and free text. `openssl rand -base64 32` |
+| `ID_HASH_KEY` | **required** | HMAC-SHA256 key for pseudonymous IDs in study and analytics logs. `openssl rand -base64 32` |
+| `STUDY_PASSWORD` | unset | Password for the hidden `#study` settings page. Unset keeps the page locked |
+| `STORE_PREFIX` | `research:` | Prefix for every shared store (Redis) key, so builds sharing one database stay apart |
 | `PORT` | `3000` | HTTP server port |
 | `DATA_DIR` | `./data` (`/app/data` in Docker) | Directory for `db.json` |
 | `SARVAM_API_KEY` | unset | Optional Sarvam AI Indian-language TTS/STT |
@@ -211,7 +224,7 @@ Caretaker starts and runs the full demo flow with **no `.env` file and no API ke
 
 ## Limits
 
-- **Prototype on sample data only:** Do not enter real patient data. All state lives in local `data/db.json` and resets from the Nurse board.
+- **Prototype on sample data only:** Do not enter real patient data. State lives in local `data/db.json`, or in the shared Redis store on the hosted demo, with personal fields encrypted, and resets from the Nurse board.
 - **No medical advice or emergency monitoring:** Caretaker never diagnoses, recommends, or alters doses. Health concerns raise a nurse flag; in an emergency call `112`.
 - **Browser speech support:** Live microphone recognition uses `webkitSpeechRecognition` in Google Chrome over `localhost` or `HTTPS`. Other browsers fall back to typed replies, sample chips, and keypad keys (or Sarvam STT if `SARVAM_API_KEY` is configured).
 - **Voice output fallback:** Uses browser `speechSynthesis` when a matching voice is installed on the OS, then Sarvam TTS (if keyed), then `public/audio/{lang}/{lineId}.mp3` (if recorded), and always displays the spoken line on screen.

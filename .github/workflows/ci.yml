@@ -28,6 +28,11 @@ jobs:
       - name: Smoke test the running app
         run: npm run smoke
 
+      - name: Throwaway encryption keys for this run
+        run: |
+          echo "DATA_ENC_KEY=$(openssl rand -base64 32)" > .env
+          echo "ID_HASH_KEY=$(openssl rand -base64 32)" >> .env
+
       - name: Build Docker image
         run: docker compose build
 

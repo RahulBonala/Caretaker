@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node scripts/copy-assets.js && node server/index.js",
     "dev": "node scripts/copy-assets.js && node --watch server/index.js",
-    "test": "node --test tests/*.test.js",
+    "test": "node --require ./tests/support/test-keys.js --test tests/*.test.js",
     "check": "node scripts/check.js",
     "postinstall": "node scripts/copy-assets.js",
     "smoke": "node scripts/smoke.js",
