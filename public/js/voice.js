@@ -65,7 +65,7 @@ function resolveClip(lineId, clips = []) {
 
 // Describes how lines will be voiced, for the screen.
 // Prepares text so browser TTS pronounces hospital terms, meal slots, and times naturally.
-function cleanForSpeech(text, langCode) {
+export function cleanForSpeech(text, langCode) {
   let s = String(text || '');
   if (langCode === 'en' || String(langCode || '').startsWith('en')) {
     s = s
