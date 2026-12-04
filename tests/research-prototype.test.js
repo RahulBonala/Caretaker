@@ -119,10 +119,17 @@ test('every dose log and report is labelled self-reported by patient', () => {
   for (const q of r.quotes) assert.equal(q.source, 'Self-reported by patient');
 });
 
-test('flags sort dose problem, urgent, reading, stopped early, not reachable, missed, call times changed', () => {
-  const types = ['reschedule', 'missed', 'notReachable', 'stoppedEarly', 'reading', 'urgent', 'doseProblem'];
+test('flags sort into groups: needs a person, wrong dose, missed dose, unreachable, reschedule, other', () => {
+  const types = ['reading', 'stoppedEarly', 'reschedule', 'notReachable', 'missed', 'doseProblem', 'urgent'];
   const flags = types.map((type, i) => ({ type, status: 'open', createdAt: `2026-11-28T0${i}:00:00Z` }));
   assert.deepEqual(M.sortFlags(flags).map((f) => f.type), [...types].reverse());
+  assert.deepEqual(M.FLAG_GROUPS.map((g) => g.label), ['Needs a person now', 'Wrong dose', 'Missed dose', 'Unreachable', 'Reschedule', 'Other']);
+  assert.equal(M.groupOf('doseProblem').label, 'Wrong dose');
+  assert.equal(M.groupOf('missed').label, 'Missed dose');
+  assert.equal(M.groupOf('notReachable').label, 'Unreachable');
+  assert.equal(M.groupOf('reschedule').label, 'Reschedule');
+  const all = M.FLAG_GROUPS.flatMap((g) => g.types).sort();
+  assert.deepEqual(all, Object.keys(M.FLAG_ORDER).sort(), 'every flag type is in exactly one group');
 });
 
 test('each call records the study condition, and neutral tone uses the plain lines', () => {

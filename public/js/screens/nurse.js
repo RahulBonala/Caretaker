@@ -115,7 +115,14 @@ export async function refresh() {
     const phoneByPid = new Map(patients.map((p) => [p.id, p.phone || '']));
     const newFlagIds = prevFlags ? new Set(flags.filter((f) => !prevFlags.has(f.id)).map((f) => f.id)) : new Set();
     prevFlags = new Set(flags.map((f) => f.id));
-    el.querySelector('#nb-flags').innerHTML = flags.length ? flags.map((f) => flagItem(f, newFlagIds.has(f.id), phoneByPid.get(f.patientId))).join('') : `<li>${empty('No open flags. Everyone is on track.')}</li>`;
+    // A heading row before each group; the list keeps the server's sort order.
+    let lastGroup = null;
+    const rows = flags.map((f) => {
+      const head = f.group !== lastGroup ? `<li class="ct-flag-group"><h3>${esc(f.groupLabel || 'Other')}</h3><span class="small muted tabular">${flags.filter((x) => x.group === f.group).length}</span></li>` : '';
+      lastGroup = f.group;
+      return head + flagItem(f, newFlagIds.has(f.id), phoneByPid.get(f.patientId));
+    });
+    el.querySelector('#nb-flags').innerHTML = flags.length ? rows.join('') : `<li>${empty('No open flags. Everyone is on track.')}</li>`;
 
     const waiting = patients.filter((p) => !p.verified);
     el.querySelector('#nb-verify').innerHTML = waiting.length ? `<ul class="ct-list">${waiting.map(verifyItem).join('')}</ul>` : empty('Nobody is waiting.', 'shield');
@@ -196,8 +203,8 @@ function flagItem(f, isNew = false, phone = '') {
   return `<li class="ct-flag-item ${(f.type === 'urgent' || f.type === 'doseProblem') && !closed ? 'ct-flag-item--urgent' : ''} ${closed ? 'ct-flag-item--closed' : ''}${isNew ? ' ct-flag-item--enter' : ''}">
     <div class="ct-flag-item__head">${flagStatus(f)}<span class="ct-flag-item__name">${esc(f.patientName || '')}</span>${wait ? `<span class="ct-tag tabular">${esc(wait)}</span>` : ''}<span class="small muted">${when(f.createdAt)}</span></div>
     <div class="ct-flag-item__body"><p>${esc(f.reason)}</p>${words}${why}
-      ${closed ? `<p class="small muted">${esc(f.note || 'Closed')} by ${esc(f.closedBy || 'nurse')}, ${when(f.closedAt)}</p>` : ''}</div>
-    <div class="ct-flag-item__action">${closed ? '' : `${callLink}<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="close" data-id="${esc(f.id)}">${icon('check')}Called back</button>`}</div>
+      ${closed ? `<p class="small muted">Simulated: ${esc(f.note || 'Closed')} by ${esc(f.closedBy || 'nurse')}, ${when(f.closedAt)}</p>` : ''}</div>
+    <div class="ct-flag-item__action">${closed ? '' : `${callLink}<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="close" data-id="${esc(f.id)}">${icon('check')}Mark called back</button><span class="ct-tag">Simulated</span>`}</div>
   </li>`;
 }
 

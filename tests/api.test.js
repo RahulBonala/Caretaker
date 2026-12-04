@@ -63,8 +63,10 @@ test('keyed features say key not set', async () => {
 test('family report respects share with family', async () => {
   const patients = await (await fetch(base + '/api/patients')).json();
   const id = (n) => patients.find((p) => p.name.startsWith(n)).id;
+  const rid = (n) => patients.find((p) => p.name.startsWith(n)).sharing.find((x) => !x.revokedAt).id;
   assert.equal((await fetch(`${base}/api/report/${id('Arjun')}?view=family`)).status, 403);
-  const r = await (await fetch(`${base}/api/report/${id('Lakshmi')}?view=family`)).json();
+  assert.equal((await fetch(`${base}/api/report/${id('Lakshmi')}?view=family`)).status, 403, 'a family view names who is viewing');
+  const r = await (await fetch(`${base}/api/report/${id('Lakshmi')}?view=family&recipient=${rid('Lakshmi')}`)).json();
   assert.ok(r.summary.length);
 });
 

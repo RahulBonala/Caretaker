@@ -340,7 +340,10 @@ function createApp() {
     let list = db().flags;
     if (req.query.status) list = list.filter((f) => f.status === req.query.status);
     if (req.query.patientId) list = list.filter((f) => f.patientId === req.query.patientId);
-    res.json(M.sortFlags(list).map((f) => ({ ...f, label: M.FLAG_LABELS[f.type], patientName: (M.patient(db(), f.patientId) || {}).name })));
+    res.json(M.sortFlags(list).map((f) => {
+      const g = M.groupOf(f.type);
+      return { ...f, label: M.FLAG_LABELS[f.type], group: g.id, groupLabel: g.label, simulated: true, patientName: (M.patient(db(), f.patientId) || {}).name };
+    }));
   });
   app.post('/api/flags/:id/close', act((req, d) => {
     const f = d.flags.find((x) => x.id === req.params.id);
@@ -358,10 +361,22 @@ function createApp() {
     m.suggestion = await llm.suggestIntent(m.text, lang.get(m.lang).name);
     return m;
   }));
+  // The family view is per person: ?recipient=<share id> must be someone the patient shares with
+  // right now. It is checked on every request, so stopping sharing closes that view at once.
+  function familyViewer(d, req) {
+    const p = M.patient(d, req.params.patientId);
+    const rid = String(req.query.recipient || '');
+    return (p && rid && M.activeRecipients(p).find((x) => x.id === rid)) || null;
+  }
   app.get('/api/report/:patientId', (req, res) => {
     const r = report(db(), req.params.patientId);
     if (!r) return res.status(404).json({ error: 'Patient not found' });
-    if (req.query.view === 'family' && !r.patient.shareWithFamily) return res.status(403).json({ error: 'not shared', shared: false, patient: { id: r.patient.id, name: r.patient.name } });
+    if (req.query.view === 'family') {
+      const viewer = familyViewer(db(), req);
+      if (!viewer) return res.status(403).json({ error: 'not shared', shared: false, patient: { id: r.patient.id, name: r.patient.name } });
+      // A family member sees that the report is shared with them, not who else it is shared with.
+      return res.json({ ...r, viewer: { id: viewer.id, name: viewer.name, relation: viewer.relation }, sharedWith: [{ name: viewer.name, relation: viewer.relation, addedAt: viewer.addedAt }] });
+    }
     res.json(r);
   });
   app.get('/api/measures', (req, res) => res.json(measures(db())));
@@ -448,7 +463,7 @@ function createApp() {
     // ?lang=<code> translates the feedback lines; without it they stay English for clinician screens.
     const s = H.summary(db(), req.params.patientId, { lang: typeof req.query.lang === 'string' ? req.query.lang : 'en' });
     if (!s) return res.status(404).json({ error: 'Patient not found' });
-    if (req.query.view === 'family' && !s.patient.shareWithFamily) return res.status(403).json({ error: 'not shared', shared: false });
+    if (req.query.view === 'family' && !familyViewer(db(), req)) return res.status(403).json({ error: 'not shared', shared: false });
     res.json(s);
   });
   app.put('/api/ranges/:patientId', act((req, d) => H.setRanges(d, req.params.patientId, req.body || {}, (req.body || {}).doctor)));

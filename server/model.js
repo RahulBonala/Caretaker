@@ -31,12 +31,23 @@ function generateSlots(db, rx) {
   }
 }
 
-// Wrong, double or uncertain doses come first: the patient may have taken too much.
-// Not reachable (two missed in a row) is the escalation of missed, so it sits above it.
-// A changed call time is information only, so it is last.
-const FLAG_ORDER = { doseProblem: 0, urgent: 1, reading: 2, stoppedEarly: 3, notReachable: 4, missed: 5, reschedule: 6 };
+// Sorted by group (FLAG_GROUPS below): needs a person, wrong dose, missed dose, unreachable,
+// reschedule, then other (stopped early, readings).
+const FLAG_ORDER = { urgent: 0, doseProblem: 1, missed: 2, notReachable: 3, reschedule: 4, stoppedEarly: 5, reading: 6 };
 const FLAG_LABELS = { doseProblem: 'Urgent: dose problem', urgent: 'Urgent', reading: 'Reading to review', stoppedEarly: 'Stopped early',
   notReachable: 'Not reachable', missed: 'Missed', reschedule: 'Call times changed' };
+
+// The nurse board groups flags in this order. "Needs a person now" (feeling unwell, asked for a
+// person) stays above the four dose groups; stopped early and device readings come last.
+const FLAG_GROUPS = [
+  { id: 'needsPerson', label: 'Needs a person now', types: ['urgent'] },
+  { id: 'wrongDose', label: 'Wrong dose', types: ['doseProblem'] },
+  { id: 'missedDose', label: 'Missed dose', types: ['missed'] },
+  { id: 'unreachable', label: 'Unreachable', types: ['notReachable'] },
+  { id: 'reschedule', label: 'Reschedule', types: ['reschedule'] },
+  { id: 'other', label: 'Other', types: ['stoppedEarly', 'reading'] },
+];
+const groupOf = (type) => FLAG_GROUPS.find((g) => g.types.includes(type)) || FLAG_GROUPS[FLAG_GROUPS.length - 1];
 
 // Every dose record comes from what the patient said or pressed. Nothing is observed.
 const SELF_REPORTED = 'Self-reported by patient';
@@ -69,4 +80,4 @@ function currentDay(db, rx) {
 }
 
 module.exports = { nextId, patient, slot, rxOf, generateSlots, slotTime, addFlag, sortFlags, currentDay, FLAG_ORDER, FLAG_LABELS,
-  SELF_REPORTED, TONES, INITIATIVES, DEFAULT_STUDY, studyOf, conditionOf, activeRecipients, syncSharing };
+  FLAG_GROUPS, groupOf, SELF_REPORTED, TONES, INITIATIVES, DEFAULT_STUDY, studyOf, conditionOf, activeRecipients, syncSharing };

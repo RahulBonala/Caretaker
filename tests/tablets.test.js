@@ -83,7 +83,7 @@ test('1-tablet prescription: "I took two" raises a dose problem flag, logs nothi
   assert.deepEqual(c.turn.say.map((l) => l.lineId).slice(0, 1), ['nurseShortly']);
   assert.equal(await logsFor(p), 0);
   const f = await flagsFor(p);
-  assert.ok(f.some((x) => x.type === 'doseProblem' && x.words === 'I took two'));
+  assert.ok(f.some((x) => x.type === 'doseProblem' && x.words === 'I took two' && x.group === 'wrongDose' && x.groupLabel === 'Wrong dose' && x.simulated));
 });
 
 test('2-tablet prescription: "I took two" is read back, and logged only after yes', async () => {

@@ -2,6 +2,7 @@
 import { api, post, esc, icon, hm, toast, busy, config, intentStatus, callLine, paint, SLOT_LABEL, store, clockTime } from '../lib.js';
 import * as voice from '../voice.js';
 import { handset, MEANING } from '../handset.js';
+import * as choices from './choices.js';
 
 const RING_TIMEOUT_MS = 20000;
 const KEY_TIMEOUT_MS = 10000;
@@ -124,6 +125,7 @@ export function mount(root) {
             <p class="small muted">Patient calls in: the patient rings Caretaker for today's next dose instead of waiting. The clock does not move.</p>
           </div>
         </section>
+        ${choices.markup()}
         <section class="ct-card ct-understood">
           <div class="ct-card__head"><h2>What Caretaker understood</h2><p>Logged only after a yes</p></div>
           <div class="ct-phone__heard" id="ph-heard"></div>
@@ -146,6 +148,7 @@ export function mount(root) {
   // The simulated clock moves from the top of the page to right above the phone.
   const clock = document.querySelector('#view > .ct-simclock');
   if (clock) el.querySelector('#ph-device').prepend(clock);
+  choices.mount(el);
   el.querySelector('#ph-patient').addEventListener('change', (e) => selectPatient(e.target.value));
   el.querySelector('#ph-kind').addEventListener('click', (e) => {
     const b = e.target.closest('[data-kind]');
@@ -201,6 +204,7 @@ export function unmount() {
   document.removeEventListener('keydown', onKeyboard);
   token += 1;
   cleanup();
+  choices.unmount();
 }
 
 function cleanup() {
@@ -279,6 +283,7 @@ export async function refresh() {
     lastTranscriptLen = -1;
   }
   if (!el.querySelector('#ph-patient').matches(':focus')) renderSelect();
+  choices.render(p, cfg && cfg.slotTimes);
   const latest = (await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
   if (t !== token) return;
   const quiet = phase === 'idle' || phase === 'ended';

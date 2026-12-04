@@ -28,21 +28,44 @@ const req = async (method, p, body, headers = {}) => {
 };
 const byName = async (n) => (await req('GET', '/api/patients')).body.find((p) => p.name.startsWith(n));
 
-test('the patient adds and revokes report recipients; revoking closes the family view', async () => {
+test('the patient adds and revokes report recipients; revoking closes that person\'s view at once', async () => {
   const meena = await byName('Meena');
-  assert.equal((await req('GET', `/api/report/${meena.id}?view=family`)).status, 200);
+  const selvi = meena.sharing.find((r) => !r.revokedAt);
+  const fam = (rid) => req('GET', `/api/report/${meena.id}?view=family&recipient=${rid}`);
+  assert.equal((await fam(selvi.id)).status, 200);
+  assert.equal((await req('GET', `/api/report/${meena.id}?view=family`)).status, 403, 'nobody in particular sees nothing');
+  assert.equal((await fam('share_999')).status, 403, 'someone the patient never chose sees nothing');
   const added = await req('POST', `/api/patients/${meena.id}/sharing`, { name: 'Kavya', relation: 'Sister' });
   assert.equal(added.status, 200);
   const active = added.body.sharing.filter((r) => !r.revokedAt);
   assert.deepEqual(active.map((r) => r.name).sort(), ['Kavya', 'Selvi']);
+  const kavya = active.find((r) => r.name === 'Kavya');
   assert.equal((await req('POST', `/api/patients/${meena.id}/sharing`, { name: 'kavya' })).status, 400, 'no duplicates');
-  for (const r of active) assert.equal((await req('POST', `/api/patients/${meena.id}/sharing/${r.id}/revoke`)).status, 200);
+
+  // Each person sees only that the report is shared with them.
+  const seen = (await fam(kavya.id)).body;
+  assert.deepEqual(seen.sharedWith.map((x) => x.name), ['Kavya']);
+  assert.equal(seen.viewer.name, 'Kavya');
+
+  // Revoking Selvi closes Selvi's view on the very next request, and leaves Kavya's open.
+  assert.equal((await req('POST', `/api/patients/${meena.id}/sharing/${selvi.id}/revoke`)).status, 200);
+  assert.equal((await fam(selvi.id)).status, 403);
+  assert.equal((await req('GET', `/api/health/${meena.id}?view=family&recipient=${selvi.id}`)).status, 403);
+  assert.equal((await fam(kavya.id)).status, 200);
+  assert.equal((await req('GET', `/api/health/${meena.id}?view=family&recipient=${kavya.id}`)).status, 200);
+
+  assert.equal((await req('POST', `/api/patients/${meena.id}/sharing/${kavya.id}/revoke`)).status, 200);
   const after = await byName('Meena');
   assert.equal(after.shareWithFamily, false);
-  assert.equal((await req('GET', `/api/report/${meena.id}?view=family`)).status, 403);
+  assert.equal((await fam(kavya.id)).status, 403);
   const rep = await req('GET', `/api/report/${meena.id}`);
   assert.equal(rep.body.source, 'Self-reported by patient');
   assert.deepEqual(rep.body.sharedWith, []);
+  // Sharing again later makes a new grant; the revoked one stays closed.
+  const again = (await req('POST', `/api/patients/${meena.id}/sharing`, { name: 'Selvi' })).body.sharing.find((r) => r.name === 'Selvi' && !r.revokedAt);
+  assert.notEqual(again.id, selvi.id);
+  assert.equal((await fam(selvi.id)).status, 403);
+  assert.equal((await fam(again.id)).status, 200);
 });
 
 test('patient-chosen call times move pending calls and tell the nurse; care-team times refuse changes', async () => {

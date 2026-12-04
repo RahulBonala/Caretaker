@@ -4,6 +4,7 @@ import { api, esc, icon, toast, config, empty, skeleton, errorBox, progress, slo
 let el;
 let cfg;
 let pid = null;
+let rid = null;          // which family member is viewing: one of the people the patient shares with
 let loaded = false;
 let failCount = 0;
 let prevWeek = null;
@@ -25,14 +26,22 @@ export async function mount(root) {
       <div class="ct-page-head__title"><h1>Family</h1><p class="muted">A read-only view for family members, in the patient's own words.</p></div>
       <div class="ct-page-head__tools">
         <label class="ct-field ct-field--picker"><span class="ct-field__label">Patient</span><select class="ct-select" id="fa-patient"></select></label>
+        <label class="ct-field ct-field--picker"><span class="ct-field__label">Viewing as (simulated sign-in)</span><select class="ct-select" id="fa-viewer"></select></label>
         <button type="button" class="ct-btn ct-btn--secondary" id="fa-print">${icon('calendar')}Print or save this week</button>
       </div>
     </div>
     <div id="fa-body" aria-busy="true"><section class="ct-card">${skeleton(5)}</section></div>
   </div>`;
   el.querySelector('#fa-print').addEventListener('click', () => window.print());
+  el.querySelector('#fa-viewer').addEventListener('change', (e) => {
+    rid = e.target.value;
+    loaded = false;
+    prevWeek = null; prevToday = null; prevQuotes = null; prevFlags = null;
+    refresh();
+  });
   el.querySelector('#fa-patient').addEventListener('change', (e) => {
     pid = e.target.value;
+    rid = null;
     store('ct.family.pid', pid);
     loaded = false;
     prevWeek = null;
@@ -66,9 +75,20 @@ export async function refresh() {
 
     const selected = patients.find((p) => p.id === pid);
     const pLang = (selected && selected.lang) || 'en';
+    // Everyone the patient has ever shared with can try to open the view; only current ones get in.
+    const people = (selected && selected.sharing) || [];
+    if (rid && !people.some((x) => x.id === rid)) rid = null;
+    if (!rid) { const firstActive = people.find((x) => !x.revokedAt); rid = firstActive ? firstActive.id : (people[0] && people[0].id) || ''; }
+    const vsel = el.querySelector('#fa-viewer');
+    if (!vsel.matches(':focus')) {
+      vsel.innerHTML = people.length
+        ? people.map((x) => `<option value="${esc(x.id)}" ${x.id === rid ? 'selected' : ''}>${esc(x.name)}${x.relation ? ` (${esc(x.relation)})` : ''}${x.revokedAt ? ', access stopped' : ''}</option>`).join('')
+        : '<option value="">Nobody has been shared with</option>';
+    }
+    const q = `view=family&recipient=${encodeURIComponent(rid || '')}`;
     const [res, h] = await Promise.all([
-      fetch(`/api/report/${encodeURIComponent(pid)}?view=family`),
-      api(`/api/health/${encodeURIComponent(pid)}?view=family&lang=${encodeURIComponent(pLang)}`).catch(() => null),
+      fetch(`/api/report/${encodeURIComponent(pid)}?${q}`),
+      api(`/api/health/${encodeURIComponent(pid)}?${q}&lang=${encodeURIComponent(pLang)}`).catch(() => null),
     ]);
     const r = await res.json();
     if (!el) return;
@@ -78,7 +98,12 @@ export async function refresh() {
     body.removeAttribute('aria-busy');
     if (firstLoad) body.classList.add('ct-loaded-fade');
     if (res.status === 403) {
-      body.innerHTML = `<section class="ct-card">${empty(`${r.patient.name} has not shared this report. Only ${r.patient.name.split(' ')[0]} can choose who sees it, from the patient app.`, 'lock')}</section>`;
+      const viewer = people.find((x) => x.id === rid);
+      const fname = r.patient.name.split(' ')[0];
+      const msg = viewer && viewer.revokedAt
+        ? `${fname} stopped sharing this report with ${viewer.name}. Only ${fname} can share it again.`
+        : `${r.patient.name} has not shared this report. Only ${fname} can choose who sees it.`;
+      body.innerHTML = `<section class="ct-card">${empty(msg, 'lock')}</section>`;
       return;
     }
     const rx = r.courses[0];
