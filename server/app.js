@@ -62,7 +62,7 @@ function createApp() {
     return out;
   };
   app.get('/api/config', (req, res) => res.json({ keys: keys.status(), langs: lang.publicInfo(), audio: audioClips(), slots: VALID_SLOTS, slotTimes: T.SLOT_TIMES,
-    maxRings: flow.MAX_RINGS, retryMinutes: flow.RETRY_MINUTES }));
+    maxRings: flow.MAX_RINGS, retryMinutes: flow.RETRY_MINUTES, voice: { mode: keys.voiceMode() } }));
   app.get('/api/clock', (req, res) => res.json({ clock: db().clock, date: T.dateOf(db().clock), time: T.timeOf(db().clock) }));
 
   // ---- patients and prescriptions
@@ -243,7 +243,7 @@ function createApp() {
   app.post('/api/calls/:id/reply', act((req, d) => {
     const b = req.body || {};
     return flow.reply(d, call(d, req.params.id), { text: String(b.text || ''), confidence: typeof b.confidence === 'number' ? b.confidence : undefined,
-      silence: !!b.silence, via: b.via === 'typed' ? 'typed' : 'voice' });
+      silence: !!b.silence, live: b.live === true, via: b.via === 'typed' ? 'typed' : 'voice' });
   }));
   app.post('/api/calls/:id/key', act((req, d) => flow.key(d, call(d, req.params.id), (req.body || {}).key ?? null)));
 

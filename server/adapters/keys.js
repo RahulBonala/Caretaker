@@ -1,6 +1,9 @@
 'use strict';
 // Optional services only run when their keys are set. Nothing here is needed for the core flow.
 function has(...names) { return names.every((n) => !!(process.env[n] && process.env[n].trim())); }
+// The Sarvam key may also be saved under the name Sarvamapi (as on the Vercel project).
+const SARVAM_ALIAS = 'Sarvamapi';
+if (!has('SARVAM_API_KEY') && has(SARVAM_ALIAS)) process.env.SARVAM_API_KEY = process.env[SARVAM_ALIAS];
 function status() {
   return {
     sarvam: has('SARVAM_API_KEY'),
@@ -9,5 +12,12 @@ function status() {
     llm: has('LLM_API_KEY'),
   };
 }
+// How a call is voiced: simulated (default, the on-screen phone as before), browser (live voice in the
+// browser) or phone (a real phone call). Any other value means simulated.
+const VOICE_MODES = ['simulated', 'browser', 'phone'];
+function voiceMode() {
+  const v = String(process.env.VOICE_MODE || '').trim().toLowerCase();
+  return VOICE_MODES.includes(v) ? v : 'simulated';
+}
 class KeyNotSet extends Error { constructor(what) { super(`key not set: ${what}`); this.status = 503; } }
-module.exports = { has, status, KeyNotSet };
+module.exports = { has, status, KeyNotSet, voiceMode, VOICE_MODES };

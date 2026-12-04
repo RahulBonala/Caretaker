@@ -29,6 +29,8 @@ function line(code, lineId, vars = {}) {
     text: fill(native, { ...vars, slot: slotNative }),
     en: fill(en.lines[lineId], { ...vars, slot: slotEn }),
     lang: L.code,
+    // A fixed line never changes with the patient, the time or a number, so a recorded clip can say it.
+    fixed: !/\{\w+\}/.test(native),
   };
 }
 

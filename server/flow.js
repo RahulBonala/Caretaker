@@ -185,8 +185,18 @@ function unclear(db, call) {
   return say(db, call, [lang.line(code, lineId, { slot: s.slot, time: T.timeOf(call.pendingTaken ? call.pendingTaken.at : db.clock) })], 'speech');
 }
 
+function liveSilence(db, call) {
+  const { s, code } = ctx(db, call);
+  call.silences = (call.silences || 0) + 1;
+  if (call.silences >= 2) {
+    missSlot(db, s, 'No reply in a live call, silent twice');
+    return finish(db, call, 'missed', [lang.line(code, 'noKey')]);
+  }
+  return say(db, call, [lang.line(code, 'unclear', { slot: s.slot })], call.keypadMode ? 'key' : 'speech');
+}
+
 // A spoken (or typed) reply.
-function reply(db, call, { text = '', confidence, silence = false, via = 'voice' } = {}) {
+function reply(db, call, { text = '', confidence, silence = false, live = false, via = 'voice' } = {}) {
   if (call.status !== 'active') throw new FlowError('Call is not active');
   if (call.stage === 'keypad') throw new FlowError('Waiting for a key press');
   let { p, code } = ctx(db, call);
@@ -229,6 +239,8 @@ function reply(db, call, { text = '', confidence, silence = false, via = 'voice'
       : lang.line(code, call.stage === 'ask' ? 'askTaken' : 'askAgain', { slot: s.slot });
     return say(db, call, [again], call.keypadMode ? 'key' : 'speech');
   }
+  // Live voice: after 8 seconds of silence ask once more, and after a second silence end the call politely.
+  if (silence && live) return liveSilence(db, call);
   if (r.intent === 'unclear') {
     db.misheard.push({ id: M.nextId(db, 'mis'), patientId: p.id, callId: call.id, lang: code,
       text: r.text || '(silence)', confidence: r.confidence, reason: r.reason, at: db.clock, suggestion: null });
