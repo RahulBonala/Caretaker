@@ -138,3 +138,19 @@ test('a real call can be placed only when VOICE_MODE=phone', async () => {
   assert.equal(res.status, 400);
   assert.match((await res.json()).error, /VOICE_MODE=phone/);
 });
+
+test('a fixed line with a recorded .mp3 plays the clip on the phone and never calls Sarvam', async () => {
+  const real = sarvam.tts;
+  process.env.SARVAM_API_KEY = 'test';
+  let paid = 0;
+  sarvam.tts = async () => { paid += 1; return { audio: '', mime: 'audio/mpeg' }; };
+  try {
+    const line = { lineId: 'confirmed', text: 'Thank you. I have written it down.', lang: 'en', fixed: true };
+    const { verbs } = await phoneVoice.turnVerbs({ id: 'c1', turn: { seq: 1, say: [line] } }, { speechCode: 'en-IN' });
+    assert.equal(verbs, `<Play>${process.env.PUBLIC_URL}/audio/en/confirmed.mp3</Play>`);
+    assert.equal(paid, 0, 'a recorded line costs no text to speech');
+  } finally {
+    sarvam.tts = real;
+    delete process.env.SARVAM_API_KEY;
+  }
+});
