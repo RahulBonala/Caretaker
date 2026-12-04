@@ -22,8 +22,8 @@ test.before(async () => {
 test.after(() => server.close());
 test.beforeEach(() => store.reset());
 
-const req = async (method, p, body) => {
-  const r = await fetch(base + p, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+const req = async (method, p, body, headers = {}) => {
+  const r = await fetch(base + p, { method, headers: { 'content-type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined });
   return { status: r.status, body: await r.json() };
 };
 const byName = async (n) => (await req('GET', '/api/patients')).body.find((p) => p.name.startsWith(n));
@@ -73,16 +73,55 @@ test('call in opens an answered call with the intro and records who started it',
   assert.equal((await req('POST', '/api/calls/call-in', { patientId: lakshmi.id })).status, 400, 'one call at a time');
 });
 
+const STUDY = { 'x-study-password': 'test-study-pass' };
+const { pseudoId } = require('../server/crypto');
+
+test('study settings are locked without STUDY_PASSWORD, and refuse a wrong password', async () => {
+  const saved = process.env.STUDY_PASSWORD;
+  try {
+    delete process.env.STUDY_PASSWORD;
+    const unset = await req('GET', '/api/study', undefined, STUDY);
+    assert.equal(unset.status, 503);
+    assert.match(unset.body.error, /STUDY_PASSWORD not set/);
+    process.env.STUDY_PASSWORD = 'test-study-pass';
+    assert.equal((await req('GET', '/api/study')).status, 401, 'no password');
+    assert.equal((await req('GET', '/api/study', undefined, { 'x-study-password': 'guess' })).status, 401, 'wrong password');
+    const meena = await byName('Meena');
+    assert.equal((await req('PUT', `/api/study/${pseudoId(meena.id)}`, { tone: 'neutral' }, { 'x-study-password': 'guess' })).status, 401);
+    assert.equal((await req('GET', '/api/study', undefined, STUDY)).status, 200);
+  } finally { if (saved === undefined) delete process.env.STUDY_PASSWORD; else process.env.STUDY_PASSWORD = saved; }
+});
+
 test('study settings change tone and initiative, and the next call carries the condition', async () => {
+  process.env.STUDY_PASSWORD = 'test-study-pass';
   const meena = await byName('Meena');
-  const s = await req('PUT', `/api/study/${meena.id}`, { tone: 'neutral', initiative: 'agent' });
+  const pid = pseudoId(meena.id);
+  const s = await req('PUT', `/api/study/${pid}`, { tone: 'neutral', initiative: 'agent' }, STUDY);
   assert.equal(s.status, 200);
-  assert.equal((await req('PUT', `/api/study/${meena.id}`, { tone: 'friendly' })).status, 400);
+  assert.equal((await req('PUT', `/api/study/${pid}`, { tone: 'friendly' }, STUDY)).status, 400);
+  assert.equal((await req('PUT', `/api/study/${meena.id}`, { tone: 'warm' }, STUDY)).status, 400, 'the internal id is not accepted');
   const c = await req('POST', '/api/slots/next', { patientId: meena.id });
   assert.deepEqual(c.body.condition, { tone: 'neutral', initiative: 'agent' });
-  const study = (await req('GET', '/api/study')).body;
-  assert.equal(study.participants.find((p) => p.patientId === meena.id).tone, 'neutral');
+  const study = (await req('GET', '/api/study', undefined, STUDY)).body;
+  assert.equal(study.participants.find((p) => p.pseudoId === pid).tone, 'neutral');
   assert.deepEqual(study.calls[0].condition, { tone: 'neutral', initiative: 'agent' });
+});
+
+test('study and analytics logs carry pseudonymous IDs, never names, phone numbers or patient IDs', async () => {
+  process.env.STUDY_PASSWORD = 'test-study-pass';
+  const meena = await byName('Meena');
+  await req('POST', '/api/slots/next', { patientId: meena.id });
+  const pats = (await req('GET', '/api/patients')).body;
+  const study = JSON.stringify((await req('GET', '/api/study', undefined, STUDY)).body);
+  const measures = JSON.stringify((await req('GET', '/api/measures')).body);
+  for (const p of pats) {
+    for (const value of [p.name, p.phone, p.family && p.family.name, p.id]) {
+      if (!value) continue;
+      assert.ok(!study.includes(`"${value}"`), `study log holds ${value}`);
+      assert.ok(!measures.includes(`"${value}"`), `measures hold ${value}`);
+    }
+    assert.ok(study.includes(pseudoId(p.id)));
+  }
 });
 
 test('a prescription keeps a known colour and shape and drops unknown ones', async () => {

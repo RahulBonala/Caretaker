@@ -16,6 +16,8 @@ const keys = require('./adapters/keys');
 const sarvam = require('./adapters/sarvam');
 const llm = require('./adapters/llm');
 const twilio = require('./adapters/twilio');
+const { pseudoId } = require('./crypto');
+const { createHash, timingSafeEqual } = require('node:crypto');
 
 const VALID_SLOTS = T.SLOT_ORDER;
 
@@ -446,18 +448,28 @@ function createApp() {
   app.put('/api/ranges/:patientId', act((req, d) => H.setRanges(d, req.params.patientId, req.body || {}, (req.body || {}).doctor)));
 
   // ---- hidden Study settings: per-participant tone and initiative, and the condition logged on each call.
-  app.get('/api/study', (req, res) => {
+  // Locked behind STUDY_PASSWORD (sent as the x-study-password header). Unset keeps the page locked.
+  // Study rows carry pseudonymous IDs (pseudoId), never names or phone numbers.
+  const digest = (s) => createHash('sha256').update(String(s)).digest();
+  function studyGate(req, res, next) {
+    const want = process.env.STUDY_PASSWORD || '';
+    if (!want) return res.status(503).json({ error: 'STUDY_PASSWORD not set', locked: true });
+    if (!timingSafeEqual(digest(req.get('x-study-password') || ''), digest(want))) return res.status(401).json({ error: 'Wrong study password', locked: true });
+    return next();
+  }
+  const studyRow = (p) => ({ pseudoId: pseudoId(p.id), lang: p.lang, ...M.studyOf(p) });
+  app.get('/api/study', studyGate, (req, res) => {
     const d = db();
     res.json({
       tones: M.TONES, initiatives: M.INITIATIVES,
-      participants: d.patients.map((p) => ({ patientId: p.id, name: p.name, lang: p.lang, ...M.studyOf(p) })),
-      calls: [...d.calls].reverse().slice(0, 100).map((c) => ({ id: c.id, patientId: c.patientId, patientName: (M.patient(d, c.patientId) || {}).name,
+      participants: d.patients.map(studyRow),
+      calls: [...d.calls].reverse().slice(0, 100).map((c) => ({ id: c.id, pseudoId: pseudoId(c.patientId),
         startedAt: c.startedAt, initiatedBy: c.initiatedBy || 'agent', outcome: c.outcome, status: c.status, condition: c.condition || null })),
     });
   });
-  app.put('/api/study/:patientId', act((req, d) => {
-    const p = M.patient(d, req.params.patientId);
-    if (!p) throw bad('Patient not found');
+  app.put('/api/study/:pseudoId', studyGate, act((req, d) => {
+    const p = d.patients.find((x) => pseudoId(x.id) === req.params.pseudoId);
+    if (!p) throw bad('Participant not found');
     const b = req.body || {};
     const st = M.studyOf(p);
     if (b.tone !== undefined) { if (!M.TONES.includes(b.tone)) throw bad('Tone must be warm or neutral'); st.tone = b.tone; }
@@ -465,7 +477,7 @@ function createApp() {
     if (b.participantId !== undefined) st.participantId = String(b.participantId).trim() || null;
     p.study = st;
     reschedule(d, p);
-    return { patientId: p.id, name: p.name, ...st };
+    return studyRow(p);
   }));
 
   app.post('/api/reset', act(() => { store.reset(); return { ok: true }; }));
