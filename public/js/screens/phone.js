@@ -30,6 +30,7 @@ let lastChipCallId = null;
 let pageMode = 'simulated'; // simulated | browser (live voice), from VOICE_MODE and ?voice=
 let vx = null;              // the VoiceAdapter for the current call
 let voiceNote = '';
+let liveFailed = false; // live voice fell back to the simulated voice on this call
 let sentAt = 0;
 // Time from a reply (or the answer) to the first sound of Care Taker's next line, per turn.
 const voiceLog = (window.ctVoiceLog = window.ctVoiceLog || []);
@@ -337,7 +338,8 @@ function renderPhone() {
   }
   el.querySelector('#ph-live').textContent = phase === 'listening' && interim ? interim : '';
   const onPhone = !!call && call.via === 'twilio' && call.status !== 'ended';
-  const live = (!!vx && vx.mode === 'browser') || onPhone;
+  // Shown as soon as the page knows live voice is on, before any call, and hidden once it falls back.
+  const live = (pageMode === 'browser' && !liveFailed) || onPhone;
   paint(el.querySelector('#ph-voice'), live ? `<span class="ct-status ct-status--taken">${icon(onPhone ? 'phone' : 'mic')}${onPhone ? 'Live phone call' : 'Live voice'}</span>` : '');
   paint(el.querySelector('#ph-voicenote'), voiceNote ? `<div class="ct-notice ct-notice--warn" role="status">${icon('alert')}<p>${esc(voiceNote)}</p></div>` : '');
   el.querySelector('#ph-heard-empty').hidden = !!heard || doseChipState(call) !== 'none';
@@ -450,7 +452,9 @@ async function answer() {
   clearTimeout(ringTimer);
   setPhase('processing');
   try {
+    liveFailed = false;
     vx = createVoice(pageMode, { onFallback: (err) => {
+      liveFailed = true;
       voiceNote = `Live voice stopped (${err && err.message ? err.message : 'no reason given'}). The call goes on with the simulated voice.`;
       renderPhone();
     } });
