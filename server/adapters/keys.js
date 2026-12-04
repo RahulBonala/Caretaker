@@ -9,6 +9,7 @@ function status() {
     sarvam: has('SARVAM_API_KEY'),
     twilio: has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM'),
     twilioPublicUrl: has('PUBLIC_URL'),
+    demoCallTo: has('DEMO_CALL_TO'),
     llm: has('LLM_API_KEY'),
   };
 }

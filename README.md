@@ -175,6 +175,7 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 | `TWILIO_ACCOUNT_SID` | unset | Optional Twilio account SID for placing a real phone call |
 | `TWILIO_AUTH_TOKEN` | unset | Optional Twilio auth token |
 | `TWILIO_FROM` | unset | Optional Twilio caller number |
+| `DEMO_CALL_TO` | unset | The phone a real call rings, for example your own verified number. Sample patients are never dialled |
 | `PUBLIC_URL` | unset | Public HTTPS URL of this server for Twilio speech/DTMF webhooks |
 | `LLM_API_KEY` | unset | Optional API key to suggest an intent label on the Nurse board Misheard list |
 | `LLM_MODEL` | `claude-haiku-5-5` | Model name used by the optional misheard-intent helper |
@@ -186,7 +187,7 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 - **No medical advice or emergency monitoring:** Care Taker never diagnoses, recommends, or alters doses. Health concerns raise a nurse flag; in an emergency call `112`.
 - **Browser speech support:** Live microphone recognition uses `webkitSpeechRecognition` in Google Chrome over `localhost` or `HTTPS`. Other browsers fall back to typed replies, sample chips, and keypad keys (or Sarvam STT if `SARVAM_API_KEY` is configured).
 - **Voice output fallback:** Uses browser `speechSynthesis` when a matching voice is installed on the OS, then Sarvam TTS (if keyed), then `public/audio/{lang}/{lineId}.mp3` (if recorded), and always displays the spoken line on screen.
-- **Real phone calls:** Require `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, and a reachable `PUBLIC_URL`.
+- **Real phone calls:** Require `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, `DEMO_CALL_TO`, and a reachable `PUBLIC_URL`.
 
 ## Documentation
 

@@ -16,9 +16,19 @@ async function placeCall(to, callId) {
     headers: { authorization: 'Basic ' + Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64'), 'content-type': 'application/x-www-form-urlencoded' },
     body,
   });
-  if (!res.ok) throw new Error(`Twilio call failed with ${res.status}`);
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const e = await res.json();
+      detail = [e.code && `code ${e.code}`, e.message && hideNumbers(e.message)].filter(Boolean).join(': ');
+    } catch { detail = ''; }
+    throw Object.assign(new Error(`Twilio call failed with ${res.status}${detail ? ` (${detail})` : ''}`), { userError: true });
+  }
   return res.json();
 }
+
+// Twilio's error text can repeat the dialled number; the page never shows a phone number.
+function hideNumbers(s) { return String(s).replace(/\+?\d[\d\s().-]{5,}\d/g, 'the number'); }
 
 // TwiML for one turn of the flow. `said` holds ready-made verbs for the lines (see phone-voice.js);
 // without it the lines use Twilio's own voice.
@@ -32,4 +42,4 @@ function twiml(call, langInfo, said) {
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : 8}"${speech} language="${esc(langInfo.speechCode)}" action="${esc(base)}/api/twilio/gather?callId=${esc(call.id)}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?callId=${esc(call.id)}&amp;silence=1</Redirect></Response>`;
 }
 
-module.exports = { placeCall, twiml };
+module.exports = { placeCall, twiml, hideNumbers };

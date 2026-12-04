@@ -138,3 +138,62 @@ test('a real call can be placed only when VOICE_MODE=phone', async () => {
   assert.equal(res.status, 400);
   assert.match((await res.json()).error, /VOICE_MODE=phone/);
 });
+
+// Twilio's API, faked: records what a real call would send and answers as told.
+function fakeTwilio(reply) {
+  const real = global.fetch;
+  const sent = [];
+  global.fetch = async (url, opts) => {
+    if (String(url).startsWith('https://api.twilio.com/')) {
+      sent.push(Object.fromEntries(new URLSearchParams(String(opts.body))));
+      return new Response(JSON.stringify(reply.body), { status: reply.status, headers: { 'content-type': 'application/json' } });
+    }
+    return real(url, opts);
+  };
+  return { sent, restore: () => { global.fetch = real; } };
+}
+
+test('a real call rings only DEMO_CALL_TO, never the sample patient number', async () => {
+  process.env.VOICE_MODE = 'phone';
+  delete process.env.DEMO_CALL_TO;
+  try {
+    const off = await fetch(`${base}/api/twilio/call/pat_1`, { method: 'POST' });
+    assert.equal(off.status, 503);
+    assert.match((await off.json()).error, /DEMO_CALL_TO/);
+
+    process.env.DEMO_CALL_TO = '+919999999999';
+    const tw = fakeTwilio({ status: 201, body: { sid: 'CAtest' } });
+    try {
+      const res = await fetch(`${base}/api/twilio/call/pat_1`, { method: 'POST' });
+      assert.equal(res.status, 200);
+      assert.equal(tw.sent.length, 1);
+      assert.equal(tw.sent[0].To, '+919999999999');
+      assert.equal(tw.sent[0].From, '+10000000000');
+      assert.equal((await res.json()).via, 'twilio');
+    } finally { tw.restore(); }
+  } finally {
+    delete process.env.VOICE_MODE;
+    delete process.env.DEMO_CALL_TO;
+  }
+});
+
+test('a refused real call shows Twilio\'s reason without the number, and leaves no call open', async () => {
+  process.env.VOICE_MODE = 'phone';
+  process.env.DEMO_CALL_TO = '+919999999999';
+  const tw = fakeTwilio({ status: 400, body: { code: 21219, message: "The number +91 99999 99999 is unverified. Trial accounts may only make calls to verified numbers." } });
+  try {
+    const openBefore = flow.activeCall(store.get(), 'pat_127');
+    assert.equal(openBefore, null);
+    const res = await fetch(`${base}/api/twilio/call/pat_127`, { method: 'POST' });
+    assert.equal(res.status, 400);
+    const { error } = await res.json();
+    assert.match(error, /code 21219/);
+    assert.match(error, /unverified/);
+    assert.doesNotMatch(error, /9999/);
+    assert.equal(flow.activeCall(store.get(), 'pat_127'), null);
+  } finally {
+    tw.restore();
+    delete process.env.VOICE_MODE;
+    delete process.env.DEMO_CALL_TO;
+  }
+});

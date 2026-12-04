@@ -425,7 +425,7 @@ async function realCall(btn) {
     toast('Calling the real phone');
     call = c;
   } catch (err) {
-    errEl.innerHTML = `${icon('alert')}${esc(err.status === 503 ? `${err.message}. Add Twilio keys and PUBLIC_URL to .env to place a real call.` : err.message)}`;
+    errEl.innerHTML = `${icon('alert')}${esc(err.status === 503 ? `${err.message}. Add the Twilio keys, DEMO_CALL_TO and PUBLIC_URL to place a real call.` : err.message)}`;
   }
 }
 

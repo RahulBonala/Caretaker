@@ -301,11 +301,20 @@ function createApp() {
     if (!st.twilio) throw new keys.KeyNotSet('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM');
     if (!st.twilioPublicUrl) throw new keys.KeyNotSet('PUBLIC_URL');
     if (keys.voiceMode() !== 'phone') throw bad('Real phone calls are off. Set VOICE_MODE=phone to place one.');
+    // Patients here are sample data with made-up numbers, so a real call only ever rings the
+    // demo phone set in DEMO_CALL_TO (on a Twilio trial, a verified caller ID).
+    if (!st.demoCallTo) throw new keys.KeyNotSet('DEMO_CALL_TO');
     const p = M.patient(d, req.params.patientId);
     if (!p) throw bad('Patient not found');
+    const before = JSON.stringify(d);
     const c = flow.startNext(d, p.id);
     c.via = 'twilio';
-    await twilio.placeCall(p.phone, c.id);
+    try {
+      await twilio.placeCall(process.env.DEMO_CALL_TO, c.id);
+    } catch (err) {
+      Object.assign(d, JSON.parse(before)); // the call never rang: undo it, so the patient is not left mid-call
+      throw err;
+    }
     return c;
   }));
   // A real phone call is a live call: same call logic, same safeguards, same silence rule.
