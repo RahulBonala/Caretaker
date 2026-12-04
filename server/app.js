@@ -28,15 +28,17 @@ function createApp() {
   app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
 
   const db = () => store.get();
+  // Shared mode: each /api request works on its own copy of the state, loaded fresh (see store.js).
+  app.use('/api', store.middleware());
 
   // Wraps a mutating handler: run, save, reply. Errors become 400 (or 503 for "key not set").
+  // In shared mode, if another request saved first, the change runs again on the fresh state.
   const act = (fn) => async (req, res) => {
     try {
-      const out = await fn(req, db());
-      store.save();
+      const out = await store.change(() => fn(req, db()));
       res.json(out);
     } catch (err) {
-      const status = err.status || (err instanceof flow.FlowError || err instanceof H.HealthError || err.userError ? 400 : 500);
+      const status = err.status || (err instanceof store.StoreConflict ? 409 : err instanceof flow.FlowError || err instanceof H.HealthError || err.userError ? 400 : 500);
       if (status === 500) console.error(err);
       res.status(status).json({ error: err.message });
     }
@@ -307,32 +309,41 @@ function createApp() {
     return c;
   }));
   // A real phone call is a live call: same call logic, same safeguards, same silence rule.
+  // Each change goes through the shared store, so any server instance can take the next turn.
   const HANGUP = '<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>';
   const twimlReply = async (res, c) => {
     const L = lang.get(M.patient(db(), c.patientId).lang);
     const { verbs, fellBack } = await phoneVoice.turnVerbs(c, L);
     if (fellBack && !c.voiceFallback) {
-      c.voiceFallback = true;
-      c.transcript.push({ who: 'system', text: `Natural voice unavailable (${fellBack}). Twilio's voice is used for those lines.`, at: db().clock });
+      await store.change(() => {
+        const x = call(db(), c.id);
+        if (x.voiceFallback) return x;
+        x.voiceFallback = true;
+        x.transcript.push({ who: 'system', text: `Natural voice unavailable (${fellBack}). Twilio's voice is used for those lines.`, at: db().clock });
+        return x;
+      });
     }
-    store.save();
     res.type('text/xml').send(twilio.twiml(c, L, verbs));
   };
   const twilioOnly = (req, res, next) => (phoneVoice.validRequest(req) ? next() : res.status(403).type('text/xml').send(HANGUP));
   app.post('/api/twilio/voice', twilioOnly, async (req, res) => {
     try {
-      const c = call(db(), req.query.callId);
-      await twimlReply(res, c.status === 'ringing' ? flow.answer(db(), c) : c);
+      const c = await store.change(() => {
+        const x = call(db(), req.query.callId);
+        return x.status === 'ringing' ? flow.answer(db(), x) : x;
+      });
+      await twimlReply(res, c);
     } catch (err) { res.status(400).type('text/xml').send(HANGUP); }
   });
   app.post('/api/twilio/gather', twilioOnly, async (req, res) => {
     try {
-      const c = call(db(), req.query.callId);
-      const b = req.body || {};
-      let out;
-      if (b.Digits) out = flow.key(db(), c, b.Digits);
-      else if (req.query.silence || !b.SpeechResult) out = c.stage === 'keypad' ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
-      else out = flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined, live: true });
+      const out = await store.change(() => {
+        const c = call(db(), req.query.callId);
+        const b = req.body || {};
+        if (b.Digits) return flow.key(db(), c, b.Digits);
+        if (req.query.silence || !b.SpeechResult) return c.stage === 'keypad' ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
+        return flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined, live: true });
+      });
       await twimlReply(res, out);
     } catch (err) { res.status(400).type('text/xml').send(HANGUP); }
   });
