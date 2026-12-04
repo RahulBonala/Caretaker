@@ -38,7 +38,7 @@ Caretaker is built to study one question: what makes older adults trust, and kee
 - **Languages**, as the site lists them:
   - Reviewed: English.
   - AI translated, not yet reviewed by native speakers: Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu.
-  - Planned (not built): French, Canadian French (Québec), Spanish, Mandarin, Arabic. Planned for future research with older adults in Canada; each will be reviewed by native speakers before use. There are no translations, voices or code for these yet.
+  - Planned (not built): French (including Quebec French), Spanish, Mandarin, Arabic. There are no translations, voices or code for these yet.
 - A patient who calls in hears "Hello, this is Caretaker, an automated assistant." (no "calling for").
 - "Twice" escalates only as a double dose: next to a past-tense "took" and with no "a day" or "daily". "Twice a day" never goes to the nurse. "Took two", "double dose" and "took it again" always do, so a patient whose dose is two tablets and says "I took two" will also get a nurse call. The recorded `greeting` and `nurseComing` clips use old wording and are no longer played; `intro`, `readbackRx`, `confirmAsk` and `nurseShortly` need recording.
 
@@ -96,7 +96,7 @@ npm run check    # syntax, pure-JS deps, env vars, secrets, dashes, design token
 Open `http://localhost:3000` to explore both the public product website and the live clinical application (every screen shares the same live state and polls every 2 seconds):
 
 ### Product views
-The top bar holds only the brand (home), the **Features** menu of role screens and **Call**. Tour, the mobile app showcase and Health devices still work by link but are not in the top bar.
+The top bar holds only the brand (home), the **Features** menu of role screens and **Call**. On the research build the unfinished Tour, mobile app showcase and Health devices screens are not linked from anywhere; their files stay in the repo.
 - **Home (`#home`):** Editorial product landing page with an interactive hero phone call demonstrating the pending-to-confirmed dose chip (`ct-dose-chip`), Care cards for Nurse, Doctor, and Family, a 4-step scroll story per role, an interactive 11-language circle, and FAQ.
 - **Features menu:** Quick dropdown linking all five clinical role screens (**Hospital desk**, **Nurse board**, **Patient phone**, **Family**, **Doctor**).
 - **Tour (`#tour`):** Three-track interactive walkthrough (**For patients and families**, **For doctors and nurses**, and **How it works overall**) with live spoken-phrase, read-back dose chip, and prescription-dictation testers.

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/css/components.css">
 </head>
 <body>
-<p class="ct-research-strip" role="note"><svg class="ct-icon" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span>Research prototype · sample data · not tested with real patients · not medical advice</span></p>
+<p class="ct-research-strip" role="note"><svg class="ct-icon" aria-hidden="true" focusable="false"><use href="#i-info"/></svg><span>Research prototype. Sample data. Not tested with patients. Not medical advice.</span></p>
 <svg width="0" height="0" class="visually-hidden" aria-hidden="true" focusable="false">
   <symbol id="i-mark" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 14.6l-2.4-2.3a1.5 1.5 0 0 1 2.1-2.2l.3.3.3-.3a1.5 1.5 0 0 1 2.1 2.2z"/><path d="M10.5 18.5h3"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5v.5"/></symbol>
@@ -49,6 +49,7 @@
   <div class="ct-notice ct-notice--warn"><svg class="ct-icon" aria-hidden="true"><use href="#i-alert"/></svg><p><strong>Prototype draft. Not legal advice. To be reviewed by a lawyer before any real use.</strong></p></div>
   <h1>Privacy policy</h1>
   <p class="muted">Last updated 27 November 2026</p>
+  <p><strong>Personal data is encrypted in transit and at rest, sensitive fields are encrypted individually, study logs use pseudonymous IDs, and the patient controls who can see their report.</strong></p>
   <h2>1. What is collected</h2>
   <ul>
     <li>Patient name, age, phone number and phone type</li>
@@ -68,12 +69,12 @@
   <h2>4. Who sees what</h2>
   <ul>
     <li><strong>The patient</strong> hears the calls and can ask the hospital for their record.</li>
-    <li><strong>Family</strong> sees the dose record and the patient's words only if "Share with family" is turned on.</li>
+    <li><strong>Family and friends</strong> see the dose record and the patient's words only if the patient chose to share with that person. The patient can stop sharing with anyone at any time, and that person's view closes at once.</li>
     <li><strong>Nurses</strong> see patients, flags, replies and consent, to verify prescriptions and call back.</li>
     <li><strong>Doctors</strong> see course completion and flags with the patient's words.</li>
   </ul>
-  <h2>5. Retention</h2>
-  <p>The prototype keeps data only in the local file <code>data/db.json</code> on the machine that runs it. "Reset sample data" on the nurse board deletes it and restores the sample patients.</p>
+  <h2>5. Storage and retention</h2>
+  <p>Run locally, the prototype keeps data in the file <code>data/db.json</code> on the machine that runs it. The hosted demo keeps it in a Redis store. In both, the patient's name, phone numbers, medicine names and free text (notes, the patient's words, call transcripts) are each encrypted with AES-256-GCM. Study and analytics logs identify participants by a pseudonymous ID, not by name or phone number. "Reset sample data" on the nurse board deletes the data and restores the sample patients.</p>
   <h2>6. No selling, no advertising</h2>
   <p>Data is never sold and never used for advertising.</p>
   <h2>7. Children</h2>

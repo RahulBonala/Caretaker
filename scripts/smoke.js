@@ -68,7 +68,7 @@ const fail = (m) => { failed++; console.log(`FAIL  ${m}`); };
     // Config: languages present, keys off
     const cfg = JSON.parse((await get('/api/config')).text);
     cfg.langs.length >= 4 ? pass(`${cfg.langs.length} languages configured`) : fail('fewer than 4 languages');
-    Object.values(cfg.keys).every((v) => v === false) ? pass('starts with no keys') : fail('a key is set in the smoke run');
+    Object.values(cfg.keys).every((v) => v === false) ? pass('starts with no optional API keys') : fail('a key is set in the smoke run');
     const tts = await fetch(base + '/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'hi', lang: 'te' }) });
     tts.status === 503 && (await tts.json()).error.includes('key not set') ? pass('keyed feature says "key not set"') : fail('keyed feature without a key');
 

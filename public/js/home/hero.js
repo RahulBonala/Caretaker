@@ -192,13 +192,12 @@ export function heroMarkup() {
   return `
     <section class="ct-hero2" aria-labelledby="home-title" data-hero-scene data-phase="idle">
       <div class="ct-hero2__copy">
-        <p class="ct-eyebrow">Voice-first after-care for India</p>
-        <h1 id="home-title" class="ct-hero2__title">
-          <span class="ct-hero__sentence">Just answer the call.</span>
-          <span class="ct-hero__sentence"><em class="ct-hero__serif-italic">Every dose, confirmed.</em></span>
+        <p class="ct-eyebrow">Research prototype</p>
+        <h1 id="home-title" class="ct-hero2__title ct-hero2__title--question">
+          <span class="ct-hero__sentence">Care or surveillance?</span>
+          <span class="ct-hero__sentence ct-hero__sub">How patient control and error recovery shape older adults' trust in a proactive voice assistant.</span>
         </h1>
         <div class="ct-hero2__rx ct-hero2__rx--wide">${doctorMarkup('wide')}</div>
-        <p class="ct-hero2__one">Built to study one question: what makes older adults trust, and keep answering, a voice agent's medication calls beyond the first week?</p>
         <p class="ct-hero2__lead">Caretaker calls patients at every dose time after they leave hospital. It reads each dose back, logs it only after a yes, and turns every call into Care cards for the nurse, doctor and family.</p>
         <div class="ct-hero__ctas">
           <a class="ct-btn ct-btn--hero-cta" href="#phone">${icon('phone')}<span>Try a call</span></a>

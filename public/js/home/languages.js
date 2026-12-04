@@ -16,18 +16,18 @@ const LIT = 2700;     // how long the pill stays lit
 const SWAP = 170;     // caption fade out before the text changes
 const DEFAULT_LINE = 'One call, every language';
 // Text only: none of these has translations, voices or code yet.
-const PLANNED = ['French', 'Canadian French (Québec)', 'Spanish', 'Mandarin', 'Arabic'];
+const PLANNED = ['French (including Quebec French)', 'Spanish', 'Mandarin', 'Arabic'];
 let ctl = null;
 
 function pill(l, showReview) {
   const review = showReview && !l.reviewed;
   const en = l.name && l.name !== l.nativeName ? `<span class="ct-lring__en">${esc(l.name)}</span>` : '';
-  const attrs = review ? ' tabindex="0" data-tip="Not yet reviewed"' : '';
+  const attrs = review ? ' tabindex="0" data-tip="Native speaker review pending"' : '';
   return `<li class="ct-lring__item" data-code="${esc(l.code)}" data-native="${esc(l.nativeName)}">`
     + '<span class="ct-lring__spoke" aria-hidden="true"></span>'
     + `<span class="ct-lring__turn"><span class="ct-lring__pill${review ? ' ct-lring__pill--review' : ''}"${attrs}>`
     + `<span class="ct-lring__native" lang="${esc(l.code)}">${esc(l.nativeName)}</span>${en}`
-    + (review ? '<span class="ct-lring__dot" aria-hidden="true"></span><span class="visually-hidden">, under review</span>' : '')
+    + (review ? '<span class="ct-lring__dot" aria-hidden="true"></span><span class="visually-hidden">, native speaker review pending</span>' : '')
     + '</span></span></li>';
 }
 
@@ -43,9 +43,6 @@ export function languagesMarkup(langs) {
   const showReview = someReviewed && list.some((l) => !l.reviewed);
   const ringCls = [`ct-lring--n${n}`, n % 2 ? 'ct-lring--odd' : '', n >= 8 ? 'ct-lring--many' : '', n >= 13 ? 'ct-lring--lots' : '']
     .filter(Boolean).join(' ');
-  const reviewed = langs.filter((l) => l.reviewed);
-  const drafted = langs.filter((l) => !l.reviewed);
-  const names = (ls) => ls.map((l) => esc(l.name)).join(', ');
   return `
     <section class="ct-band ct-band--surface ct-langband" id="languages" aria-labelledby="lang-title">
       <div class="ct-page">
@@ -59,10 +56,9 @@ export function languagesMarkup(langs) {
               <li>${icon('tick')}<span>Switches language mid-call, from the reply itself</span></li>
             </ul>
             <dl class="ct-langgroups" aria-label="Language status">
-              <div class="ct-langgroups__row"><dt>Reviewed</dt><dd>${reviewed.length ? names(reviewed) : 'None yet'}</dd></div>
-              <div class="ct-langgroups__row"><dt>AI translated, not yet reviewed by native speakers</dt><dd>${drafted.length ? names(drafted) : 'None'}</dd></div>
-              <div class="ct-langgroups__row ct-langgroups__row--planned"><dt>Planned (not built)</dt><dd>${PLANNED.map(esc).join(', ')}
-                <p class="small muted">Planned for future research with older adults in Canada; each will be reviewed by native speakers before use.</p></dd></div>
+              <div class="ct-langgroups__row"><dt>Works end to end: call, reply, read-back and log</dt>
+                <dd><ul class="ct-langgroups__list">${langs.map((l) => `<li>${esc(l.name)}${l.reviewed ? '' : ', <span class="muted">native speaker review pending</span>'}</li>`).join('')}</ul></dd></div>
+              <div class="ct-langgroups__row ct-langgroups__row--planned"><dt>Planned (not built)</dt><dd>${PLANNED.map(esc).join(', ')}</dd></div>
             </dl>
           </div>
           <div class="ct-lring ${ringCls}" data-lring>

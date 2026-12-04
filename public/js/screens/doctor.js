@@ -44,7 +44,7 @@ export async function mount(root) {
       </form>
     </section>
     <section class="ct-card">
-      <div class="ct-card__head"><h2 class="ct-section-title">${icon('flag')}Flags with the patient's words</h2></div>
+      <div class="ct-card__head"><h2 class="ct-section-title">${icon('flag')}Flags with the patient's words</h2><p>Self reported. Nurse callbacks are simulated</p></div>
       <ul class="ct-flag-list" id="dr-flags" aria-busy="true"><li>${skeleton(3)}</li></ul>
     </section>
   </div>`;

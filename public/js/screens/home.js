@@ -1,7 +1,6 @@
 // Home: hero with a live dose call, the pinned "how a call becomes care" story, languages,
 // one screen per role (pinned), every device, the fixed rules, tour, apps, comparison and FAQ.
 import { esc, icon, config } from '../lib.js';
-import { renderTourWidget } from './tour.js';
 import { heroMarkup, peopleMarkup, mountHero, unmountHero } from '../home/hero.js';
 import { howMarkup, mountHow, unmountHow } from '../home/how.js';
 import { featuresMarkup } from '../home/features.js';
@@ -31,10 +30,10 @@ const UNKNOWNS = [
 
 const promises = (indian) => [
   ['A nurse verifies first', 'In this prototype, no call goes out until a nurse checks the prescription and the recorded consent. Hospital verification is planned.'],
-  ['The patient\'s own language', `${indian} Indian languages and English, picked from a list or detected from the reply. Wording is not yet reviewed by native speakers.`],
+  ['The patient\'s own language', `${indian} Indian languages and English, picked from a list or detected from the reply. Native speaker review pending.`],
   ['Read back before logging', 'Caretaker repeats the dose and the time. Only a spoken yes or a pressed 1 logs it.'],
   ['Unclear is never taken', 'Low confidence or eight seconds of silence asks again, then offers the keypad.'],
-  ['Health questions go to a person', 'Feeling unwell, a wrong or double dose, or not being sure raises an urgent flag for the nurse.'],
+  ['Health questions go to a person', 'Feeling unwell, a wrong or double dose, or not being sure raises an urgent flag for the nurse. In this prototype the nurse callback is simulated.'],
   ['Stop at any time', 'Saying "stop calls" or pressing 9 ends the calls and tells the care team.'],
   ['One record, chosen by the patient', 'Nurse and doctor see the record. Anyone else only if the patient shares it, and every entry is labelled self-reported by patient.'],
 ];
@@ -79,7 +78,7 @@ const FAQS = [
   },
   {
     q: 'How do patients without a smartphone use Caretaker?',
-    a: 'Patients on basic keypad phones receive a normal voice call in their language and answer by speaking or pressing 1 (taken), 2 (call later), 3 (speak to a nurse), or 9 (stop calls). Smartphone users and family members can also open the Mobile app prototype (#mobile).',
+    a: 'Patients on basic keypad phones receive a normal voice call in their language and answer by speaking or pressing 1 (taken), 2 (call later), 3 (speak to a nurse), or 9 (stop calls).',
   },
   {
     q: 'Why does Caretaker ask for confirmation after a patient already said they took the medicine?',
@@ -95,7 +94,7 @@ const FAQS = [
   },
   {
     q: 'Can family members see the patient\'s dose record automatically?',
-    a: 'No. The patient picks who sees their report in the patient app, and can stop sharing with anyone at any time. Nurses cannot turn sharing on for them. You can test both states right away: Lakshmi Devi and Meena share their weekly report, while Arjun\'s Family view is locked.',
+    a: 'No. The patient picks who sees their report, and can stop sharing with anyone at any time. Nurses cannot turn sharing on for them. You can test both states right away: Lakshmi Devi and Meena share their weekly report, while Arjun\'s Family view is locked.',
   },
   {
     q: 'How do you add another Indian language such as Assamese or Konkani?',
@@ -170,63 +169,6 @@ export async function mount(root, params) {
       </div>
     </section>
 
-    <section class="ct-band" id="tour-band" aria-labelledby="tour-band-title">
-      <div class="ct-band__inner">
-        <div class="ct-section-head ct-reveal">
-          <div class="ct-section-head__copy">
-            <span class="ct-eyebrow">Interactive tour</span>
-            <h2 id="tour-band-title" class="ct-section-title-lg">See Caretaker in three minutes.</h2>
-            <p class="muted">Four short chapters: patients, families, nurses and doctors. Sample data, nothing to install.</p>
-          </div>
-          <a class="ct-btn ct-btn--ghost" href="#tour">Open full-screen tour${icon('arrow-right')}</a>
-        </div>
-        <div id="home-tour-mount" class="ct-reveal ct-reveal--delay-1"></div>
-      </div>
-    </section>
-
-    <section class="ct-band ct-band--surface" aria-labelledby="personas-title">
-      <div class="ct-band__inner">
-        <div class="ct-section-head ct-reveal">
-          <div class="ct-section-head__copy">
-            <span class="ct-eyebrow">Mobile app, both personas</span>
-            <h2 id="personas-title" class="ct-section-title-lg">Designed for patients at home and clinicians on the ward.</h2>
-            <p class="muted">Explore the interactive mobile application with onboarding tour, sample OTP sign-in, first-time setup, and live call and triage tabs.</p>
-          </div>
-        </div>
-        <div class="ct-grid" data-reveal-group>
-          <section class="ct-card ct-col-6 ct-persona">
-            <span class="ct-eyebrow">Tour, login, setup, call</span>
-            <h3 class="ct-section-title">${icon('phone')}Patient and family mobile app</h3>
-            <p class="muted">Walk through language selection, discharge code sign-in, meal-slot setup, family sharing control, and a live spoken or keypad dose call for Lakshmi Devi, Arjun, or Meena.</p>
-            <ul class="ct-list">
-              <li><span>3-slide onboarding tour in plain language</span><span class="small muted">Included</span></li>
-              <li><span>Sample 4-digit discharge OTP login (code 4210)</span><span class="small muted">Zero SMS keys</span></li>
-              <li><span>Live meal-slot schedule, voice call, and family view</span><span class="small muted">Real API</span></li>
-            </ul>
-            <div class="ct-row ct-persona__actions">
-              <a class="ct-btn ct-btn--primary" href="#mobile?persona=patient">Launch patient app${icon('arrow-right')}</a>
-              <a class="ct-btn ct-btn--secondary" href="#phone">Try the keypad phone</a>
-            </div>
-          </section>
-
-          <section class="ct-card ct-col-6 ct-persona">
-            <span class="ct-eyebrow">Tour, ward login, triage</span>
-            <h3 class="ct-section-title">${icon('stethoscope')}Doctor and nurse clinician app</h3>
-            <p class="muted">Built for ward nurses verifying discharge schedules and doctors checking course completion and patient-reported flags between rounds.</p>
-            <ul class="ct-list">
-              <li><span>Clinician tour, staff sign-in, and ward alert setup</span><span class="small muted">Included</span></li>
-              <li><span>One-tap Verify and priority flag callbacks with quotes</span><span class="small muted">Live sync</span></li>
-              <li><span>Course completion % and mobile voice Rx enrollment</span><span class="small muted">Real API</span></li>
-            </ul>
-            <div class="ct-row ct-persona__actions">
-              <a class="ct-btn ct-btn--primary" href="#mobile?persona=doctor">Launch clinician app${icon('arrow-right')}</a>
-              <a class="ct-btn ct-btn--secondary" href="#doctor">Open the doctor view</a>
-            </div>
-          </section>
-        </div>
-      </div>
-    </section>
-
     <section class="ct-band" aria-labelledby="cmp-title">
       <div class="ct-band__inner ct-stack--lg">
         <div class="ct-section-head__copy ct-reveal">
@@ -270,7 +212,6 @@ export async function mount(root, params) {
     </section>
   `;
 
-  renderTourWidget(el.querySelector('#home-tour-mount'), { initialTrack: 'patients' });
   mountHero(el);
   mountHow(el);
   mountLanguages(el);

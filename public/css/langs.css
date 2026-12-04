@@ -415,3 +415,5 @@
 .ct-langgroups__row--planned { border-style: dashed; background: transparent; }
 .ct-langgroups__row--planned dd { color: var(--color-ink-muted); }
 .ct-langgroups__row--planned p { margin-top: var(--space-2); }
+
+.ct-langgroups__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }

@@ -25,7 +25,7 @@ test('healthz, main website, tour, and mobile app modules', async () => {
   assert.deepEqual(await (await fetch(base + '/healthz')).json(), { ok: true });
   const html = await (await fetch(base + '/')).text();
   assert.match(html, /Caretaker/);
-  assert.match(html, /Research prototype · sample data · not tested with real patients · not medical advice/);
+  assert.ok(html.includes('Research prototype. Sample data. Not tested with patients. Not medical advice.'));
   assert.doesNotMatch(html, /hospital-verified/i);
   for (const mod of ['/js/screens/home.js', '/js/screens/tour.js', '/js/screens/mobile.js']) {
     const r = await fetch(base + mod);

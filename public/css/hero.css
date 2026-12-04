@@ -300,3 +300,6 @@
   .ct-hcall__card::before, .ct-hcall__card::after, .ct-live, .ct-live *, .ct-live::after { animation: none !important; transition: none !important; }
   .ct-live__tick path { stroke-dashoffset: 0; }
 }
+
+/* Research question headline: the question on one line, the full title below it, wrapping. */
+.ct-hero2__title--question .ct-hero__sub { white-space: normal; font-size: var(--text-xl); line-height: 1.35; font-weight: var(--weight-medium); margin-top: var(--space-3); max-width: 34ch; }

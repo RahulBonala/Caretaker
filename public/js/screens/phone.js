@@ -30,8 +30,8 @@ let muted = false;       // Mute: the microphone stops listening; keys and typin
 let speakerOn = true;    // Speaker: full volume; off is earpiece level
 
 const OUTCOME = {
-  taken: 'Dose logged', postponed: 'Call rescheduled', urgent: 'Urgent: a nurse will call', hungUp: 'Call ended by the patient',
-  stopped: 'Stopped early: care team told', missed: 'Missed: care team told', optOut: 'Calls stopped: care team told',
+  taken: 'Dose logged, self reported', postponed: 'Call rescheduled', urgent: 'Urgent: nurse callback (simulated)', doseProblem: 'Dose problem: nurse callback (simulated)', hungUp: 'Call ended by the patient',
+  stopped: 'Stopped early: care team told (simulated)', missed: 'Missed: care team told (simulated)', optOut: 'Calls stopped: care team told (simulated)',
 };
 
 const OUTCOME_CHIP = {
@@ -41,6 +41,7 @@ const OUTCOME_CHIP = {
   stopped: 'stopped',
   missed: 'missed',
   optOut: 'optOut',
+  doseProblem: 'urgent',
 };
 
 export function doseChipState(c) {
@@ -127,7 +128,7 @@ export function mount(root) {
         </section>
         ${choices.markup()}
         <section class="ct-card ct-understood">
-          <div class="ct-card__head"><h2>What Caretaker understood</h2><p>Logged only after a yes</p></div>
+          <div class="ct-card__head"><h2>What Caretaker understood</h2><p>Self reported. Logged only after a yes</p></div>
           <div class="ct-phone__heard" id="ph-heard"></div>
           <p class="muted small" id="ph-heard-empty">Nothing heard yet. Ring the patient, then reply by voice, text or keys.</p>
           <div class="ct-phone__chip" id="ph-chip" aria-hidden="true"></div>

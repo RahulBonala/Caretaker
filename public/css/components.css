@@ -1346,3 +1346,8 @@ html.lenis, html.lenis body { height: auto; }
 .ct-flag-group h3 { font-size: var(--text-md); margin: 0; }
 /* The patient's choices card beside the patient phone */
 .ct-choices-card__sub { font-size: var(--text-lg); margin: 0; }
+
+/* Patient screens: all text at least 18px (--text-lg) for older adults */
+.ct-phone-page, .ct-phone-page .ct-input, .ct-phone-page .ct-select, .ct-phone-page .ct-btn, .ct-phone-page .ct-field__label,
+.ct-phone-page .small, .ct-phone-page .ct-phone__live, .ct-phone-page .ct-btn--sm, .ct-phone-page .ct-card__head p,
+.ct-phone-page .ct-simclock, .ct-phone-page .ct-field__help, .ct-phone-page .ct-field__error, .ct-phone-page .ct-tag { font-size: var(--text-lg); }

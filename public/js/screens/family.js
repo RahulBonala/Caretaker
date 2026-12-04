@@ -170,7 +170,6 @@ export async function refresh() {
     ${h ? `<section class="ct-card ct-col-12">
       <div class="ct-card__head"><h2 class="ct-section-title">${icon('watch')}Activity and readings</h2><p>${h.devices.length ? esc(h.devices.map((d) => d.name).join(', ')) : 'No device connected'}</p></div>
       <ul class="ct-feedback">${h.feedback.map((f) => `<li class="ct-feedback__item ct-feedback__item--${esc(f.kind)}">${icon(f.kind === 'flag' ? 'alert' : f.kind === 'ok' ? 'check' : 'info')}${feedbackLines(f, h.lang)}</li>`).join('')}</ul>
-      <a class="ct-btn ct-btn--ghost ct-btn--sm" href="#devices">Open health devices</a>
     </section>` : ''}
     </div>
   </div>`;

@@ -38,7 +38,7 @@ export function render(p, defaultTimes = {}) {
     <div class="ct-stack">
       <h3 class="ct-choices-card__sub">Who sees ${esc(first)}'s report</h3>
       <ul class="ct-list" aria-label="People ${esc(first)} shares the report with">
-        ${active.map((r) => `<li><span><strong>${esc(r.name)}</strong>${r.relation ? `, ${esc(r.relation)}` : ''}<br><span class="small muted">Since ${esc(when(r.addedAt))}</span></span>
+        ${active.map((r) => `<li><span><strong>${esc(r.name)}</strong>${r.relation ? `, ${esc(r.relation)}` : ''}<br><span class="small muted">Since ${when(r.addedAt)}</span></span>
           <button type="button" class="ct-btn ct-btn--secondary ct-btn--sm" data-revoke="${esc(r.id)}">Stop sharing<span class="visually-hidden"> with ${esc(r.name)}</span></button></li>`).join('')
           || `<li><span class="muted">Nobody. The report is private.</span></li>`}
       </ul>
