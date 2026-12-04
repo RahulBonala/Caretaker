@@ -31,7 +31,9 @@ let current = null;
 let timer = null;
 
 function parseHash() {
-  const raw = (location.hash || '#home').slice(1);
+  // In-app links use #screen; a real address (/phone) opens that screen when there is no #.
+  const fromPath = location.pathname.replace(/^\/+|\/+$/g, '');
+  const raw = location.hash ? location.hash.slice(1) : (SCREENS[fromPath] ? fromPath : 'home');
   const [name, queryStr] = raw.split('?');
   const key = SCREENS[name] ? name : 'home';
   const params = new URLSearchParams(queryStr || '');

@@ -51,7 +51,7 @@ test('robots.txt and the sitemap are served and list only real pages', async () 
   assert.match(await robots.text(), /Sitemap: https:\/\/caretaker-seven\.vercel\.app\/sitemap\.xml/);
   const map = await (await fetch(`${base}/sitemap.xml`)).text();
   const locs = [...map.matchAll(/<loc>https:\/\/caretaker-seven\.vercel\.app([^<]*)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual(locs, ['/', '/privacy.html', '/terms.html', '/disclaimer.html', '/voice-data.html']);
+  assert.deepEqual(locs, ['/', '/tour', '/phone', '/nurse', '/desk', '/family', '/doctor', '/devices', '/mobile', '/privacy.html', '/terms.html', '/disclaimer.html', '/voice-data.html']);
   for (const loc of locs) assert.equal((await fetch(base + loc)).status, 200, `${loc} is served`);
 });
 
@@ -63,4 +63,23 @@ test('an unknown address gets a real 404 page, not indexed, with the banner', as
   assert.match(html, /name="robots" content="noindex"/);
   assert.match(html, /Sample data\. Not medical advice\./);
   assert.equal((await fetch(`${base}/api/nothing`)).headers.get('content-type').startsWith('application/json'), true);
+});
+
+test('each app screen has a real address with its own title, description and canonical', async () => {
+  const { SCREENS } = require('../server/screens');
+  const seen = new Set();
+  for (const name of Object.keys(SCREENS)) {
+    const res = await fetch(`${base}/${name}`);
+    assert.equal(res.status, 200, `/${name} is served`);
+    const html = await res.text();
+    assert.match(html, new RegExp(`<title>${SCREENS[name].title} \\| Care Taker</title>`));
+    const desc = html.match(/<meta name="description" content="([^"]*)">/)[1];
+    assert.ok(desc.length <= 160 && !seen.has(desc), `/${name} description is short and unique`);
+    seen.add(desc);
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://caretaker-seven\\.vercel\\.app/${name}">`));
+    assert.match(html, new RegExp(`<meta property="og:url" content="https://caretaker-seven\\.vercel\\.app/${name}">`));
+    assert.match(html, /<noscript>[\s\S]*<h1>/);
+    assert.match(html, /Sample data\. Not medical advice\./);
+  }
+  assert.equal((await fetch(`${base}/not-a-screen`)).status, 404);
 });

@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const screens = require('./screens');
 const express = require('express');
 const store = require('./store');
 const T = require('./time');
@@ -26,6 +27,11 @@ function createApp() {
   app.use(express.json({ limit: '200kb' }));
   app.use(express.urlencoded({ extended: false }));
   app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
+  // A real address for each app screen, with that screen's title and description.
+  app.get('/:screen', (req, res, next) => {
+    const html = screens.screenPage(req.params.screen);
+    return html ? res.type('html').send(html) : next();
+  });
 
   const db = () => store.get();
   // Shared mode: each /api request works on its own copy of the state, loaded fresh (see store.js).
