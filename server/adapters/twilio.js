@@ -28,7 +28,12 @@ async function placeCall(to, callId) {
       const e = await res.json();
       detail = [e.code && `code ${e.code}`, e.message && hideNumbers(e.message)].filter(Boolean).join(': ');
     } catch { detail = ''; }
-    throw Object.assign(new Error(`Twilio call failed with ${res.status}${detail ? ` (${detail})` : ''}`), { userError: true });
+    // 401 (code 20003) means Twilio refused our keys, usually an auth token rotated in Twilio
+    // but not updated in the host.
+    const hint = res.status === 401 ? '. Check TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN in the host, then redeploy' : '';
+    const msg = `Twilio call failed with ${res.status}${detail ? ` (${detail})` : ''}${hint}`;
+    console.error(`twilio placeCall call=${callId} ${msg}`);
+    throw Object.assign(new Error(msg), { userError: true });
   }
   return res.json();
 }
@@ -101,7 +106,8 @@ async function recentCalls(limit = 5) {
 }
 
 // Twilio's error text can repeat the dialled number; the page never shows a phone number.
-function hideNumbers(s) { return String(s).replace(/\+?\d[\d\s().-]{5,}\d/g, 'the number'); }
+// Account and call ids (AC..., CA...) are hidden too: the page never shows an id that names the account.
+function hideNumbers(s) { return String(s).replace(/\b(AC|CA|PN|SK)[0-9a-fA-F]{32}\b/g, '$1...').replace(/\+?\d[\d\s().-]{5,}\d/g, 'the number'); }
 
 // TwiML for one turn of the flow. `said` holds ready-made verbs for the lines (see phone-voice.js);
 // without it the lines use Twilio's own voice.

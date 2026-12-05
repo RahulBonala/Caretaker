@@ -333,3 +333,25 @@ test('the signature check accepts the raw form body and the arrival host, and lo
   assert.ok(logged.some((l) => /twilio refused \/api\/twilio\/voice .*signature mismatch .*fields=CallSid,To/.test(l)), logged.join('\n'));
   assert.ok(!logged.join(' ').includes('9999999999'), 'no number in the log');
 });
+
+test('a refused Twilio key shows the exact Twilio code and message, with no number or account id', async () => {
+  process.env.VOICE_MODE = 'phone';
+  process.env.DEMO_CALL_TO = '+919999999999';
+  const tw = fakeTwilio({ status: 401, body: { code: 20003, message: 'Authenticate', more_info: 'https://www.twilio.com/docs/errors/20003', status: 401 } });
+  const tw2 = { restore: () => {} };
+  const realErr = console.error; const logged = []; console.error = (...a) => logged.push(a.join(' '));
+  try {
+    const d = store.get();
+    for (const c of d.calls) if (c.patientId === 'pat_51' && c.status !== 'ended') { c.status = 'ended'; c.outcome = 'missed'; }
+    store.save();
+    const res = await fetch(`${base}/api/twilio/call/pat_51`, { method: 'POST' });
+    assert.equal(res.status, 400);
+    const { error } = await res.json();
+    assert.match(error, /Twilio call failed with 401 \(code 20003: Authenticate\)/);
+    assert.match(error, /TWILIO_AUTH_TOKEN/);
+    assert.ok(logged.some((l) => /code 20003/.test(l)));
+  } finally { console.error = realErr; tw.restore(); tw2.restore(); delete process.env.VOICE_MODE; delete process.env.DEMO_CALL_TO; }
+  const twilio = require('../server/adapters/twilio');
+  const fakeId = 'AC' + 'ab'.repeat(16);
+  assert.equal(twilio.hideNumbers(`Account ${fakeId} call +91 99999 99999`), 'Account AC... call the number');
+});

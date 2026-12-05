@@ -38,7 +38,9 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
 
 /* ---------- Smartphone in a call ---------- */
 .ct-hs--touch { --hs-h: clamp(34rem, calc(100svh - 11.5rem), 44rem); }
-.ct-hs--touch .ct-hs__body { height: var(--hs-h); aspect-ratio: 9 / 19; max-width: 100%; padding: 0.55rem; border-radius: 3rem; }
+/* The width is set from the height, not left to aspect-ratio: as a flex item the body would
+   otherwise grow to its content's width and fill the column, so the phone looked squat. */
+.ct-hs--touch .ct-hs__body { height: var(--hs-h); width: calc(var(--hs-h) * 9 / 19); min-width: 0; max-width: 100%; padding: 0.55rem; border-radius: 3rem; }
 .ct-hs--touch .ct-hs__ear {
   position: absolute; z-index: 2; top: 1.1rem; left: 50%; transform: translateX(-50%);
   width: 5.25rem; height: 1.45rem; border-radius: var(--radius-pill); background: var(--color-ink);
