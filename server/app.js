@@ -327,7 +327,9 @@ function createApp() {
     c.via = 'twilio';
     try {
       const placed = await twilio.placeCall(process.env.DEMO_CALL_TO, c.id);
-      c.phone = { sid: placed && placed.sid ? String(placed.sid) : null, events: [], script: null };
+      const params = (placed && placed.params) || [];
+      // Without StatusCallback (refused by a trial), the page asks /poll for the call's status.
+      c.phone = { sid: placed && placed.sid ? String(placed.sid) : null, events: [], script: null, params, poll: !params.includes('StatusCallback') };
       console.log(`twilio placed call=${c.id} sid=${twilio.shortSid(c.phone.sid)}`);
     } catch (err) {
       Object.assign(d, JSON.parse(before)); // the call never rang: undo it, so the patient is not left mid-call
@@ -427,6 +429,21 @@ function createApp() {
     const c = call(db(), req.params.callId);
     if (!c.phone || !c.phone.sid) throw bad('Twilio has not given this call an id');
     return twilio.callDetails(c.phone.sid);
+  }));
+  // Status by asking Twilio, for a call placed without StatusCallback. Ends the call here once
+  // Twilio says it is over; a call never counts as taken this way.
+  app.post('/api/twilio/calls/:callId/poll', lookup(async (req) => {
+    const c0 = call(db(), req.params.callId);
+    if (!c0.phone || !c0.phone.poll || !c0.phone.sid || c0.status === 'ended') return c0;
+    const tw = await twilio.callDetails(c0.phone.sid);
+    const facts = { status: tw.status, duration: tw.duration, sip: null, answeredBy: tw.answeredBy, errorCode: null, errorMessage: null, at: new Date().toISOString() };
+    return store.change(() => {
+      const c = call(db(), req.params.callId);
+      const prev = (c.phone.events || []).slice(-1)[0];
+      if (!prev || prev.status !== facts.status) c.phone.events = [...(c.phone.events || []), facts].slice(-12);
+      if (FINAL_STATUSES.includes(facts.status)) flow.phoneEnded(db(), c, facts);
+      return c;
+    });
   }));
   // The last few calls on the Twilio account, for calls made before their id was kept.
   app.get('/api/twilio/recent', lookup(async (req) => ({ calls: await twilio.recentCalls(Number(req.query.limit) || 5) })));

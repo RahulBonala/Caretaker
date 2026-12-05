@@ -20,31 +20,42 @@ async function placeCall(to, callId) {
     if (x.href !== u || /\/\//.test(x.pathname) || /[\s"']/.test(u)) throw Object.assign(new Error('PUBLIC_URL makes a malformed webhook address. Set it to the bare https address of the app.'), { userError: true });
   }
   console.log(`twilio webhooks call=${callId} url=${JSON.stringify(`${new URL(url).host}${new URL(url).pathname}`)} status=${JSON.stringify(`${new URL(statusUrl).host}${new URL(statusUrl).pathname}`)} base_length=${base.length}`);
-  const body = new URLSearchParams({ To: to.replace(/\s+/g, ''), From: String(process.env.TWILIO_FROM).replace(/\s+/g, ''),
-    Url: url, Method: 'POST',
-    // Twilio reports here as the call moves on, so the page shows what really happened and a
-    // call declined or hung up on the phone closes.
-    StatusCallback: statusUrl, StatusCallbackMethod: 'POST' });
-  for (const ev of STATUS_EVENTS) body.append('StatusCallbackEvent', ev);
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
-    method: 'POST',
-    headers: { authorization: 'Basic ' + Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64'), 'content-type': 'application/x-www-form-urlencoded' },
-    body,
-  });
-  if (!res.ok) {
-    let detail = '';
-    try {
-      const e = await res.json();
-      detail = [e.code && `code ${e.code}`, e.message && hideNumbers(e.message)].filter(Boolean).join(': ');
-    } catch { detail = ''; }
+  const base0 = [['To', to.replace(/\s+/g, '')], ['From', String(process.env.TWILIO_FROM).replace(/\s+/g, '')], ['Url', url]];
+  // Parameter sets, fullest first. The first is exactly what this trial accepted (call of 5 Dec,
+  // 08:37 UTC). A trial refuses some parameters with 400 ("trial accounts have limited parameter
+  // access", for example Method and StatusCallbackMethod), so on that refusal the call is tried
+  // again with less. Method is never sent: POST is Twilio's default for Url and StatusCallback.
+  const sets = [
+    [...base0, ['StatusCallback', statusUrl], ...STATUS_EVENTS.map((ev) => ['StatusCallbackEvent', ev])],
+    [...base0, ['StatusCallback', statusUrl]],
+    base0,
+  ];
+  let last = null;
+  for (const [i, pairs] of sets.entries()) {
+    const names = pairs.map(([k]) => k).filter((k, j, a) => a.indexOf(k) === j);
+    console.log(`twilio calls.create call=${callId} try=${i + 1} params=${names.join(',')}`);
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
+      method: 'POST',
+      headers: { authorization: auth(), 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(pairs),
+    });
+    if (res.ok) {
+      const out = await res.json();
+      out.params = names;
+      return out;
+    }
+    let e = {};
+    try { e = await res.json(); } catch { e = {}; }
+    const detail = [e.code && `code ${e.code}`, e.message && hideNumbers(e.message)].filter(Boolean).join(': ');
     // 401 (code 20003) means Twilio refused our keys, usually an auth token rotated in Twilio
     // but not updated in the host.
     const hint = res.status === 401 ? '. Check TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN in the host, then redeploy' : '';
-    const msg = `Twilio call failed with ${res.status}${detail ? ` (${detail})` : ''}${hint}`;
-    console.error(`twilio placeCall call=${callId} ${msg}`);
-    throw Object.assign(new Error(msg), { userError: true });
+    last = `Twilio call failed with ${res.status}${detail ? ` (${detail})` : ''}${hint}`;
+    console.error(`twilio calls.create call=${callId} try=${i + 1} refused: ${last}`);
+    const paramsRefused = res.status === 400 && /parameter/i.test(String(e.message || ''));
+    if (!paramsRefused) break;
   }
-  return res.json();
+  throw Object.assign(new Error(last), { userError: true });
 }
 
 const STATUS_EVENTS = ['initiated', 'ringing', 'answered', 'completed'];

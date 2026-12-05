@@ -280,7 +280,11 @@ export async function refresh() {
     lastTranscriptLen = -1;
   }
   if (!el.querySelector('#ph-patient').matches(':focus')) renderSelect();
-  const latest = (await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
+  let latest = (await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
+  // A real call placed without Twilio status reports: ask the server to check with Twilio.
+  if (latest && latest.via === 'twilio' && latest.status !== 'ended' && latest.phone && latest.phone.poll) {
+    try { latest = await post(`/api/twilio/calls/${encodeURIComponent(latest.id)}/poll`); } catch { /* the next refresh tries again */ }
+  }
   if (t !== token) return;
   const quiet = phase === 'idle' || phase === 'ended';
   // A real phone call runs on the phone: this page only follows it, whatever phase it shows.

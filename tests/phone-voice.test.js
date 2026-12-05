@@ -255,8 +255,8 @@ test('a placed call asks Twilio to report when it ends', async () => {
     const t = phoneVoice.callToken(id);
     assert.equal(tw.sent[0].StatusCallback, `https://caretaker.example/api/twilio/status?callId=${id}&t=${t}`);
     assert.equal(tw.sent[0].Url, `https://caretaker.example/api/twilio/voice?callId=${id}&t=${t}`);
-    assert.equal(tw.sent[0].Method, 'POST');
-    for (const k of ['MachineDetection', 'SendDigits', 'Trim', 'Twiml', 'AsyncAmd']) assert.ok(!(k in tw.sent[0]), `no ${k}`);
+    // Exactly the set this trial accepted on 5 Dec: nothing else.
+    assert.deepEqual([...new Set([...tw.raw[0].keys()])], ['To', 'From', 'Url', 'StatusCallback', 'StatusCallbackEvent']);
     assert.deepEqual(tw.raw[0].getAll('StatusCallbackEvent'), ['initiated', 'ringing', 'answered', 'completed']);
     assert.ok(!('MachineDetection' in tw.sent[0]), 'no paid answering-machine detection');
     assert.equal((await callOf(id)).phone.sid, 'CAtest');
@@ -383,4 +383,67 @@ test('PUBLIC_URL with a stray space, quote, line break or slash still makes one 
       assert.equal(phoneVoice.publicBase(), 'https://caretaker.example', JSON.stringify(v));
     }
   } finally { process.env.PUBLIC_URL = keep; }
+});
+
+// Twilio stub that refuses some parameter names the way a trial does, and answers call lookups.
+function trialTwilio(refused, callStatus = 'completed') {
+  const real = global.fetch; const tries = [];
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (!/^https:\/\/(api|monitor)\.twilio\.com\//.test(u)) return real(url, opts);
+    const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    if (opts && opts.method === 'POST') {
+      const names = [...new Set([...new URLSearchParams(String(opts.body)).keys()])];
+      tries.push(names);
+      if (names.some((n) => refused.includes(n))) return json(400, { code: 21650, message: 'Invalid or disallowed parameters provided - trial accounts have limited parameter access, upgrade your account to unlock full functionality', status: 400 });
+      return json(201, { sid: 'CAtrial' });
+    }
+    if (/Notifications\.json|monitor/.test(u)) return json(200, { notifications: [], alerts: [] });
+    return json(200, { sid: 'CAtrial', status: callStatus, duration: '7', direction: 'outbound-api' });
+  };
+  return { tries, restore: () => { global.fetch = real; } };
+}
+async function placeReal() {
+  const d = store.get();
+  for (const c of d.calls) if (c.patientId === 'pat_51' && c.status !== 'ended') { c.status = 'ended'; c.outcome = 'missed'; }
+  store.save();
+  return fetch(`${base}/api/twilio/call/pat_51`, { method: 'POST' });
+}
+
+test('a trial that refuses status events gets the call with fewer parameters, never Method', async () => {
+  process.env.VOICE_MODE = 'phone'; process.env.DEMO_CALL_TO = '+919999999999';
+  const tw = trialTwilio(['StatusCallbackEvent']);
+  try {
+    const res = await placeReal();
+    assert.equal(res.status, 200);
+    assert.deepEqual(tw.tries, [['To', 'From', 'Url', 'StatusCallback', 'StatusCallbackEvent'], ['To', 'From', 'Url', 'StatusCallback']]);
+    const c = await res.json();
+    assert.equal(c.phone.poll, false, 'Twilio still reports the end');
+  } finally { tw.restore(); delete process.env.VOICE_MODE; delete process.env.DEMO_CALL_TO; }
+});
+
+test('a trial that refuses StatusCallback too: the call is placed bare and its end comes from polling Twilio', async () => {
+  process.env.VOICE_MODE = 'phone'; process.env.DEMO_CALL_TO = '+919999999999';
+  const tw = trialTwilio(['StatusCallback', 'StatusCallbackEvent'], 'completed');
+  try {
+    const res = await placeReal();
+    assert.equal(res.status, 200);
+    const c = await res.json();
+    assert.deepEqual(tw.tries.at(-1), ['To', 'From', 'Url']);
+    assert.equal(c.phone.poll, true);
+    const polled = await (await fetch(`${base}/api/twilio/calls/${c.id}/poll`, { method: 'POST' })).json();
+    assert.equal(polled.status, 'ended');
+    assert.equal(polled.outcome, 'missed', 'a poll never logs taken');
+  } finally { tw.restore(); delete process.env.VOICE_MODE; delete process.env.DEMO_CALL_TO; }
+});
+
+test('a refusal that is not about parameters is not retried', async () => {
+  process.env.VOICE_MODE = 'phone'; process.env.DEMO_CALL_TO = '+919999999999';
+  const tw = fakeTwilio({ status: 400, body: { code: 21219, message: 'The number is unverified', status: 400 } });
+  try {
+    const res = await placeReal();
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /code 21219/);
+    assert.equal(tw.sent.length, 1);
+  } finally { tw.restore(); delete process.env.VOICE_MODE; delete process.env.DEMO_CALL_TO; }
 });
