@@ -71,7 +71,29 @@ async function callDetails(sid) {
     notifications = (n.notifications || []).map((x) => ({ errorCode: x.error_code || null, level: x.log === '0' || x.log === 0 ? 'error' : 'warning',
       message: x.message_text ? hideNumbers(decodeURIComponent(String(x.message_text).replace(/\+/g, ' '))).slice(0, 300) : null }));
   } catch (err) { notifications = [{ errorCode: null, level: 'unknown', message: err.message }]; }
-  return { ...callSummary(c), notifications };
+  return { ...callSummary(c), notifications, alerts: await callAlerts(sid) };
+}
+
+// Twilio's Monitor alerts for one call: the error code, the address Twilio asked for and the
+// start of the reply it got. This is what the Debugger shows, read through the API.
+async function monitorGet(pathAndQuery) {
+  const res = await fetch(`https://monitor.twilio.com/v1${pathAndQuery}`, { headers: { authorization: auth() } });
+  if (!res.ok) throw Object.assign(new Error(`Twilio alerts lookup failed with ${res.status}`), { userError: true });
+  return res.json();
+}
+const pathOnly = (u) => { try { const x = new URL(u); return `${x.host}${x.pathname}`; } catch { return null; } };
+async function callAlerts(sid) {
+  try {
+    const list = await monitorGet(`/Alerts?ResourceSid=${encodeURIComponent(sid)}&PageSize=5`);
+    return Promise.all((list.alerts || []).slice(0, 3).map(async (a) => {
+      let full = a;
+      try { full = await monitorGet(`/Alerts/${encodeURIComponent(a.sid)}`); } catch { full = a; }
+      const text = full.alert_text ? hideNumbers(decodeURIComponent(String(full.alert_text).replace(/\+/g, ' '))) : null;
+      return { errorCode: full.error_code || null, level: full.log_level || null, text: text ? text.slice(0, 400) : null,
+        requestMethod: full.request_method || null, requestUrl: pathOnly(full.request_url),
+        responseBody: full.response_body ? hideNumbers(String(full.response_body)).slice(0, 300) : null };
+    }));
+  } catch (err) { return [{ errorCode: null, level: 'unknown', text: err.message }]; }
 }
 async function recentCalls(limit = 5) {
   const list = await twilioGet(`/Calls.json?PageSize=${Math.min(20, Math.max(1, limit))}`);

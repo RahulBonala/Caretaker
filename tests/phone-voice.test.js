@@ -144,7 +144,7 @@ function fakeTwilio(reply) {
   const real = global.fetch;
   const sent = []; const raw = []; const urls = [];
   global.fetch = async (url, opts) => {
-    if (String(url).startsWith('https://api.twilio.com/')) {
+    if (/^https:\/\/(api|monitor)\.twilio\.com\//.test(String(url))) {
       urls.push(String(url));
       if (typeof reply.route === 'function') { const r = reply.route(String(url)); return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'content-type': 'application/json' } }); }
       raw.push(new URLSearchParams(String(opts.body)));
@@ -290,6 +290,8 @@ test('an answered call records that Twilio asked for the script', async () => {
 
 test('Twilio call facts come from the REST API with phone numbers hidden', async () => {
   const tw = fakeTwilio({ route: (url) => {
+    if (/monitor\.twilio\.com\/v1\/Alerts\?/.test(url)) return { status: 200, body: { alerts: [{ sid: 'NOa1' }] } };
+    if (/monitor\.twilio\.com\/v1\/Alerts\/NOa1/.test(url)) return { status: 200, body: { sid: 'NOa1', error_code: '11200', log_level: 'error', alert_text: 'Msg=HTTP+retrieval+failure+%2B919999999999', request_url: 'https://caretaker-seven.vercel.app/api/twilio/voice?callId=call_1', request_method: 'POST', response_body: '<Response><Hangup/></Response>' } };
     if (/Notifications\.json/.test(url)) return { status: 200, body: { notifications: [{ error_code: '13227', log: '0', message_text: 'Msg=Cannot+call+%2B919999999999' }] } };
     if (/Calls\.json\?PageSize/.test(url)) return { status: 200, body: { calls: [{ sid: 'CAzzz999888' }] } };
     return { status: 200, body: { sid: 'CAzzz999888', status: 'completed', duration: '5', answered_by: null, direction: 'outbound-api', to: '+919999999999', from: '+15550001111', start_time: 'Sat, 05 Dec 2026 08:08:09 +0000' } };
@@ -303,6 +305,9 @@ test('Twilio call facts come from the REST API with phone numbers hidden', async
     assert.equal(out.calls[0].duration, 5);
     assert.equal(out.calls[0].sid, '...999888');
     assert.equal(out.calls[0].notifications[0].errorCode, '13227');
+    assert.equal(out.calls[0].alerts[0].errorCode, '11200');
+    assert.equal(out.calls[0].alerts[0].requestUrl, 'caretaker-seven.vercel.app/api/twilio/voice');
+    assert.match(out.calls[0].alerts[0].responseBody, /Hangup/);
     assert.ok(!/9999999999|5550001111/.test(text), 'no phone number leaves the server');
   } finally { tw.restore(); }
 });
