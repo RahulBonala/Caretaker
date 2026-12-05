@@ -11,7 +11,9 @@ const keys = require('../server/adapters/keys');
 const adapter = import('../public/js/voice-adapter.mjs');
 const fresh = () => seed(new Date('2026-11-28T03:00:00Z'));
 const pid = (db, name) => db.patients.find((p) => p.name.startsWith(name)).id;
-const ringAndAnswer = (db, name) => flow.answer(db, flow.startNext(db, pid(db, name)));
+const { toDose } = require('./helpers');
+// Answered, and past the identity and consent questions: the dose question is next.
+const ringAndAnswer = (db, name) => toDose(flow, db, flow.answer(db, flow.startNext(db, pid(db, name))));
 
 test('?voice=browser works only when the server allows live voice', async () => {
   const { resolveMode } = await adapter;
@@ -42,7 +44,8 @@ test('VOICE_MODE defaults to simulated and ignores unknown values', () => {
 test('only fixed lines are marked for recorded clips', () => {
   assert.equal(lang.line('en', 'confirmed').fixed, true);
   assert.equal(lang.line('te', 'nurseComing').fixed, true);
-  assert.equal(lang.line('en', 'greeting', { name: 'Meena' }).fixed, false);
+  assert.equal(lang.line('en', 'hello').fixed, true);
+  assert.equal(lang.line('en', 'askIdentity', { name: 'Meena' }).fixed, false);
   assert.equal(lang.line('te', 'readback', { slot: 'breakfast', time: '08:30' }).fixed, false);
   assert.equal(lang.line('en', 'unclear', { slot: 'lunch' }).fixed, false);
 });
@@ -52,8 +55,8 @@ test('live voice plays a clip only for a fixed line with an .mp3', async () => {
   const confirmed = lang.line('te', 'confirmed');
   assert.equal(liveClip(confirmed, ['confirmed.mp3']), '/audio/te/confirmed.mp3');
   assert.equal(liveClip(confirmed, ['confirmed.mp4']), null, 'old .mp4 clips are for the simulated voice only');
-  const greeting = lang.line('te', 'greeting', { name: 'Lakshmi' });
-  assert.equal(liveClip(greeting, ['greeting.mp3']), null, 'a line with a name is always spoken fresh');
+  const identity = lang.line('te', 'askIdentity', { name: 'Lakshmi' });
+  assert.equal(liveClip(identity, ['askIdentity.mp3']), null, 'a line with a name is always spoken fresh');
 });
 
 test('barge-in counts new words, not the speaker echo', async () => {
@@ -127,23 +130,27 @@ test('a blocked microphone at the start falls back before the first line', async
   assert.equal(notices.length, 1);
 });
 
-test('live silence: asks once with the unclear line, then ends politely', () => {
+test('live silence: the question again slower, then the keypad, then unreachable', () => {
   const db = fresh();
   const call = ringAndAnswer(db, 'Meena');
   const logs = db.doseLogs.length;
   flow.reply(db, call, { silence: true, live: true });
   assert.equal(call.status, 'active');
   assert.equal(call.turn.expect, 'speech');
-  assert.equal(call.turn.say[0].lineId, 'unclear');
+  assert.equal(call.turn.say[0].lineId, 'askTaken');
+  assert.equal(call.turn.say[0].slow, true, 'repeated slower');
   flow.reply(db, call, { silence: true, live: true });
+  assert.equal(call.turn.expect, 'key');
+  assert.equal(call.turn.say[0].lineId, 'keypad');
+  flow.key(db, call, null);
   assert.equal(call.status, 'ended');
   assert.equal(call.outcome, 'missed');
   assert.equal(call.turn.say[0].lineId, 'noKey');
   assert.equal(db.doseLogs.length, logs, 'silence never logs a dose');
-  assert.ok(db.flags.some((f) => f.slotId === call.slotId && f.type === 'missed'));
+  assert.ok(db.flags.some((f) => f.slotId === call.slotId && f.type === 'missed' && /Unreachable/.test(f.reason)));
 });
 
-test('live silence after a misheard reply still asks once before ending', () => {
+test('live silence after a misheard reply still asks once before the keypad', () => {
   const db = fresh();
   const call = ringAndAnswer(db, 'Meena');
   flow.reply(db, call, { text: 'hmm', live: true });
@@ -151,7 +158,7 @@ test('live silence after a misheard reply still asks once before ending', () => 
   flow.reply(db, call, { silence: true, live: true });
   assert.equal(call.status, 'active', 'the first silence gets its one reprompt');
   flow.reply(db, call, { silence: true, live: true });
-  assert.equal(call.outcome, 'missed');
+  assert.equal(call.stage, 'keypad');
 });
 
 test('simulated silence is unchanged: two unclear turns go to the keypad', () => {
@@ -182,7 +189,7 @@ test('a double dose is never logged as taken: urgent nurse flag, in English and 
     assert.equal(call.outcome, 'urgent', said);
     assert.equal(db.doseLogs.length, logs, `${said}: nothing logged`);
     const f = db.flags.find((x) => x.slotId === call.slotId && x.type === 'urgent');
-    assert.equal(f && f.reason, 'Says they took a double dose');
+    assert.equal(f && f.reason, 'Wrong dose: says they took more than prescribed');
     assert.equal(call.turn.say[0].lineId, 'nurseComing');
   }
 });

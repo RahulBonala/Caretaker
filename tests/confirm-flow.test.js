@@ -3,10 +3,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { seed } = require('../server/seed');
 const flow = require('../server/flow');
+const M = require('../server/model');
 
 const fresh = () => seed(new Date('2026-11-28T03:00:00Z'));
 const pid = (db, name) => db.patients.find((p) => p.name.startsWith(name)).id;
-const ringAndAnswer = (db, name) => flow.answer(db, flow.startNext(db, pid(db, name)));
+const { toDose } = require('./helpers');
+// Answered, and past the identity and consent questions: the dose question is next.
+const ringAndAnswer = (db, name) => toDose(flow, db, flow.answer(db, flow.startNext(db, pid(db, name))));
 
 test('Telugu taken then yes logs one dose with voice via and confirmWords', () => {
   const db = fresh();
@@ -31,6 +34,7 @@ test('Telugu taken then yes logs one dose with voice via and confirmWords', () =
 test('taken then kaadu returns to ask stage, clears pendingTaken, and logs nothing', () => {
   const db = fresh();
   const call = ringAndAnswer(db, 'Lakshmi');
+  M.rxOf(db, M.slot(db, call.slotId).prescriptionId).tablet = null; // the plain read-back, no tablet check
   flow.reply(db, call, { text: 'వేసుకున్నాను' });
   assert.equal(call.stage, 'confirm');
   assert.ok(call.pendingTaken);
@@ -108,6 +112,9 @@ test('key 9 during confirm ends call as optOut, stops calls, and logs nothing', 
   flow.reply(db, call, { text: 'వేసుకున్నాను' });
   assert.equal(call.stage, 'confirm');
 
+  flow.key(db, call, '9');
+  assert.equal(call.status, 'active', 'one 9 only asks to press 9 again');
+  assert.equal(call.turn.say[0].lineId, 'keyStopAsk');
   flow.key(db, call, '9');
   assert.equal(call.status, 'ended');
   assert.equal(call.outcome, 'optOut');

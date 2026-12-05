@@ -3,6 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const script = require('./script/dose-call');
+
 const DIR = path.join(__dirname, 'lang');
 const langs = {};
 for (const file of fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort()) {
@@ -18,16 +20,29 @@ function fill(template, vars) {
   return template.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined ? m : String(vars[k])));
 }
 
+// A value that differs by language (a tablet's colour, for example): { en, te, ... } or a plain string.
+const pick = (v, code) => (v && typeof v === 'object' ? (v[code] || v.en) : v);
+function localVars(vars, code) {
+  const out = {};
+  for (const [k, v] of Object.entries(vars)) out[k] = pick(v, code);
+  return out;
+}
+
+// Every spoken line lives in server/script/dose-call.js, one entry per line, every language.
+function lineIds() { return Object.keys(script.lines); }
+
 // One call line in the patient's language, with the English version for the care team.
 function line(code, lineId, vars = {}) {
   const L = get(code);
+  const entry = script.lines[lineId];
+  if (!entry) throw new Error(`No line ${lineId} in the dose call script`);
   const slotNative = vars.slot ? (L.slots[vars.slot] || en.slots[vars.slot]) : undefined;
   const slotEn = vars.slot ? en.slots[vars.slot] : undefined;
-  const native = (L.lines && L.lines[lineId]) || en.lines[lineId];
+  const native = entry[L.code] || entry.en;
   return {
     lineId,
-    text: fill(native, { ...vars, slot: slotNative }),
-    en: fill(en.lines[lineId], { ...vars, slot: slotEn }),
+    text: fill(native, { ...localVars(vars, L.code), slot: slotNative }),
+    en: fill(entry.en, { ...localVars(vars, 'en'), slot: slotEn }),
     lang: L.code,
     // A fixed line never changes with the patient, the time or a number, so a recorded clip can say it.
     fixed: !/\{\w+\}/.test(native),
@@ -38,9 +53,9 @@ function publicInfo() {
   return codes().map((c) => {
     const L = langs[c];
     return { code: c, name: L.name, nativeName: L.nativeName, speechCode: L.speechCode,
-      reviewed: !!L.reviewedByNativeSpeaker, samples: L.samples || [], ask: line(c, 'askTaken', { slot: 'breakfast' }).text,
+      reviewed: !!L.reviewedByNativeSpeaker, review: script.review[c] || script.REVIEW, samples: L.samples || [], ask: line(c, 'askTaken', { slot: 'breakfast', medicine: 'Amoxiclav' }).text,
       aliases: L.aliases || [], ui: { ...en.ui, ...(L.ui || {}) } };
   });
 }
 
-module.exports = { get, codes, line, fill, publicInfo, all: langs };
+module.exports = { get, codes, line, lineIds, fill, publicInfo, all: langs, script };

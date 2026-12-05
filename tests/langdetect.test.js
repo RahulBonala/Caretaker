@@ -40,6 +40,6 @@ test('naming a language re-asks the question in it without counting as unclear',
   flow.reply(db, call, { text: 'Kannada please' });
   assert.equal(p.lang, 'kn');
   assert.equal(call.unclear, 0);
-  assert.equal(call.turn.say[0].lineId, 'askTaken');
+  assert.equal(call.turn.say[0].lineId, 'askIdentity', 'the question being asked, now in Kannada');
   assert.equal(call.turn.say[0].lang, 'kn');
 });

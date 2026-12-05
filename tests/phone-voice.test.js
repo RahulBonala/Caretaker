@@ -62,7 +62,7 @@ test('a phone call without Sarvam uses Twilio voice, and taken is logged only af
   const id = newCall('Arjun');
   const ans = await twilioPost(`/api/twilio/voice?callId=${id}`);
   assert.equal(ans.status, 200);
-  assert.match(ans.xml, /<Gather input="speech dtmf" numDigits="1" timeout="8" speechTimeout="auto"/);
+  assert.match(ans.xml, /<Gather input="speech dtmf" numDigits="1" timeout="6" speechTimeout="auto" bargeIn="true"/);
   assert.match(ans.xml, /<Say voice=/);
   const r1 = await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'haan le li', Confidence: '0.9' });
   assert.equal((await callOf(id)).stage, 'confirm', 'read back first');
@@ -80,13 +80,17 @@ test('a double dose on the phone goes to a nurse', async () => {
   assert.equal((await callOf(id)).outcome, 'urgent');
 });
 
-test('silence on the phone: asked once, then the call ends politely as missed', async () => {
+test('silence on the phone: asked again slower, then the keypad, then ends as unreachable', async () => {
   const id = newCall('Meena');
   await twilioPost(`/api/twilio/voice?callId=${id}`);
   const first = await twilioPost(`/api/twilio/gather?callId=${id}&silence=1`);
-  assert.match(first.xml, /<Gather/);
+  assert.match(first.xml, /<Gather input="speech dtmf"/);
+  assert.match(first.xml, /timeout="6"/, 'six seconds of silence');
+  assert.match(first.xml, /<prosody rate="/, 'the question again, slower');
   const second = await twilioPost(`/api/twilio/gather?callId=${id}&silence=1`);
-  assert.match(second.xml, /<Hangup\/>/);
+  assert.match(second.xml, /<Gather input="dtmf"/, 'then the keypad');
+  const third = await twilioPost(`/api/twilio/gather?callId=${id}&silence=1`);
+  assert.match(third.xml, /<Hangup\/>/);
   const c = await callOf(id);
   assert.equal(c.outcome, 'missed');
 });
@@ -446,4 +450,61 @@ test('a refusal that is not about parameters is not retried', async () => {
     assert.match((await res.json()).error, /code 21219/);
     assert.equal(tw.sent.length, 1);
   } finally { tw.restore(); delete process.env.VOICE_MODE; delete process.env.DEMO_CALL_TO; }
+});
+
+test('voice style on the phone: a pause between lines and a slightly slow pace', async () => {
+  const id = newCall('Meena');
+  const ans = await twilioPost(`/api/twilio/voice?callId=${id}`);
+  assert.match(ans.xml, /<\/Say><Pause length="1"\/><Say/, 'a pause between the greeting and the identity question');
+  assert.match(ans.xml, /<prosody rate="90%">/);
+});
+
+test('on the phone every key is accepted: a key with no meaning asks again', async () => {
+  const id = newCall('Meena');
+  await twilioPost(`/api/twilio/voice?callId=${id}`);
+  const r = await twilioPost(`/api/twilio/gather?callId=${id}`, { Digits: '5' });
+  assert.equal(r.status, 200);
+  assert.match(r.xml, /<Gather/);
+  assert.equal((await callOf(id)).status, 'active');
+});
+
+test('a call that runs past two minutes ends on the next turn', async () => {
+  const id = newCall('Meena');
+  await twilioPost(`/api/twilio/voice?callId=${id}`);
+  const c = store.get().calls.find((x) => x.id === id);
+  c.phone.script.at = new Date(Date.now() - 125000).toISOString();
+  store.save();
+  const r = await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'yes', Confidence: '0.9' });
+  assert.match(r.xml, /<Hangup\/>/);
+  assert.equal((await callOf(id)).outcome, 'missed');
+});
+
+test('declining a real call on the page ends it through the Calls API', async () => {
+  const id = newCall('Arjun');
+  const c = store.get().calls.find((x) => x.id === id);
+  c.phone = { sid: 'CA' + 'cd'.repeat(16), events: [], script: null };
+  store.save();
+  const tw = fakeTwilio({ status: 200, body: { status: 'completed' } });
+  try {
+    const t0 = Date.now();
+    const res = await fetch(`${base}/api/calls/${id}/hangup`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(res.status, 200);
+    assert.ok(Date.now() - t0 < 1000, 'under a second');
+    assert.equal(tw.sent.length, 1);
+    assert.equal(tw.sent[0].Status, 'completed');
+    assert.match(tw.urls[0], /\/Calls\/CA[0-9a-f]{32}\.json$/);
+    const after = await callOf(id);
+    assert.equal(after.status, 'ended');
+    assert.equal(after.outcome, 'missed');
+  } finally { tw.restore(); }
+});
+
+test('the gather log line shows the confidence Twilio heard', async () => {
+  const id = newCall('Meena');
+  await twilioPost(`/api/twilio/voice?callId=${id}`);
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'yes', Confidence: '0.86' });
+  const c = await callOf(id);
+  const said = c.transcript.filter((t) => t.who === 'patient').at(-1);
+  assert.equal(said.confidence, 0.86);
+  assert.equal(said.label, 'Yes');
 });

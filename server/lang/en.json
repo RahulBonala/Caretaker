@@ -11,28 +11,6 @@
     "dinner": "after-dinner",
     "night": "bedtime"
   },
-  "lines": {
-    "greeting": "Hello {name}. This is Care Taker, calling from your hospital.",
-    "askTaken": "Have you eaten? Have you taken your {slot} tablets?",
-    "progress": "You are on day {n} of {total}. Your doctor asked you to complete the course.",
-    "readback": "You took your {slot} tablets at {time}. Is that right? Say yes or press 1.",
-    "confirmed": "Thank you. I have written it down.",
-    "askAgain": "Sorry. Please tell me again. Have you taken your {slot} tablets?",
-    "notTakenOffer": "Will you take it now? I can call back in 30 minutes.",
-    "takeNow": "Please take it now. I will call back in {minutes} minutes to check.",
-    "postponeOk": "Okay. I will call you again in {minutes} minutes.",
-    "postponeLimit": "We have moved this dose three times. I am telling your care team.",
-    "nurseComing": "A nurse will call you in a few minutes.",
-    "askWhyStopped": "Can you tell me why you stopped?",
-    "tellingTeam": "Thank you. I am telling your care team.",
-    "askCallbackWhen": "When should I call back?",
-    "unclear": "Sorry, I did not hear that clearly. Have you taken your {slot} tablets?",
-    "keypad": "Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse.",
-    "noKey": "I did not get an answer. I am telling your care team.",
-    "goodbye": "Take care. I will call again at {time}.",
-    "goodbyeDone": "Take care. This was the last dose of your course.",
-    "optOut": "All right. I will stop the calls. Your care team will be told."
-  },
   "keywords": {
     "unwell": [
       "dizzy",
@@ -55,7 +33,11 @@
       "chest",
       "bleeding",
       "fainted",
-      "headache"
+      "headache",
+      "side effect",
+      "side effects",
+      "itching",
+      "swelling"
     ],
     "doubleDose": [
       "double dose",
@@ -97,7 +79,6 @@
       "his son",
       "her daughter",
       "his daughter",
-      "wrong number",
       "this is her",
       "this is his"
     ],
@@ -129,7 +110,11 @@
       "after some time",
       "call back",
       "call me back",
-      "in a while"
+      "in a while",
+      "busy",
+      "not now",
+      "driving",
+      "in a meeting"
     ],
     "notTaken": [
       "not taken",
@@ -166,6 +151,31 @@
       "okay",
       "thats right",
       "sure"
+    ],
+    "unsure": [
+      "dont know",
+      "do not know",
+      "not sure",
+      "no idea",
+      "cant remember",
+      "dont remember",
+      "do not remember",
+      "not certain"
+    ],
+    "wrongPerson": [
+      "wrong number",
+      "no one by that name",
+      "nobody by that name",
+      "you have the wrong number"
+    ],
+    "question": [
+      "can i",
+      "should i",
+      "is it ok",
+      "is it safe",
+      "what if",
+      "how many",
+      "how long"
     ]
   },
   "numbers": {
@@ -264,5 +274,9 @@
     "noDevice": "No device connected yet. Readings can also be added by voice or typed.",
     "fasting": "fasting",
     "afterMeal": "after meal"
-  }
+  },
+  "two": [
+    "two",
+    "2"
+  ]
 }

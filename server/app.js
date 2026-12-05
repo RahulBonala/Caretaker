@@ -265,6 +265,20 @@ function createApp() {
       silence: !!b.silence, live: b.live === true, via: b.via === 'typed' ? 'typed' : 'voice' });
   }));
   app.post('/api/calls/:id/key', act((req, d) => flow.key(d, call(d, req.params.id), (req.body || {}).key ?? null)));
+  // End on the page's phone: a simulated call hangs up here; a real call is ended through Twilio.
+  app.post('/api/calls/:id/hangup', act(async (req, d) => {
+    const c = call(d, req.params.id);
+    if (c.via === 'twilio') {
+      if (c.status === 'ended') return c;
+      if (!c.phone || !c.phone.sid) throw bad('Twilio has not given this call an id yet');
+      await twilio.hangupCall(c.phone.sid);
+      console.log(`twilio hangup call=${c.id} sid=${twilio.shortSid(c.phone.sid)} from=page`);
+      c.phone.hungUpFromPage = new Date().toISOString();
+      flow.phoneEnded(d, c, { status: c.answered ? 'completed' : 'canceled' });
+      return c;
+    }
+    return flow.hangUp(d, c);
+  }));
 
   // ---- flags, misheard, reports
   app.get('/api/flags', (req, res) => {
@@ -383,14 +397,21 @@ function createApp() {
   });
   app.post('/api/twilio/gather', twilioOnly, async (req, res) => {
     try {
+      let stale = false;
       const out = await store.change(() => {
         const c = call(db(), req.query.callId);
         const b = req.body || {};
+        if (c.status !== 'active') { stale = true; return c; }
+        // A call never runs past two minutes from the answer.
+        const since = c.phone && c.phone.script ? (Date.now() - Date.parse(c.phone.script.at)) / 1000 : 0;
+        if (since > flow.MAX_CALL_SECONDS) return flow.timeUp(db(), c);
         if (b.Digits) return flow.key(db(), c, b.Digits);
-        if (req.query.silence || !b.SpeechResult) return c.stage === 'keypad' ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
+        if (req.query.silence || !b.SpeechResult) return ['keypad', 'stopConfirm'].includes(c.stage) ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
         return flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined, live: true });
       });
-      console.log(`twilio gather call=${req.query.callId} digits=${(req.body || {}).Digits ? 'yes' : 'no'} speech=${(req.body || {}).SpeechResult ? 'yes' : 'no'}`);
+      const b = req.body || {};
+      console.log(`twilio gather call=${req.query.callId} digits=${b.Digits ? 'yes' : 'no'} speech=${b.SpeechResult ? 'yes' : 'no'}${b.Confidence ? ` confidence=${Number(b.Confidence).toFixed(2)}` : ''} stage=${out.stage}`);
+      if (stale) return res.type('text/xml').send(HANGUP);
       await twimlReply(res, out);
     } catch (err) {
       console.error(`twilio gather call=${req.query.callId} failed: ${twilio.hideNumbers(err.message)}`);

@@ -7,11 +7,11 @@ const BASE = 'https://api.sarvam.ai';
 const cache = new Map();
 const CACHE_MAX = 300;
 
-async function tts(text, speechCode) {
+async function tts(text, speechCode, opts = {}) {
   if (!has('SARVAM_API_KEY')) throw new KeyNotSet('SARVAM_API_KEY');
   const model = process.env.SARVAM_TTS_MODEL || 'bulbul:v3';
   const speaker = (process.env.SARVAM_SPEAKER || '').trim().toLowerCase() || undefined;
-  const pace = Number(process.env.SARVAM_PACE) || undefined;
+  const pace = Number(process.env.SARVAM_PACE) || Number(opts.pace) || undefined;
   const id = `${model}|${speaker || ''}|${pace || ''}|${speechCode}|${text}`;
   if (cache.has(id)) return cache.get(id);
   const res = await fetch(`${BASE}/text-to-speech`, {

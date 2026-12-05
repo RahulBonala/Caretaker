@@ -4,7 +4,7 @@
 // There is deliberately no fallback that turns an uncertain reply into "taken".
 const langs = require('./lang');
 
-const PRIORITY = ['unwell', 'doubleDose', 'optOut', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'notTaken', 'taken', 'no', 'yes'];
+const PRIORITY = ['unwell', 'doubleDose', 'optOut', 'wrongPerson', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'question', 'unsure', 'notTaken', 'taken', 'no', 'yes'];
 const MIN_CONFIDENCE = 0.5;
 const DEFAULT_MINUTES = 30;
 
@@ -74,6 +74,7 @@ function parse(text, opts = {}) {
       if (hit) {
         const minutes = extractMinutes(text, list);
         const out = { ...base, intent, matched: hit, matchedLang: L.code };
+        if (minutes) out.minutesHeard = true;
         if (intent === 'later' || intent === 'notEaten') out.minutes = minutes || DEFAULT_MINUTES;
         else if (minutes) out.minutes = minutes;
         return out;
@@ -87,6 +88,15 @@ const LABELS = {
   unwell: 'Feels unwell', doubleDose: 'Double dose', optOut: 'Stop calls', wantPerson: 'Wants a person', someoneElse: 'Someone else answered',
   stopped: 'Stopped the medicine', notEaten: 'Not eaten yet', later: 'Call later', notTaken: 'Not taken',
   taken: 'Taken', no: 'No', yes: 'Yes', unclear: 'Unclear',
+  wrongPerson: 'Wrong person', question: 'Health question', unsure: 'Not sure',
 };
 
-module.exports = { parse, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };
+// "I took two": the number two in the words that matched, in the reply's language or English.
+function saysTwo(r, code) {
+  if (!r || !r.matched) return false;
+  const words = [...(langs.get(code).two || []), ...(langs.get('en').two || [])];
+  const m = normalize(r.matched);
+  return words.some((w) => contains(m, w));
+}
+
+module.exports = { saysTwo, parse, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };

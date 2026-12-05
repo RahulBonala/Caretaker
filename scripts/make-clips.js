@@ -20,7 +20,7 @@ async function main() {
     if (L.code !== code) throw new Error(`Unknown language ${code}`);
     const dir = path.join(__dirname, '..', 'public', 'audio', code);
     fs.mkdirSync(dir, { recursive: true });
-    for (const id of Object.keys(L.lines)) {
+    for (const id of lang.lineIds()) {
       const line = lang.line(code, id);
       if (!line.fixed) continue;
       const out = await sarvam.tts(line.text, L.speechCode);

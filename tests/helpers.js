@@ -15,4 +15,9 @@ function intentSuite(lang, cases) {
     }
   });
 }
-module.exports = { intentSuite };
+// D1 and D2 of the dose call: the patient confirms who they are and that now is a good time.
+function toDose(flow, db, call) {
+  flow.reply(db, call, { text: 'yes' });
+  return flow.reply(db, call, { text: 'yes' });
+}
+module.exports = { intentSuite, toDose };

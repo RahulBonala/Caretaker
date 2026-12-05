@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { has } = require('./keys');
 const sarvam = require('./sarvam');
+const { style } = require('../script/dose-call');
 
 const AUDIO_DIR = path.join(__dirname, '..', '..', 'public', 'audio');
 const TTS_WAIT_MS = 4000;
@@ -88,16 +89,25 @@ const within = (promise, ms) => Promise.race([promise, new Promise((_, reject) =
 
 // TwiML verbs for every line of the call's current turn. The natural voice is made before the
 // reply goes to Twilio, so a voice error is known now and that line falls back to Twilio's voice.
+// Voice style (server/script/dose-call.js): slightly slow, a pause between lines, and a question
+// asked again after silence is slower still. A slow line never plays a recorded clip.
+const paceOf = (l) => (l.slow ? style.slowPace : style.pace);
+function sayVerb(l, langInfo) {
+  const rate = `${Math.round(paceOf(l) * 100)}%`;
+  return `<Say voice="${esc(langInfo.twilioVoice || 'alice')}" language="${esc(langInfo.speechCode)}"><prosody rate="${rate}">${esc(l.text)}</prosody></Say>`;
+}
+const PAUSE = () => `<Pause length="${Math.max(1, Math.round(style.pauseSeconds))}"/>`;
+
 async function turnVerbs(call, langInfo, { waitMs = TTS_WAIT_MS } = {}) {
   const lines = call.turn ? call.turn.say : [];
   let fellBack = null;
-  const twilioSay = (l) => `<Say voice="${esc(langInfo.twilioVoice || 'alice')}" language="${esc(langInfo.speechCode)}">${esc(l.text)}</Say>`;
+  const twilioSay = (l) => sayVerb(l, langInfo);
   const verbs = await Promise.all(lines.map(async (l, i) => {
-    const clip = clipUrl(l);
+    const clip = l.slow ? null : clipUrl(l);
     if (clip) return `<Play>${esc(clip)}</Play>`;
     if (!has('SARVAM_API_KEY')) return twilioSay(l);
     try {
-      await within(sarvam.tts(l.text, langInfo.speechCode), waitMs);
+      await within(sarvam.tts(l.text, langInfo.speechCode, { pace: paceOf(l) }), waitMs);
       const q = `callId=${encodeURIComponent(call.id)}&seq=${call.turn.seq}&i=${i}&t=${lineToken(call.id, call.turn.seq, i)}`;
       return `<Play>${esc(`${base()}/api/twilio/audio?${q}`)}</Play>`;
     } catch (err) {
@@ -105,7 +115,7 @@ async function turnVerbs(call, langInfo, { waitMs = TTS_WAIT_MS } = {}) {
       return twilioSay(l);
     }
   }));
-  return { verbs: verbs.join(''), fellBack };
+  return { verbs: verbs.join(PAUSE()), fellBack };
 }
 
 // The mp3 for one line of the current turn, for Twilio's <Play>.
@@ -114,8 +124,8 @@ async function lineAudio(call, langInfo, { seq, i, t }) {
   if (!validLineToken(call.id, call.turn.seq, Number(i), t)) return null;
   const line = call.turn.say[Number(i)];
   if (!line) return null;
-  const out = await sarvam.tts(line.text, langInfo.speechCode);
+  const out = await sarvam.tts(line.text, langInfo.speechCode, { pace: paceOf(line) });
   return Buffer.from(out.audio, 'base64');
 }
 
-module.exports = { publicBase, callToken, signature, signatureFromPairs, checkRequest, validRequest, lineToken, validLineToken, turnVerbs, lineAudio };
+module.exports = { sayVerb, PAUSE, publicBase, callToken, signature, signatureFromPairs, checkRequest, validRequest, lineToken, validLineToken, turnVerbs, lineAudio };

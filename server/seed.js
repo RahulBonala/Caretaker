@@ -15,7 +15,14 @@ function seed(now = new Date()) {
       p: { name: 'Lakshmi Devi', age: 67, lang: 'te', phoneType: 'keypad', phone: '+91 90000 00001',
         notes: 'Lives alone. Son Ravi lives abroad.', shareWithFamily: true,
         family: { name: 'Ravi', relation: 'Son', phone: '+44 7700 900001', note: 'Lives abroad' } },
-      rx: { medicine: 'Amoxiclav', dose: '625 mg', slots: ['breakfast', 'lunch', 'dinner'], days: 14, day: 3 },
+      rx: { medicine: 'Amoxiclav', dose: '625 mg', slots: ['breakfast', 'lunch', 'dinner'], days: 14, day: 3, tablets: 1,
+        // What the tablet looks like, so the call can check it was the right one (sample data).
+        tablet: {
+          colour: { en: 'white', te: 'తెల్లని', hi: 'सफ़ेद' },
+          shape: { en: 'long oval', te: 'పొడవాటి', hi: 'लंबी' },
+          strip: { en: 'silver strip', te: 'వెండి రంగు స్ట్రిప్', hi: 'चाँदी जैसी पट्टी' },
+          box: 'AMOXICLAV 625',
+        } },
       words: 'వేసుకున్నాను', yes: 'అవును',
     },
     {
@@ -41,7 +48,7 @@ function seed(now = new Date()) {
     db.patients.push(patient);
     const pres = { id: M.nextId(db, 'rx'), patientId: patient.id, medicine: rx.medicine, dose: rx.dose,
       slots: rx.slots, days: rx.days, relation: 'after', startDate: T.addDays(today, -(rx.day - 1)),
-      verified: true, createdAt: patient.createdAt };
+      tablets: rx.tablets || 1, tablet: rx.tablet || null, verified: true, createdAt: patient.createdAt };
     db.prescriptions.push(pres);
     M.generateSlots(db, pres);
 

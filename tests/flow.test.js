@@ -6,7 +6,9 @@ const flow = require('../server/flow');
 
 const fresh = () => seed(new Date('2026-11-28T03:00:00Z'));
 const pid = (db, name) => db.patients.find((p) => p.name.startsWith(name)).id;
-const ringAndAnswer = (db, name) => flow.answer(db, flow.startNext(db, pid(db, name)));
+const { toDose } = require('./helpers');
+// Answered, and past the identity and consent questions: the dose question is next.
+const ringAndAnswer = (db, name) => toDose(flow, db, flow.answer(db, flow.startNext(db, pid(db, name))));
 
 test('taken is logged only after yes', () => {
   const db = fresh();
@@ -24,9 +26,9 @@ test('taken is logged only after yes', () => {
 test('no at the read-back asks again and logs nothing', () => {
   const db = fresh();
   const logs = db.doseLogs.length;
-  const call = ringAndAnswer(db, 'Lakshmi');
+  const call = ringAndAnswer(db, 'Meena');
   flow.reply(db, call, { text: 'yes' });
-  flow.reply(db, call, { text: 'kaadu' });
+  flow.reply(db, call, { text: 'illai' });
   assert.equal(call.stage, 'ask');
   assert.equal(db.doseLogs.length, logs);
 });
@@ -114,6 +116,7 @@ test('stop calls cancels future slots and blocks new calls', () => {
   const db = fresh();
   const id = pid(db, 'Meena');
   const call = ringAndAnswer(db, 'Meena');
+  flow.key(db, call, '9');
   flow.key(db, call, '9');
   assert.equal(db.slots.filter((s) => s.patientId === id && s.status === 'pending').length, 0);
   assert.throws(() => flow.startNext(db, id), /stop calls/);

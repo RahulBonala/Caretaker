@@ -2,7 +2,8 @@
 // Optional real phone call through Twilio. Runs only with TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM
 // and a PUBLIC_URL that Twilio can reach for the speech webhooks. The call uses the same flow engine.
 const { has, KeyNotSet } = require('./keys');
-const { publicBase, callToken } = require('./phone-voice');
+const { publicBase, callToken, sayVerb, PAUSE } = require('./phone-voice');
+const { style } = require('../script/dose-call');
 
 function esc(s) { return String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c])); }
 
@@ -125,6 +126,18 @@ async function recentCalls(limit = 5) {
   return Promise.all((list.calls || []).map((c) => callDetails(c.sid)));
 }
 
+// Ends a real call now (Calls API, Status=completed): a decline on the page stops the ring at once.
+async function hangupCall(sid) {
+  if (!has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN')) throw new KeyNotSet('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN');
+  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Calls/${encodeURIComponent(sid)}.json`, {
+    method: 'POST',
+    headers: { authorization: auth(), 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams([['Status', 'completed']]),
+  });
+  if (!res.ok) throw Object.assign(new Error(`Twilio could not end the call (${res.status})`), { userError: true });
+  return res.json();
+}
+
 // The query on every webhook address: the call and its token (see phone-voice.js).
 function webhookQuery(callId) { return `callId=${encodeURIComponent(callId)}&t=${callToken(callId)}`; }
 
@@ -135,14 +148,14 @@ function hideNumbers(s) { return String(s).replace(/\b(AC|CA|PN|SK)[0-9a-fA-F]{3
 // TwiML for one turn of the flow. `said` holds ready-made verbs for the lines (see phone-voice.js);
 // without it the lines use Twilio's own voice.
 function twiml(call, langInfo, said) {
-  const voice = esc(langInfo.twilioVoice || 'alice');
-  if (said === undefined) said = (call.turn ? call.turn.say : []).map((l) => `<Say voice="${voice}" language="${esc(langInfo.speechCode)}">${esc(l.text)}</Say>`).join('');
+  if (said === undefined) said = (call.turn ? call.turn.say : []).map((l) => sayVerb(l, langInfo)).join(PAUSE());
   if (!call.turn || call.turn.expect === 'none') return `<?xml version="1.0" encoding="UTF-8"?><Response>${said}<Hangup/></Response>`;
   const base = publicBase();
   const q = esc(webhookQuery(call.id));
+  // Keys are always heard, even while a line plays (barge-in). Silence of 6 seconds counts.
   const input = call.turn.expect === 'key' ? 'dtmf' : 'speech dtmf';
-  const speech = call.turn.expect === 'key' ? '' : ' speechTimeout="auto"';
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : 8}"${speech} language="${esc(langInfo.speechCode)}" action="${esc(base)}/api/twilio/gather?${q}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?${q}&amp;silence=1</Redirect></Response>`;
+  const speech = call.turn.expect === 'key' ? '' : ' speechTimeout="auto" bargeIn="true"';
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : style.silenceSeconds}"${speech} language="${esc(langInfo.speechCode)}" action="${esc(base)}/api/twilio/gather?${q}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?${q}&amp;silence=1</Redirect></Response>`;
 }
 
-module.exports = { webhookQuery, placeCall, twiml, hideNumbers, eventFacts, callDetails, recentCalls, shortSid, STATUS_EVENTS };
+module.exports = { hangupCall, webhookQuery, placeCall, twiml, hideNumbers, eventFacts, callDetails, recentCalls, shortSid, STATUS_EVENTS };

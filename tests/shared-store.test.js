@@ -58,7 +58,7 @@ test('with the shared store, a call made on one instance is answered and logged 
     assert.equal(call.status, 200);
     const answered = await req(b.base, 'POST', `/api/calls/${call.body.id}/answer`);
     assert.equal(answered.status, 200, JSON.stringify(answered.body));
-    assert.equal(answered.body.turn.say[0].lineId, 'greeting');
+    assert.equal(answered.body.turn.say[0].lineId, 'hello');
     const said = await req(a.base, 'POST', `/api/calls/${call.body.id}/reply`, { text: 'Yes, I took it' });
     assert.equal(said.status, 200);
     assert.equal(said.body.stage, 'confirm');
