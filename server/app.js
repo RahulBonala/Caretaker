@@ -355,9 +355,12 @@ function createApp() {
   };
   const twilioOnly = (req, res, next) => {
     const check = phoneVoice.checkRequest(req);
-    if (check.ok) return next();
+    if (check.ok) {
+      if (check.by !== 'signature') console.log(`twilio accepted ${req.path} call=${req.query.callId || '-'} by ${check.by}`);
+      return next();
+    }
     // One line per refusal, with field names only, so a failed webhook is never silent.
-    console.error(`twilio refused ${req.path} call=${req.query.callId || '-'}: ${check.why}${check.hosts ? ` hosts=${check.hosts}` : ''}${check.fields ? ` fields=${check.fields}` : ''}`);
+    console.error(`twilio refused ${req.path} call=${req.query.callId || '-'}: ${check.why}${check.hosts ? ` hosts=${check.hosts}` : ''}${check.fields ? ` fields=${check.fields}` : ''}${check.headers ? ` headers=${check.headers}` : ''}`);
     return res.status(403).type('text/xml').send(HANGUP);
   };
   app.post('/api/twilio/voice', twilioOnly, async (req, res) => {

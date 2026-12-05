@@ -2,6 +2,7 @@
 // Optional real phone call through Twilio. Runs only with TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM
 // and a PUBLIC_URL that Twilio can reach for the speech webhooks. The call uses the same flow engine.
 const { has, KeyNotSet } = require('./keys');
+const { publicBase, callToken } = require('./phone-voice');
 
 function esc(s) { return String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c])); }
 
@@ -9,13 +10,21 @@ async function placeCall(to, callId) {
   if (!has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM')) throw new KeyNotSet('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM');
   if (!has('PUBLIC_URL')) throw new KeyNotSet('PUBLIC_URL');
   const sid = process.env.TWILIO_ACCOUNT_SID;
-  const base = process.env.PUBLIC_URL.replace(/\/$/, '');
-  const id = encodeURIComponent(callId);
-  const body = new URLSearchParams({ To: to.replace(/\s+/g, ''), From: process.env.TWILIO_FROM,
-    Url: `${base}/api/twilio/voice?callId=${id}`,
+  const base = publicBase();
+  const q = webhookQuery(callId);
+  const url = `${base}/api/twilio/voice?${q}`;
+  const statusUrl = `${base}/api/twilio/status?${q}`;
+  // Checked before Twilio sees them: one clean https address each, no stray characters.
+  for (const u of [url, statusUrl]) {
+    const x = new URL(u);
+    if (x.href !== u || /\/\//.test(x.pathname) || /[\s"']/.test(u)) throw Object.assign(new Error('PUBLIC_URL makes a malformed webhook address. Set it to the bare https address of the app.'), { userError: true });
+  }
+  console.log(`twilio webhooks call=${callId} url=${JSON.stringify(`${new URL(url).host}${new URL(url).pathname}`)} status=${JSON.stringify(`${new URL(statusUrl).host}${new URL(statusUrl).pathname}`)} base_length=${base.length}`);
+  const body = new URLSearchParams({ To: to.replace(/\s+/g, ''), From: String(process.env.TWILIO_FROM).replace(/\s+/g, ''),
+    Url: url, Method: 'POST',
     // Twilio reports here as the call moves on, so the page shows what really happened and a
     // call declined or hung up on the phone closes.
-    StatusCallback: `${base}/api/twilio/status?callId=${id}` });
+    StatusCallback: statusUrl, StatusCallbackMethod: 'POST' });
   for (const ev of STATUS_EVENTS) body.append('StatusCallbackEvent', ev);
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
     method: 'POST',
@@ -105,6 +114,9 @@ async function recentCalls(limit = 5) {
   return Promise.all((list.calls || []).map((c) => callDetails(c.sid)));
 }
 
+// The query on every webhook address: the call and its token (see phone-voice.js).
+function webhookQuery(callId) { return `callId=${encodeURIComponent(callId)}&t=${callToken(callId)}`; }
+
 // Twilio's error text can repeat the dialled number; the page never shows a phone number.
 // Account and call ids (AC..., CA...) are hidden too: the page never shows an id that names the account.
 function hideNumbers(s) { return String(s).replace(/\b(AC|CA|PN|SK)[0-9a-fA-F]{32}\b/g, '$1...').replace(/\+?\d[\d\s().-]{5,}\d/g, 'the number'); }
@@ -115,10 +127,11 @@ function twiml(call, langInfo, said) {
   const voice = esc(langInfo.twilioVoice || 'alice');
   if (said === undefined) said = (call.turn ? call.turn.say : []).map((l) => `<Say voice="${voice}" language="${esc(langInfo.speechCode)}">${esc(l.text)}</Say>`).join('');
   if (!call.turn || call.turn.expect === 'none') return `<?xml version="1.0" encoding="UTF-8"?><Response>${said}<Hangup/></Response>`;
-  const base = process.env.PUBLIC_URL.replace(/\/$/, '');
+  const base = publicBase();
+  const q = esc(webhookQuery(call.id));
   const input = call.turn.expect === 'key' ? 'dtmf' : 'speech dtmf';
   const speech = call.turn.expect === 'key' ? '' : ' speechTimeout="auto"';
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : 8}"${speech} language="${esc(langInfo.speechCode)}" action="${esc(base)}/api/twilio/gather?callId=${esc(call.id)}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?callId=${esc(call.id)}&amp;silence=1</Redirect></Response>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : 8}"${speech} language="${esc(langInfo.speechCode)}" action="${esc(base)}/api/twilio/gather?${q}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?${q}&amp;silence=1</Redirect></Response>`;
 }
 
-module.exports = { placeCall, twiml, hideNumbers, eventFacts, callDetails, recentCalls, shortSid, STATUS_EVENTS };
+module.exports = { webhookQuery, placeCall, twiml, hideNumbers, eventFacts, callDetails, recentCalls, shortSid, STATUS_EVENTS };

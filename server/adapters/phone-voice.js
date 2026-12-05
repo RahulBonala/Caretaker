@@ -12,7 +12,22 @@ const sarvam = require('./sarvam');
 const AUDIO_DIR = path.join(__dirname, '..', '..', 'public', 'audio');
 const TTS_WAIT_MS = 4000;
 
-const base = () => String(process.env.PUBLIC_URL || '').replace(/\/$/, '');
+// PUBLIC_URL as pasted into a host can carry a space, quote or line break: trim it all away.
+function publicBase() {
+  const raw = String(process.env.PUBLIC_URL || '').replace(/[\s"'`]+/g, '').replace(/\/+$/, '');
+  if (!raw) return '';
+  const u = new URL(raw); // throws on a malformed address
+  if (u.protocol !== 'https:' && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') throw new Error('PUBLIC_URL must start with https://');
+  return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}`;
+}
+const base = () => publicBase();
+
+// A per-call token in every webhook address we give Twilio. Twilio does not always sign the
+// request for the call script (seen on a trial: no X-Twilio-Signature header), so a webhook is
+// accepted when it is signed OR carries the token for its call. Both need our auth token.
+function callToken(callId) {
+  return crypto.createHmac('sha256', process.env.TWILIO_AUTH_TOKEN || '').update(`webhook:${callId}`).digest('hex').slice(0, 32);
+}
 function esc(s) { return String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c])); }
 
 // Twilio's request signature: HMAC-SHA1 of the full URL followed by the sorted POST fields.
@@ -35,16 +50,22 @@ const same = (a, b) => { const x = Buffer.from(String(a)); const y = Buffer.from
 function checkRequest(req) {
   if (!has('TWILIO_AUTH_TOKEN', 'PUBLIC_URL')) return { ok: false, why: 'keys not set' };
   const given = String(req.get('x-twilio-signature') || '');
-  if (!given) return { ok: false, why: 'no signature header' };
-  const host = req.get('x-forwarded-host') || req.get('host');
-  const urls = [...new Set([base() + req.originalUrl, host ? `https://${host}${req.originalUrl}` : null].filter(Boolean))];
-  const post = req.method === 'POST';
-  const pairs = post && typeof req.rawBody === 'string' ? [...new URLSearchParams(req.rawBody)] : null;
-  for (const url of urls) {
-    if (same(given, signature(url, post ? req.body || {} : {}))) return { ok: true };
-    if (pairs && same(given, signatureFromPairs(url, pairs))) return { ok: true };
+  const callId = String((req.query && req.query.callId) || '');
+  const tokenOk = !!callId && !!req.query.t && same(String(req.query.t), callToken(callId));
+  if (given) {
+    const host = req.get('x-forwarded-host') || req.get('host');
+    const urls = [...new Set([base() + req.originalUrl, host ? `https://${host}${req.originalUrl}` : null].filter(Boolean))];
+    const post = req.method === 'POST';
+    const pairs = post && typeof req.rawBody === 'string' ? [...new URLSearchParams(req.rawBody)] : null;
+    for (const url of urls) {
+      if (same(given, signature(url, post ? req.body || {} : {}))) return { ok: true, by: 'signature' };
+      if (pairs && same(given, signatureFromPairs(url, pairs))) return { ok: true, by: 'signature' };
+    }
+    if (tokenOk) return { ok: true, by: 'call token (signature did not match)' };
+    return { ok: false, why: 'signature mismatch', fields: Object.keys(post ? req.body || {} : {}).sort().join(','), hosts: urls.map((u) => new URL(u).host).join(',') };
   }
-  return { ok: false, why: 'signature mismatch', fields: Object.keys(post ? req.body || {} : {}).sort().join(','), hosts: urls.map((u) => new URL(u).host).join(',') };
+  if (tokenOk) return { ok: true, by: 'call token (no signature header)' };
+  return { ok: false, why: 'no signature header and no valid call token', headers: Object.keys(req.headers || {}).sort().join(',') };
 }
 function validRequest(req) { return checkRequest(req).ok; }
 
@@ -97,4 +118,4 @@ async function lineAudio(call, langInfo, { seq, i, t }) {
   return Buffer.from(out.audio, 'base64');
 }
 
-module.exports = { signature, signatureFromPairs, checkRequest, validRequest, lineToken, validLineToken, turnVerbs, lineAudio };
+module.exports = { publicBase, callToken, signature, signatureFromPairs, checkRequest, validRequest, lineToken, validLineToken, turnVerbs, lineAudio };

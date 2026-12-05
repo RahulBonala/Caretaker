@@ -252,7 +252,11 @@ test('a placed call asks Twilio to report when it ends', async () => {
     const res = await fetch(`${base}/api/twilio/call/pat_51`, { method: 'POST' });
     assert.equal(res.status, 200);
     const { id } = await res.json();
-    assert.equal(tw.sent[0].StatusCallback, `https://caretaker.example/api/twilio/status?callId=${id}`);
+    const t = phoneVoice.callToken(id);
+    assert.equal(tw.sent[0].StatusCallback, `https://caretaker.example/api/twilio/status?callId=${id}&t=${t}`);
+    assert.equal(tw.sent[0].Url, `https://caretaker.example/api/twilio/voice?callId=${id}&t=${t}`);
+    assert.equal(tw.sent[0].Method, 'POST');
+    for (const k of ['MachineDetection', 'SendDigits', 'Trim', 'Twiml', 'AsyncAmd']) assert.ok(!(k in tw.sent[0]), `no ${k}`);
     assert.deepEqual(tw.raw[0].getAll('StatusCallbackEvent'), ['initiated', 'ringing', 'answered', 'completed']);
     assert.ok(!('MachineDetection' in tw.sent[0]), 'no paid answering-machine detection');
     assert.equal((await callOf(id)).phone.sid, 'CAtest');
@@ -354,4 +358,29 @@ test('a refused Twilio key shows the exact Twilio code and message, with no numb
   const twilio = require('../server/adapters/twilio');
   const fakeId = 'AC' + 'ab'.repeat(16);
   assert.equal(twilio.hideNumbers(`Account ${fakeId} call +91 99999 99999`), 'Account AC... call the number');
+});
+
+test('Twilio asks for the call script without a signature: the call token lets it in, nothing else does', async () => {
+  const id = newCall('Arjun');
+  const post = (q) => fetch(`${base}/api/twilio/voice?${q}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'CallSid=CA1&CallStatus=in-progress' });
+  assert.equal((await post(`callId=${id}`)).status, 403, 'no signature, no token');
+  assert.equal((await post(`callId=${id}&t=${'0'.repeat(32)}`)).status, 403, 'wrong token');
+  assert.equal((await post(`callId=call_other&t=${phoneVoice.callToken(id)}`)).status, 403, 'another call\'s token');
+  assert.equal((await callOf(id)).status, 'ringing');
+  const ok = await post(`callId=${id}&t=${phoneVoice.callToken(id)}`);
+  assert.equal(ok.status, 200);
+  const xml = await ok.text();
+  assert.match(xml, /<Gather /);
+  assert.ok(xml.includes(`gather?callId=${id}&amp;t=${phoneVoice.callToken(id)}`), 'the next step carries the token too');
+  assert.equal((await callOf(id)).answered, true);
+});
+
+test('PUBLIC_URL with a stray space, quote, line break or slash still makes one clean address', () => {
+  const keep = process.env.PUBLIC_URL;
+  try {
+    for (const v of [' https://caretaker.example/ ', '"https://caretaker.example"', 'https://caretaker.example\n', 'https://caretaker.example//\r\n']) {
+      process.env.PUBLIC_URL = v;
+      assert.equal(phoneVoice.publicBase(), 'https://caretaker.example', JSON.stringify(v));
+    }
+  } finally { process.env.PUBLIC_URL = keep; }
 });
