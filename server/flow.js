@@ -69,16 +69,34 @@ function decline(db, call, why = 'Declined') {
 }
 
 // A real phone call ended on the phone (declined, not answered, or hung up) before a dose was
-// confirmed. It is logged as missed: nothing counts as taken without a yes.
-function phoneEnded(db, call, status) {
+// confirmed. It is logged as missed: nothing counts as taken without a yes. `report` is Twilio's
+// status (a word, or the facts from its status report) and is written down as Twilio gave it.
+function phoneEnded(db, call, report) {
+  const r = typeof report === 'string' ? { status: report } : (report || {});
+  const status = r.status || '';
   if (call.status === 'ended') return call;
-  const why = call.answered ? 'Hung up before confirming' : ({ busy: 'Declined on the phone', 'no-answer': 'Not answered on the phone', canceled: 'Call cancelled', failed: 'Call could not connect' }[status] || 'Not answered on the phone');
+  const why = call.answered ? 'Hung up before confirming'
+    : ({ busy: 'Declined on the phone', 'no-answer': 'Not answered on the phone', canceled: 'Call cancelled', failed: 'Call could not connect',
+      // Twilio says the call was picked up, but it never asked for our call script: something
+      // other than the patient (a network message, voicemail or the trial message) took it.
+      completed: 'Ended before Care Taker spoke' }[status] || 'Not answered on the phone');
   note(call, db, why);
+  note(call, db, twilioLine(r));
   missSlot(db, M.slot(db, call.slotId), why);
   call.status = 'ended';
   call.outcome = 'missed';
   call.endedAt = db.clock;
   return call;
+}
+
+// "Twilio: completed, 5 s, SIP 200, answered by not reported" (never a phone number).
+function twilioLine(r) {
+  const parts = [r.status || 'no status'];
+  if (r.duration !== null && r.duration !== undefined) parts.push(`${r.duration} s`);
+  if (r.sip) parts.push(`SIP ${r.sip}`);
+  parts.push(`answered by ${r.answeredBy || 'not reported'}`);
+  if (r.errorCode) parts.push(`error ${r.errorCode}`);
+  return `Twilio: ${parts.join(', ')}`;
 }
 
 function missSlot(db, s, reason) {

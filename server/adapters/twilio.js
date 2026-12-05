@@ -13,8 +13,10 @@ async function placeCall(to, callId) {
   const id = encodeURIComponent(callId);
   const body = new URLSearchParams({ To: to.replace(/\s+/g, ''), From: process.env.TWILIO_FROM,
     Url: `${base}/api/twilio/voice?callId=${id}`,
-    // Twilio reports here when the call ends, so a call declined or hung up on the phone closes.
+    // Twilio reports here as the call moves on, so the page shows what really happened and a
+    // call declined or hung up on the phone closes.
     StatusCallback: `${base}/api/twilio/status?callId=${id}` });
+  for (const ev of STATUS_EVENTS) body.append('StatusCallbackEvent', ev);
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
     method: 'POST',
     headers: { authorization: 'Basic ' + Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64'), 'content-type': 'application/x-www-form-urlencoded' },
@@ -29,6 +31,51 @@ async function placeCall(to, callId) {
     throw Object.assign(new Error(`Twilio call failed with ${res.status}${detail ? ` (${detail})` : ''}`), { userError: true });
   }
   return res.json();
+}
+
+const STATUS_EVENTS = ['initiated', 'ringing', 'answered', 'completed'];
+
+const auth = () => 'Basic ' + Buffer.from(`${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
+const shortSid = (sid) => (sid ? `...${String(sid).slice(-6)}` : null);
+const num = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+
+// What one status report says, with every phone number left out.
+function eventFacts(b = {}) {
+  return {
+    status: String(b.CallStatus || '') || null,
+    duration: num(b.CallDuration !== undefined ? b.CallDuration : b.Duration),
+    sip: num(b.SipResponseCode),
+    answeredBy: b.AnsweredBy ? String(b.AnsweredBy) : null,
+    errorCode: b.ErrorCode ? String(b.ErrorCode) : null,
+    errorMessage: b.ErrorMessage ? hideNumbers(b.ErrorMessage).slice(0, 200) : null,
+  };
+}
+
+async function twilioGet(pathAndQuery) {
+  if (!has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN')) throw new KeyNotSet('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN');
+  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}${pathAndQuery}`, { headers: { authorization: auth() } });
+  if (!res.ok) throw Object.assign(new Error(`Twilio lookup failed with ${res.status}`), { userError: true });
+  return res.json();
+}
+
+// One call as Twilio's REST API knows it, plus its notifications (errors and warnings), numbers hidden.
+function callSummary(c) {
+  return { sid: shortSid(c.sid), direction: c.direction || null, status: c.status || null, duration: num(c.duration),
+    answeredBy: c.answered_by || null, startTime: c.start_time || null, endTime: c.end_time || null };
+}
+async function callDetails(sid) {
+  const c = await twilioGet(`/Calls/${encodeURIComponent(sid)}.json`);
+  let notifications = [];
+  try {
+    const n = await twilioGet(`/Calls/${encodeURIComponent(sid)}/Notifications.json?PageSize=20`);
+    notifications = (n.notifications || []).map((x) => ({ errorCode: x.error_code || null, level: x.log === '0' || x.log === 0 ? 'error' : 'warning',
+      message: x.message_text ? hideNumbers(decodeURIComponent(String(x.message_text).replace(/\+/g, ' '))).slice(0, 300) : null }));
+  } catch (err) { notifications = [{ errorCode: null, level: 'unknown', message: err.message }]; }
+  return { ...callSummary(c), notifications };
+}
+async function recentCalls(limit = 5) {
+  const list = await twilioGet(`/Calls.json?PageSize=${Math.min(20, Math.max(1, limit))}`);
+  return Promise.all((list.calls || []).map((c) => callDetails(c.sid)));
 }
 
 // Twilio's error text can repeat the dialled number; the page never shows a phone number.
@@ -46,4 +93,4 @@ function twiml(call, langInfo, said) {
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : 8}"${speech} language="${esc(langInfo.speechCode)}" action="${esc(base)}/api/twilio/gather?callId=${esc(call.id)}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?callId=${esc(call.id)}&amp;silence=1</Redirect></Response>`;
 }
 
-module.exports = { placeCall, twiml, hideNumbers };
+module.exports = { placeCall, twiml, hideNumbers, eventFacts, callDetails, recentCalls, shortSid, STATUS_EVENTS };

@@ -325,7 +325,9 @@ function createApp() {
     const c = flow.startNext(d, p.id);
     c.via = 'twilio';
     try {
-      await twilio.placeCall(process.env.DEMO_CALL_TO, c.id);
+      const placed = await twilio.placeCall(process.env.DEMO_CALL_TO, c.id);
+      c.phone = { sid: placed && placed.sid ? String(placed.sid) : null, events: [], script: null };
+      console.log(`twilio placed call=${c.id} sid=${twilio.shortSid(c.phone.sid)}`);
     } catch (err) {
       Object.assign(d, JSON.parse(before)); // the call never rang: undo it, so the patient is not left mid-call
       throw err;
@@ -334,6 +336,7 @@ function createApp() {
   }));
   // A real phone call is a live call: same call logic, same safeguards, same silence rule.
   // Each change goes through the shared store, so any server instance can take the next turn.
+  const FINAL_STATUSES = ['completed', 'busy', 'no-answer', 'canceled', 'failed'];
   const HANGUP = '<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>';
   const twimlReply = async (res, c) => {
     const L = lang.get(M.patient(db(), c.patientId).lang);
@@ -354,10 +357,17 @@ function createApp() {
     try {
       const c = await store.change(() => {
         const x = call(db(), req.query.callId);
+        // Twilio asks for our call script only once someone or something picked up.
+        x.phone = x.phone || { sid: null, events: [], script: null };
+        if (!x.phone.script) x.phone.script = { at: new Date().toISOString(), answeredBy: (req.body || {}).AnsweredBy || null };
         return x.status === 'ringing' ? flow.answer(db(), x) : x;
       });
+      console.log(`twilio voice call=${req.query.callId} status=${(req.body || {}).CallStatus || '-'} answeredBy=${(req.body || {}).AnsweredBy || '-'}`);
       await twimlReply(res, c);
-    } catch (err) { res.status(400).type('text/xml').send(HANGUP); }
+    } catch (err) {
+      console.error(`twilio voice call=${req.query.callId} failed: ${twilio.hideNumbers(err.message)}`);
+      res.status(400).type('text/xml').send(HANGUP);
+    }
   });
   app.post('/api/twilio/gather', twilioOnly, async (req, res) => {
     try {
@@ -368,19 +378,48 @@ function createApp() {
         if (req.query.silence || !b.SpeechResult) return c.stage === 'keypad' ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
         return flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined, live: true });
       });
+      console.log(`twilio gather call=${req.query.callId} digits=${(req.body || {}).Digits ? 'yes' : 'no'} speech=${(req.body || {}).SpeechResult ? 'yes' : 'no'}`);
       await twimlReply(res, out);
-    } catch (err) { res.status(400).type('text/xml').send(HANGUP); }
+    } catch (err) {
+      console.error(`twilio gather call=${req.query.callId} failed: ${twilio.hideNumbers(err.message)}`);
+      res.status(400).type('text/xml').send(HANGUP);
+    }
   });
   // Twilio says when the real call is over. A call that ends before a confirmed dose is missed.
   app.post('/api/twilio/status', twilioOnly, async (req, res) => {
     try {
-      const status = String((req.body || {}).CallStatus || '');
-      if (['completed', 'busy', 'no-answer', 'canceled', 'failed'].includes(status)) {
-        await store.change(() => flow.phoneEnded(db(), call(db(), req.query.callId), status));
-      }
+      const facts = { ...twilio.eventFacts(req.body), at: new Date().toISOString() };
+      console.log(`twilio status call=${req.query.callId} status=${facts.status || '-'} duration=${facts.duration ?? '-'} sip=${facts.sip ?? '-'} answeredBy=${facts.answeredBy || '-'} error=${facts.errorCode || '-'}`);
+      await store.change(() => {
+        const c = call(db(), req.query.callId);
+        c.phone = c.phone || { sid: null, events: [], script: null };
+        if (!c.phone.sid && (req.body || {}).CallSid) c.phone.sid = String(req.body.CallSid);
+        c.phone.events = [...(c.phone.events || []), facts].slice(-12);
+        if (FINAL_STATUSES.includes(facts.status)) flow.phoneEnded(db(), c, facts);
+        return c;
+      });
       res.status(204).end();
-    } catch (err) { res.status(204).end(); }
+    } catch (err) {
+      console.error(`twilio status call=${req.query.callId} failed: ${twilio.hideNumbers(err.message)}`);
+      res.status(204).end();
+    }
   });
+  // What Twilio itself knows about a real call (REST Calls and Notifications), numbers hidden.
+  // Read only: these never change the demo state.
+  const lookup = (fn) => async (req, res) => {
+    try { res.json(await fn(req)); } catch (err) {
+      const status = err.status || (err.userError ? 400 : 500);
+      if (status === 500) console.error(`twilio lookup failed: ${twilio.hideNumbers(err.message)}`);
+      res.status(status).json({ error: twilio.hideNumbers(err.message) });
+    }
+  };
+  app.get('/api/twilio/calls/:callId/facts', lookup(async (req) => {
+    const c = call(db(), req.params.callId);
+    if (!c.phone || !c.phone.sid) throw bad('Twilio has not given this call an id');
+    return twilio.callDetails(c.phone.sid);
+  }));
+  // The last few calls on the Twilio account, for calls made before their id was kept.
+  app.get('/api/twilio/recent', lookup(async (req) => ({ calls: await twilio.recentCalls(Number(req.query.limit) || 5) })));
   app.get('/api/twilio/audio', async (req, res) => {
     try {
       const c = call(db(), req.query.callId);

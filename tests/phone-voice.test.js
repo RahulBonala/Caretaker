@@ -142,15 +142,18 @@ test('a real call can be placed only when VOICE_MODE=phone', async () => {
 // Twilio's API, faked: records what a real call would send and answers as told.
 function fakeTwilio(reply) {
   const real = global.fetch;
-  const sent = [];
+  const sent = []; const raw = []; const urls = [];
   global.fetch = async (url, opts) => {
     if (String(url).startsWith('https://api.twilio.com/')) {
+      urls.push(String(url));
+      if (typeof reply.route === 'function') { const r = reply.route(String(url)); return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'content-type': 'application/json' } }); }
+      raw.push(new URLSearchParams(String(opts.body)));
       sent.push(Object.fromEntries(new URLSearchParams(String(opts.body))));
       return new Response(JSON.stringify(reply.body), { status: reply.status, headers: { 'content-type': 'application/json' } });
     }
     return real(url, opts);
   };
-  return { sent, restore: () => { global.fetch = real; } };
+  return { sent, raw, urls, restore: () => { global.fetch = real; } };
 }
 
 test('a real call rings only DEMO_CALL_TO, never the sample patient number', async () => {
@@ -250,9 +253,56 @@ test('a placed call asks Twilio to report when it ends', async () => {
     assert.equal(res.status, 200);
     const { id } = await res.json();
     assert.equal(tw.sent[0].StatusCallback, `https://caretaker.example/api/twilio/status?callId=${id}`);
+    assert.deepEqual(tw.raw[0].getAll('StatusCallbackEvent'), ['initiated', 'ringing', 'answered', 'completed']);
+    assert.ok(!('MachineDetection' in tw.sent[0]), 'no paid answering-machine detection');
+    assert.equal((await callOf(id)).phone.sid, 'CAtest');
   } finally {
     tw.restore();
     delete process.env.VOICE_MODE;
     delete process.env.DEMO_CALL_TO;
   }
+});
+
+test('a call Twilio completes without ever asking for our script is shown as such, with Twilio facts', async () => {
+  const id = newCall('Arjun');
+  await twilioPost(`/api/twilio/status?callId=${id}`, { CallStatus: 'initiated', CallSid: 'CAabc123456' });
+  await twilioPost(`/api/twilio/status?callId=${id}`, { CallStatus: 'ringing' });
+  let c = await callOf(id);
+  assert.equal(c.status, 'ringing', 'a progress report does not end the call');
+  await twilioPost(`/api/twilio/status?callId=${id}`, { CallStatus: 'completed', CallDuration: '5', SipResponseCode: '200', To: '+919999999999' });
+  c = await callOf(id);
+  assert.equal(c.outcome, 'missed');
+  assert.equal(c.phone.script, null, 'Twilio never asked for the call script');
+  assert.deepEqual(c.phone.events.map((e) => e.status), ['initiated', 'ringing', 'completed']);
+  assert.ok(c.transcript.some((t) => t.text === 'Ended before Care Taker spoke'));
+  assert.ok(c.transcript.some((t) => t.text === 'Twilio: completed, 5 s, SIP 200, answered by not reported'));
+  assert.ok(!JSON.stringify(c).includes('9999999999'), 'no phone number is kept');
+});
+
+test('an answered call records that Twilio asked for the script', async () => {
+  const id = newCall('Arjun');
+  await twilioPost(`/api/twilio/voice?callId=${id}`, { CallStatus: 'in-progress', AnsweredBy: 'human' });
+  await twilioPost(`/api/twilio/status?callId=${id}`, { CallStatus: 'completed', CallDuration: '12', SipResponseCode: '200' });
+  const c = await callOf(id);
+  assert.equal(c.phone.script.answeredBy, 'human');
+  assert.ok(c.transcript.some((t) => t.text === 'Hung up before confirming'));
+});
+
+test('Twilio call facts come from the REST API with phone numbers hidden', async () => {
+  const tw = fakeTwilio({ route: (url) => {
+    if (/Notifications\.json/.test(url)) return { status: 200, body: { notifications: [{ error_code: '13227', log: '0', message_text: 'Msg=Cannot+call+%2B919999999999' }] } };
+    if (/Calls\.json\?PageSize/.test(url)) return { status: 200, body: { calls: [{ sid: 'CAzzz999888' }] } };
+    return { status: 200, body: { sid: 'CAzzz999888', status: 'completed', duration: '5', answered_by: null, direction: 'outbound-api', to: '+919999999999', from: '+15550001111', start_time: 'Sat, 05 Dec 2026 08:08:09 +0000' } };
+  } });
+  try {
+    const res = await fetch(`${base}/api/twilio/recent?limit=1`);
+    assert.equal(res.status, 200);
+    const out = await res.json();
+    const text = JSON.stringify(out);
+    assert.equal(out.calls[0].status, 'completed');
+    assert.equal(out.calls[0].duration, 5);
+    assert.equal(out.calls[0].sid, '...999888');
+    assert.equal(out.calls[0].notifications[0].errorCode, '13227');
+    assert.ok(!/9999999999|5550001111/.test(text), 'no phone number leaves the server');
+  } finally { tw.restore(); }
 });

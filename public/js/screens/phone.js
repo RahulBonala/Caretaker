@@ -126,6 +126,7 @@ export function mount(root) {
               <button class="ct-btn ct-btn--secondary" id="ph-real" type="button">${icon('phone')}Call real phone</button>
             </div>
             <p class="ct-field__error" id="ph-real-err"></p>
+            <p class="muted small" id="ph-real-facts" role="status" hidden></p>
           </div>
         </section>
         <section class="ct-card ct-understood">
@@ -364,6 +365,8 @@ function renderPhone() {
   }
 
   const realCallOn = !!call && call.via === 'twilio' && call.status !== 'ended';
+  paint(el.querySelector('#ph-real-facts'), realFacts(call));
+  el.querySelector('#ph-real-facts').hidden = !realFacts(call);
   // State line
   const state = el.querySelector('#ph-state');
   const endedLabel = nextChipState === 'taken' ? `${icon('check')}Dose confirmed and logged` : `${icon('check')}Call ended`;
@@ -420,6 +423,22 @@ async function nextSlot(btn) {
     else if (c.status === 'active') setPhase('typing');
     window.dispatchEvent(new Event('ct:refresh'));
   } catch (err) { toast(err.message, 'error'); }
+}
+
+// What Twilio itself reported for the last real call: status, duration, SIP code, who answered
+// and whether Twilio ever asked for our call script. Twilio's report has no phone numbers here.
+function realFacts(c) {
+  if (!c || c.via !== 'twilio' || !c.phone) return '';
+  const ev = c.phone.events || [];
+  const last = ev[ev.length - 1] || {};
+  const parts = [`Twilio: ${last.status || 'waiting for its report'}`];
+  if (last.duration !== null && last.duration !== undefined) parts.push(`${last.duration} s`);
+  if (last.sip) parts.push(`SIP ${last.sip}`);
+  parts.push(`answered by ${last.answeredBy || (c.phone.script && c.phone.script.answeredBy) || 'not reported'}`);
+  if (last.errorCode) parts.push(`error ${last.errorCode}`);
+  parts.push(c.phone.script ? 'call script sent' : 'call script never asked for');
+  const steps = ev.map((e) => e.status).filter(Boolean);
+  return `${esc(parts.join(' · '))}${steps.length ? `<br>${esc(`Steps: ${steps.join(', ')}`)}` : ''}`;
 }
 
 async function realCall(btn) {
