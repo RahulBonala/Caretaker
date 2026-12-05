@@ -274,7 +274,7 @@ test('a call Twilio completes without ever asking for our script is shown as suc
   assert.equal(c.outcome, 'missed');
   assert.equal(c.phone.script, null, 'Twilio never asked for the call script');
   assert.deepEqual(c.phone.events.map((e) => e.status), ['initiated', 'ringing', 'completed']);
-  assert.ok(c.transcript.some((t) => t.text === 'Ended before Care Taker spoke'));
+  assert.ok(c.transcript.some((t) => t.text === 'Answered on the phone, but Twilio could not get the call script'));
   assert.ok(c.transcript.some((t) => t.text === 'Twilio: completed, 5 s, SIP 200, answered by not reported'));
   assert.ok(!JSON.stringify(c).includes('9999999999'), 'no phone number is kept');
 });
@@ -310,4 +310,26 @@ test('Twilio call facts come from the REST API with phone numbers hidden', async
     assert.match(out.calls[0].alerts[0].responseBody, /Hangup/);
     assert.ok(!/9999999999|5550001111/.test(text), 'no phone number leaves the server');
   } finally { tw.restore(); }
+});
+
+test('the signature check accepts the raw form body and the arrival host, and logs a refusal', async () => {
+  const id = newCall('Arjun');
+  const fields = [['CallSid', 'CA1'], ['CallStatus', 'in-progress'], ['StirVerstat', 'TN-Validation-Passed-A'], ['CallToken', 'a+b/c=']];
+  const body = new URLSearchParams(fields);
+  const url = `${process.env.PUBLIC_URL}/api/twilio/voice?callId=${id}`;
+  const sig = phoneVoice.signatureFromPairs(url, fields);
+  const res = await fetch(`${base}/api/twilio/voice?callId=${id}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-twilio-signature': sig }, body });
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /<Gather/);
+  assert.equal((await callOf(id)).answered, true);
+
+  const logged = [];
+  const real = console.error;
+  console.error = (...a) => logged.push(a.join(' '));
+  try {
+    const bad = await fetch(`${base}/api/twilio/voice?callId=${id}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-twilio-signature': 'bm9wZQ==' }, body: 'CallSid=CA1&To=%2B919999999999' });
+    assert.equal(bad.status, 403);
+  } finally { console.error = real; }
+  assert.ok(logged.some((l) => /twilio refused \/api\/twilio\/voice .*signature mismatch .*fields=CallSid,To/.test(l)), logged.join('\n'));
+  assert.ok(!logged.join(' ').includes('9999999999'), 'no number in the log');
 });

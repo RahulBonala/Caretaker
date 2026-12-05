@@ -77,9 +77,9 @@ function phoneEnded(db, call, report) {
   if (call.status === 'ended') return call;
   const why = call.answered ? 'Hung up before confirming'
     : ({ busy: 'Declined on the phone', 'no-answer': 'Not answered on the phone', canceled: 'Call cancelled', failed: 'Call could not connect',
-      // Twilio says the call was picked up, but it never asked for our call script: something
-      // other than the patient (a network message, voicemail or the trial message) took it.
-      completed: 'Ended before Care Taker spoke' }[status] || 'Not answered on the phone');
+      // Twilio says the call was picked up, but our call script never reached it, so nothing was
+      // said or asked. The Twilio line below says what Twilio reported.
+      completed: 'Answered on the phone, but Twilio could not get the call script' }[status] || 'Not answered on the phone');
   note(call, db, why);
   note(call, db, twilioLine(r));
   missSlot(db, M.slot(db, call.slotId), why);

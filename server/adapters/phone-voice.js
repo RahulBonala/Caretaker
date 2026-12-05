@@ -21,12 +21,32 @@ function signature(url, params = {}) {
   return crypto.createHmac('sha1', process.env.TWILIO_AUTH_TOKEN || '').update(data, 'utf8').digest('base64');
 }
 
-function validRequest(req) {
-  if (!has('TWILIO_AUTH_TOKEN', 'PUBLIC_URL')) return false;
-  const given = Buffer.from(String(req.get('x-twilio-signature') || ''));
-  const expected = Buffer.from(signature(base() + req.originalUrl, req.method === 'POST' ? req.body || {} : {}));
-  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+// The same signature from the raw form body, keeping repeated fields (Twilio signs each value).
+function signatureFromPairs(url, pairs) {
+  const data = url + [...pairs].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).map(([k, v]) => k + v).join('');
+  return crypto.createHmac('sha1', process.env.TWILIO_AUTH_TOKEN || '').update(data, 'utf8').digest('base64');
 }
+
+const same = (a, b) => { const x = Buffer.from(String(a)); const y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+
+// Checks the signature against the address Twilio was given (PUBLIC_URL) and the address the
+// request arrived on, with the parsed and the raw form fields. Every check needs our auth token.
+// Returns why a request was refused, never a value from it.
+function checkRequest(req) {
+  if (!has('TWILIO_AUTH_TOKEN', 'PUBLIC_URL')) return { ok: false, why: 'keys not set' };
+  const given = String(req.get('x-twilio-signature') || '');
+  if (!given) return { ok: false, why: 'no signature header' };
+  const host = req.get('x-forwarded-host') || req.get('host');
+  const urls = [...new Set([base() + req.originalUrl, host ? `https://${host}${req.originalUrl}` : null].filter(Boolean))];
+  const post = req.method === 'POST';
+  const pairs = post && typeof req.rawBody === 'string' ? [...new URLSearchParams(req.rawBody)] : null;
+  for (const url of urls) {
+    if (same(given, signature(url, post ? req.body || {} : {}))) return { ok: true };
+    if (pairs && same(given, signatureFromPairs(url, pairs))) return { ok: true };
+  }
+  return { ok: false, why: 'signature mismatch', fields: Object.keys(post ? req.body || {} : {}).sort().join(','), hosts: urls.map((u) => new URL(u).host).join(',') };
+}
+function validRequest(req) { return checkRequest(req).ok; }
 
 // A short token in each audio link, so only Twilio, given the link, can fetch a line.
 function lineToken(callId, seq, i) {
@@ -77,4 +97,4 @@ async function lineAudio(call, langInfo, { seq, i, t }) {
   return Buffer.from(out.audio, 'base64');
 }
 
-module.exports = { signature, validRequest, lineToken, validLineToken, turnVerbs, lineAudio };
+module.exports = { signature, signatureFromPairs, checkRequest, validRequest, lineToken, validLineToken, turnVerbs, lineAudio };

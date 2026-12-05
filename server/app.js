@@ -25,7 +25,8 @@ function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '200kb' }));
-  app.use(express.urlencoded({ extended: false }));
+  // The raw form body is kept for Twilio's signature check (see phone-voice.js).
+  app.use(express.urlencoded({ extended: false, verify: (req, res, buf) => { if (req.url.startsWith('/api/twilio/')) req.rawBody = buf.toString('utf8'); } }));
   app.get(['/', '/index.html'], (req, res, next) => {
     const html = screens.homePage();
     return html ? res.type('html').send(html) : next();
@@ -352,7 +353,13 @@ function createApp() {
     }
     res.type('text/xml').send(twilio.twiml(c, L, verbs));
   };
-  const twilioOnly = (req, res, next) => (phoneVoice.validRequest(req) ? next() : res.status(403).type('text/xml').send(HANGUP));
+  const twilioOnly = (req, res, next) => {
+    const check = phoneVoice.checkRequest(req);
+    if (check.ok) return next();
+    // One line per refusal, with field names only, so a failed webhook is never silent.
+    console.error(`twilio refused ${req.path} call=${req.query.callId || '-'}: ${check.why}${check.hosts ? ` hosts=${check.hosts}` : ''}${check.fields ? ` fields=${check.fields}` : ''}`);
+    return res.status(403).type('text/xml').send(HANGUP);
+  };
   app.post('/api/twilio/voice', twilioOnly, async (req, res) => {
     try {
       const c = await store.change(() => {
