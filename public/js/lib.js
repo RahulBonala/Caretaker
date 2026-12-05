@@ -163,6 +163,8 @@ let clock = { clock: '', time: '--:--', date: '' };
 export function setClock(c) { clock = c; }
 export const clockIso = () => clock.clock || '';
 export const clockTime = () => clock.time;
+// The simulated day, written out: "Saturday, 28 November".
+export const clockDay = () => (clock.date ? new Date(clock.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : '');
 export const clockLabel = () => (clock.date ? `${clock.time}, ${new Date(clock.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : clock.time);
 
 export function waitLabel(createdAt) {

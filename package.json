@@ -15,6 +15,7 @@
     "postinstall": "node scripts/copy-assets.js",
     "smoke": "node scripts/smoke.js",
     "ui-check": "node scripts/ui-check.js",
+    "call-suite": "node scripts/call-suite.js",
     "review-sheet": "node scripts/review-sheet.js"
   },
   "dependencies": {

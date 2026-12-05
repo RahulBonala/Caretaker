@@ -30,6 +30,11 @@ const ROUTES = ['home', 'tour', 'mobile', 'devices', 'desk', 'nurse', 'phone', '
 const WIDTHS = [360, 768, 1280];
 
 let failed = 0;
+// The smartphone keypad is hidden until tapped: open it before pressing a key.
+async function openPad(page) {
+  await page.waitForSelector('#ph-padbtn:not([disabled])', { timeout: 20000 });
+  if (!(await page.isVisible('[data-key="1"]'))) await page.click('#ph-padbtn');
+}
 function pass(msg) { console.log(`PASS  ${msg}`); }
 function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
 
@@ -124,6 +129,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     const notTakenYet = await callPage.$eval('#ph-chip .ct-dose-chip', (c) => c.dataset.state !== 'taken' && !c.classList.contains('ct-status--taken'));
     if (!notTakenYet) fail('3. Dose chip showed taken before confirmation');
 
+    await openPad(callPage);
     await callPage.waitForSelector('[data-key="1"]:not([disabled])', { timeout: 20000 });
     await callPage.click('[data-key="1"]');
     await callPage.waitForFunction(() => {
@@ -171,6 +177,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
       const chip = document.querySelector('#ph-chip .ct-dose-chip');
       return chip && chip.dataset.state === 'pending' && chip.innerText.includes('Waiting for key 1');
     }, { timeout: 20000 });
+    await openPad(callPage);
     await callPage.waitForSelector('[data-key="1"]:not([disabled])', { timeout: 20000 });
     await callPage.click('[data-key="1"]');
     await callPage.waitForFunction(() => {
@@ -197,6 +204,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     await rmPage.waitForSelector('#ph-text:not([disabled])', { timeout: 20000 });
     await rmPage.fill('#ph-text', 'వేసుకున్నాను');
     await rmPage.click('#ph-send');
+    await openPad(rmPage);
     await rmPage.waitForSelector('[data-key="1"]:not([disabled])', { timeout: 20000 });
     await rmPage.click('[data-key="1"]');
     await rmPage.waitForFunction(() => {

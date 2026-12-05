@@ -265,5 +265,6 @@
     "இரண்டு",
     "ரெண்டு",
     "rendu"
-  ]
+  ],
+  "leadWithKeypad": false
 }

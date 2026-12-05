@@ -288,5 +288,6 @@
   "two": [
     "రెండు",
     "rendu"
-  ]
+  ],
+  "leadWithKeypad": false
 }

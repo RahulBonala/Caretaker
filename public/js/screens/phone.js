@@ -1,11 +1,13 @@
 // Patient phone: a keypad phone that rings at each dose time and talks in the patient's language.
-import { api, post, esc, icon, hm, toast, busy, config, intentStatus, callLine, paint, SLOT_LABEL, store, clockTime } from '../lib.js';
+import { api, post, esc, icon, hm, toast, busy, config, intentStatus, paint, SLOT_LABEL, store, clockTime, clockDay } from '../lib.js';
 import * as voice from '../voice.js';
 import { createVoice } from '../voice-live.js';
 import { resolveMode } from '../voice-adapter.mjs';
 import { handset, MEANING } from '../handset.js';
 
 const RING_TIMEOUT_MS = 20000;
+const RERING_MS = 2500;      // after a decline: the missed call shows on the lock screen, then it rings again
+const SUMMARY_MS = 5000;     // the "Call ended" card stays this long, then the lock screen
 const KEY_TIMEOUT_MS = 10000;
 const SILENCE_MS = 8000;
 
@@ -32,12 +34,22 @@ let vx = null;              // the VoiceAdapter for the current call
 let voiceNote = '';
 let liveFailed = false; // live voice fell back to the simulated voice on this call
 let sentAt = 0;
+let answeredAt = 0;         // when this page answered the call, for the in-call timer
+let tick = null;            // the in-call timer
+let padOpen = false;        // the smartphone keypad is hidden until tapped
+let muted = false;
+let speaker = false;
+let missedNote = null;      // { at, text }: the lock screen's missed call notification
+let summaryUntil = 0;       // the ended card shows until then
+let summaryTimer = 0;
+let capCount = -1;
+let reringAt = 0;          // after a decline the lock screen shows until then, even if a poll sees the call ringing
 // Time from a reply (or the answer) to the first sound of Care Taker's next line, per turn.
 const voiceLog = (window.ctVoiceLog = window.ctVoiceLog || []);
 
 const OUTCOME = {
   taken: 'Dose logged', postponed: 'Call rescheduled', urgent: 'Urgent: a nurse will call',
-  stopped: 'Stopped early: care team told', missed: 'Missed: care team told', optOut: 'Calls stopped: care team told',
+  stopped: 'Stopped early: care team told', missed: 'Missed: care team told', optOut: 'Calls stopped: care team told', wrongPerson: 'Wrong person: care team told',
 };
 
 const OUTCOME_CHIP = {
@@ -90,15 +102,30 @@ export function mount(root) {
   el = root;
   token += 1;
   const screen = `
-            <div class="ct-phone__status"><span id="ph-who">No patient</span><span id="ph-time" class="tabular"></span></div>
-            <div class="ct-phone__caller">
-              <div class="ct-phone__avatar">${icon('mark')}</div>
-              <div class="ct-phone__caller-name">Care Taker</div>
-              <div class="muted small" id="ph-sub">Waiting for the next dose</div>
+            <div class="ct-phone__status"><span id="ph-time" class="tabular"></span><span id="ph-who">Sample data</span></div>
+            <div class="ct-lock" id="ph-lock">
+              <p class="ct-lock__time tabular" id="ph-lock-time"></p>
+              <p class="ct-lock__date" id="ph-lock-date"></p>
+              <div class="ct-lock__notes" id="ph-notes"></div>
             </div>
-            <div class="ct-phone__transcript" id="ph-transcript" aria-live="polite"></div>
+            <div class="ct-phone__caller" id="ph-caller">
+              <div class="ct-phone__avatar">${icon('mark')}</div>
+              <div class="ct-phone__caller-text">
+                <div class="ct-phone__caller-name">Care Taker</div>
+                <div class="ct-phone__caller-org">Hospital after-care</div>
+                <div class="ct-phone__caller-sub tabular" id="ph-sub"></div>
+              </div>
+            </div>
+            <div class="ct-phone__now" id="ph-now"></div>
             <div class="ct-phone__live" id="ph-live"></div>
-            <div class="ct-phone__state" id="ph-state" role="status"></div>`;
+            <div class="ct-phone__summary" id="ph-summary"></div>
+            <div class="ct-phone__state" id="ph-state" role="status"></div>
+            <div class="ct-phone__controls" role="group" aria-label="Call controls">
+              <button type="button" class="ct-phone__ctl" id="ph-mute" aria-pressed="false"><span class="ct-phone__ctl-round">${icon('mic')}</span><span>Mute</span></button>
+              <button type="button" class="ct-phone__ctl" id="ph-padbtn" aria-pressed="false"><span class="ct-phone__ctl-round">${icon('keypad')}</span><span>Keypad</span></button>
+              <button type="button" class="ct-phone__ctl" id="ph-speaker" aria-pressed="false"><span class="ct-phone__ctl-round">${icon('waveform')}</span><span>Speaker</span></button>
+              <button type="button" class="ct-phone__ctl ct-phone__ctl--end" id="ph-end"><span class="ct-phone__ctl-round">${icon('phone-down')}</span><span>End</span></button>
+            </div>`;
   el.innerHTML = `
   <div class="ct-phone-page">
     <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone">${handset({ kind: store('ct.phone.kind') === 'keypad' ? 'keypad' : 'touch', id: 'ph', live: true, screen })}</div>
@@ -128,6 +155,10 @@ export function mount(root) {
             <p class="ct-field__error" id="ph-real-err"></p>
             <p class="muted small" id="ph-real-facts" role="status" hidden></p>
           </div>
+        </section>
+        <section class="ct-card ct-captions-card">
+          <div class="ct-card__head"><h2>Live captions with English translation</h2><p>Every language: native speaker review pending</p></div>
+          <ol class="ct-captions" id="ph-captions" aria-live="polite" aria-label="Call captions" tabindex="0"></ol>
         </section>
         <section class="ct-card ct-understood">
           <div class="ct-card__head"><h2>What Care Taker understood</h2><p>Logged only after a yes</p></div>
@@ -162,7 +193,12 @@ export function mount(root) {
   el.querySelector('#ph-next').addEventListener('click', (e) => nextSlot(e.currentTarget));
   el.querySelector('#ph-real').addEventListener('click', (e) => realCall(e.currentTarget));
   el.querySelector('#ph-answer').addEventListener('click', answer);
-  el.querySelector('#ph-decline').addEventListener('click', () => decline('Declined'));
+  // The red key declines a ringing call and ends one in progress, as on a real phone.
+  el.querySelector('#ph-decline').addEventListener('click', () => (call && call.status === 'active' ? endCall() : decline('Declined')));
+  el.querySelector('#ph-end').addEventListener('click', endCall);
+  el.querySelector('#ph-padbtn').addEventListener('click', () => { padOpen = !padOpen; renderPhone(); });
+  el.querySelector('#ph-mute').addEventListener('click', () => { muted = !muted; renderPhone(); });
+  el.querySelector('#ph-speaker').addEventListener('click', () => { speaker = !speaker; renderPhone(); });
   el.querySelector('#ph-device').addEventListener('click', (e) => {
     const b = e.target.closest('[data-key]');
     if (b && !b.disabled) pressKey(b.dataset.key);
@@ -209,6 +245,9 @@ function cleanup() {
   if (vx && vx.mode === 'browser') vx.end();
   clearTimeout(ringTimer);
   clearInterval(keyTimer);
+  clearInterval(tick);
+  clearTimeout(summaryTimer);
+  tick = null;
 }
 
 async function init(t) {
@@ -262,7 +301,7 @@ async function selectPatient(id) {
   store('ct.phone.pid', id);
   const p = patients.find((x) => x.id === id);
   L = cfg.langs.find((l) => l.code === (p && p.lang)) || cfg.langs[0];
-  call = null; phase = 'idle'; heard = null; interim = ''; lastTranscriptLen = -1;
+  call = null; phase = 'idle'; heard = null; interim = ''; lastTranscriptLen = -1; capCount = -1; missedNote = null; summaryUntil = 0; padOpen = false;
   lastChipState = 'none'; lastChipLabel = ''; lastChipCallId = null;
   micNote = voice.canRecognize() ? '' : (cfg.keys.sarvam ? 'This browser has no speech recognition. Sarvam speech to text will be used.' : 'This browser has no speech recognition. Use Chrome, or type the reply here.');
   renderSelect();
@@ -290,9 +329,13 @@ export async function refresh() {
   // A real phone call runs on the phone: this page only follows it, whatever phase it shows.
   const following = !!call && call.via === 'twilio' && !!latest && latest.id === call.id;
   if (quiet || following) {
+    // A real call that just ended shows the ended card; one in progress runs the timer.
+    if (following && call.status !== 'ended' && latest.status === 'ended') { latest.endedLocal = Date.now(); showSummary(); }
+    if (following && latest.status === 'active') startTick();
+    if (latest && call && latest.id === call.id && call.endedLocal && !latest.endedLocal) latest.endedLocal = call.endedLocal;
     call = latest;
     // A call started elsewhere (for example the API) rings here too.
-    if (call && call.status === 'ringing') onRinging();
+    if (call && call.status === 'ringing') { if (Date.now() >= reringAt) onRinging(); }
     else if (call && call.status === 'active') phase = call.via === 'twilio' ? 'phone' : 'typing';
     else if (call && call.status === 'ended') phase = 'ended';
   }
@@ -315,10 +358,12 @@ function renderPhone() {
     hs.classList.replace(`ct-hs--${hs.dataset.kind}`, `ct-hs--${kind}`);
     hs.dataset.kind = kind;
   }
-  hs.classList.toggle('is-ringing', phase === 'ringing');
-  // Compact caller while a call is under way or its words are still on screen; the big caller
-  // only for the idle and ringing screens.
-  hs.classList.toggle('is-oncall', !!call && call.status !== 'ringing' && (call.transcript || []).length > 1);
+  // One screen at a time, as on a real phone: lock screen, incoming call, in call, call ended.
+  const screenName = screenOf();
+  hs.dataset.screen = screenName;
+  hs.classList.toggle('is-ringing', screenName === 'incoming');
+  // The keypad shows when tapped, or when Care Taker asks for a key.
+  hs.classList.toggle('is-padopen', screenName === 'call' && (padOpen || phase === 'waitingKey'));
   hs.classList.toggle('is-keys', phase === 'waitingKey');
   if (L && L.ui) {
     el.querySelectorAll('.ct-hs__key[data-key]').forEach((b) => {
@@ -326,23 +371,23 @@ function renderPhone() {
       b.setAttribute('aria-label', m && L.ui[m] ? `${b.dataset.key}, ${L.ui[m]}` : b.dataset.key);
     });
   }
-  el.querySelector('#ph-who').textContent = p ? `${p.name}, ${kind === 'keypad' ? 'keypad phone' : 'smartphone'}` : 'No patient';
   el.querySelector('#ph-time').textContent = clockTime();
+  el.querySelector('#ph-lock-time').textContent = clockTime();
+  el.querySelector('#ph-lock-date').textContent = clockDay();
+  paint(el.querySelector('#ph-notes'), lockNotes(p));
 
   const sub = el.querySelector('#ph-sub');
-  if (!call || (call.status === 'ended' && phase === 'idle')) sub.textContent = p && p.nextDue ? `Next dose call at ${hm(p.nextDue)}` : 'Waiting for the next dose';
-  else if (call.status === 'ringing') sub.textContent = `Incoming call, ring ${call.rings} of ${cfg.maxRings}`;
-  else if (call.status === 'active') sub.textContent = 'On call';
-  else sub.textContent = `Call ended: ${OUTCOME[call.outcome] || call.outcome}`;
-
-  // Transcript
-  const box = el.querySelector('#ph-transcript');
-  const items = call ? call.transcript : [];
-  if (items.length !== lastTranscriptLen) {
-    lastTranscriptLen = items.length;
-    box.innerHTML = items.length ? items.map((t) => callLine(t, L ? L.code : 'en')).join('') : `<p class="ct-phone__line ct-phone__line--system">No call yet</p>`;
-    box.scrollTop = box.scrollHeight;
-  }
+  if (screenName === 'incoming') sub.textContent = `Incoming call, ring ${call.rings} of ${cfg.maxRings}`;
+  else if (screenName === 'call') sub.textContent = elapsed();
+  else sub.textContent = '';
+  paint(el.querySelector('#ph-now'), screenName === 'call' ? nowCaption() : '');
+  paint(el.querySelector('#ph-summary'), screenName === 'ended' ? summaryCard() : '');
+  [['#ph-mute', muted, 'Unmute', 'Mute'], ['#ph-padbtn', padOpen, 'Keypad', 'Keypad'], ['#ph-speaker', speaker, 'Speaker on', 'Speaker']].forEach(([sel, on, onLabel, offLabel]) => {
+    const b = el.querySelector(sel);
+    b.setAttribute('aria-pressed', String(!!on));
+    b.lastElementChild.textContent = on ? onLabel : offLabel;
+  });
+  renderCaptions();
   el.querySelector('#ph-live').textContent = phase === 'listening' && interim ? interim : '';
   const onPhone = !!call && call.via === 'twilio' && call.status !== 'ended';
   // Shown as soon as the page knows live voice is on, before any call, and hidden once it falls back.
@@ -391,8 +436,12 @@ function renderPhone() {
   // Controls
   // During a real phone call the patient answers, speaks and presses keys on the phone itself.
   const ringing = phase === 'ringing' && !realCallOn;
+  const inCall = !!call && call.status === 'active';
   el.querySelector('#ph-answer').disabled = !ringing;
-  el.querySelector('#ph-decline').disabled = !ringing;
+  // A real call can be declined here: the server ends it through Twilio.
+  el.querySelector('#ph-decline').disabled = !(phase === 'ringing' || (inCall && phase !== 'processing'));
+  el.querySelector('#ph-end').disabled = !inCall;
+  ['#ph-mute', '#ph-padbtn', '#ph-speaker'].forEach((sel) => { el.querySelector(sel).disabled = !inCall || realCallOn; });
   const canKey = ['listening', 'typing', 'waitingKey'].includes(phase) && !realCallOn;
   el.querySelectorAll('.ct-hs__key[data-key]').forEach((b) => { b.disabled = !canKey; });
   const canType = (phase === 'listening' || phase === 'typing') && !realCallOn;
@@ -415,6 +464,138 @@ function renderPhone() {
   }
 }
 
+
+// ---- the phone's screens --------------------------------------------------------
+
+function screenOf() {
+  if (!call) return 'idle';
+  if (call.status === 'ringing') return phase === 'ringing' ? 'incoming' : (phase === 'processing' && answeredAt ? 'call' : 'idle');
+  if (call.status === 'active') return 'call';
+  if (call.status === 'ended' && Date.now() < summaryUntil) return 'ended';
+  return 'idle';
+}
+
+const mmss = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+function callStart() {
+  if (call && call.via === 'twilio' && call.phone && call.phone.script) return Date.parse(call.phone.script.at);
+  return answeredAt;
+}
+function elapsed() { const t0 = callStart(); return t0 ? mmss(Date.now() - t0) : '00:00'; }
+
+function startTick() {
+  if (tick) return;
+  tick = setInterval(() => {
+    const sub = el && el.querySelector('#ph-sub');
+    if (sub && screenOf() === 'call') sub.textContent = elapsed();
+  }, 1000);
+}
+function stopTick() { clearInterval(tick); tick = null; }
+
+// The ended card shows for a few seconds, then the lock screen.
+function showSummary() {
+  stopTick();
+  padOpen = false;
+  summaryUntil = Date.now() + SUMMARY_MS;
+  clearTimeout(summaryTimer);
+  summaryTimer = setTimeout(() => renderPhone(), SUMMARY_MS + 50);
+}
+
+const medLabel = (rx) => (rx ? `${rx.medicine} ${String(rx.dose || '').replace(/\s*mg$/i, '')}`.trim() : '');
+
+// Lock screen notifications: a missed call, then the next dose.
+function lockNotes(p) {
+  const notes = [];
+  if (missedNote) notes.push(`<div class="ct-lock__note ct-lock__note--missed">${icon('missed')}<div><strong>Missed call from Care Taker</strong><span>${esc(missedNote)}</span></div></div>`);
+  if (p) {
+    const rx = p.prescriptions && p.prescriptions[0];
+    const line = p.callsStopped ? 'Calls stopped at your request' : p.nextDue ? `Next dose ${hm(p.nextDue)}, ${medLabel(rx)}` : 'No doses left in this course';
+    notes.push(`<div class="ct-lock__note">${icon('mark')}<div><strong>Care Taker</strong><span>${esc(line)}</span></div></div>`);
+  }
+  return notes.join('');
+}
+
+// In a call: the line Care Taker is saying now, with its English below.
+function nowCaption() {
+  const last = call && [...(call.transcript || [])].reverse().find((t) => t.who === 'bot');
+  if (!last) return '';
+  const code = (call && call.lang) || (L && L.code) || 'en';
+  const en = code !== 'en' && last.en && last.en !== last.text ? `<span class="ct-phone__now-en">${esc(last.en)}</span>` : '';
+  return `<p lang="${esc(code)}">${esc(last.text)}${en}</p>`;
+}
+
+const ENDED = {
+  taken: ['taken', 'check', 'Taken (self reported)'], postponed: ['later', 'clock', 'Rescheduled'], urgent: ['urgent', 'alert', 'A nurse will call'],
+  missed: ['missed', 'missed', 'Missed: care team told'], optOut: ['stopped', 'stop', 'Calls stopped: care team told'],
+  stopped: ['stopped', 'stop', 'Stopped early: care team told'], wrongPerson: ['missed', 'user', 'Wrong person: care team told'],
+};
+function summaryCard() {
+  if (!call) return '';
+  const [kind, ic, label] = ENDED[call.outcome] || ['missed', 'missed', 'Call ended'];
+  const t0 = callStart();
+  const took = t0 && call.endedLocal ? `<span class="muted small tabular">${mmss(call.endedLocal - t0)}</span>` : '';
+  return `<p class="ct-phone__summary-title">Call ended</p><span class="ct-status ct-status--${kind}">${icon(ic)}${esc(label)}</span>${took}`;
+}
+
+// Live captions with English translation: one bubble per turn, Care Taker or Patient.
+function captionItems(c) {
+  const code = (c && c.lang) || (L && L.code) || 'en';
+  const out = [];
+  let bot = null;
+  for (const t of (c ? c.transcript : [])) {
+    if (t.who === 'bot') {
+      if (!bot) { bot = { text: [], en: [] }; out.push(bot); }
+      bot.text.push(t.text);
+      bot.en.push(t.en || '');
+      continue;
+    }
+    bot = null;
+    if (t.who === 'patient') out.push({ patient: t });
+    else out.push({ note: t.text });
+  }
+  return out.map((x) => {
+    if (x.note) return `<li class="ct-caption ct-caption--note">${esc(x.note)}</li>`;
+    if (x.patient) {
+      const t = x.patient;
+      const conf = typeof t.confidence === 'number' ? ` (confidence ${t.confidence.toFixed(2)})` : '';
+      const said = t.via === 'silence' ? '(silence)' : (t.text || '(silence)');
+      return `<li class="ct-caption ct-caption--patient"><span class="ct-caption__who">Patient</span><p>${esc(said)}</p><p class="ct-caption__en">Care Taker understood: ${esc(t.label || 'Unclear')}${esc(conf)}</p></li>`;
+    }
+    const en = code !== 'en' ? `<p class="ct-caption__en">${esc(x.en.join(' '))}</p>` : '';
+    return `<li class="ct-caption ct-caption--bot"><span class="ct-caption__who">Care Taker</span><p lang="${esc(code)}">${esc(x.text.join(' '))}</p>${en}</li>`;
+  }).join('');
+}
+
+function renderCaptions() {
+  const list = el.querySelector('#ph-captions');
+  const n = call ? (call.transcript || []).length : 0;
+  const key = `${call ? call.id : ''}:${n}`;
+  if (list.dataset.key === key) return;
+  const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 48 || list.dataset.key === undefined || !list.dataset.key.startsWith(`${call ? call.id : ''}:`);
+  list.dataset.key = key;
+  list.innerHTML = n ? captionItems(call) : '<li class="ct-caption ct-caption--note">No call yet. Captions show here as the call goes.</li>';
+  // Follow the newest line, unless the reader scrolled up. Reduced motion jumps instead of gliding.
+  if (atEnd) {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollTo({ top: list.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+  }
+}
+
+// End on the phone: the page's call hangs up; a real call is ended through Twilio.
+async function endCall() {
+  if (!call || call.status !== 'active') return;
+  token += 1; // stops the voice and any listening for this call
+  cleanup();
+  try {
+    const c = await post(`/api/calls/${call.id}/hangup`);
+    call = c;
+    call.endedLocal = Date.now();
+    showSummary();
+    setPhase('ended');
+    toast('Call ended. Nothing was logged as taken.');
+    window.dispatchEvent(new Event('ct:refresh'));
+  } catch (err) { toast(err.message, 'error'); }
+}
+
 // ---- call actions -------------------------------------------------------------
 
 function setPhase(next) { phase = next; renderPhone(); }
@@ -422,7 +603,7 @@ function setPhase(next) { phase = next; renderPhone(); }
 async function nextSlot(btn) {
   try {
     const c = await busy(btn, () => post('/api/slots/next', { patientId: pid }));
-    call = c; heard = null; lastTranscriptLen = -1;
+    call = c; heard = null; lastTranscriptLen = -1; missedNote = null; answeredAt = 0; summaryUntil = 0;
     if (c.status === 'ringing') onRinging();
     else if (c.status === 'active') setPhase('typing');
     window.dispatchEvent(new Event('ct:refresh'));
@@ -451,7 +632,7 @@ async function realCall(btn) {
   try {
     const c = await busy(btn, () => post(`/api/twilio/call/${encodeURIComponent(pid)}`));
     toast('Calling the real phone');
-    call = c; heard = null; lastTranscriptLen = -1;
+    call = c; heard = null; lastTranscriptLen = -1; missedNote = null; answeredAt = 0; summaryUntil = 0;
     onRinging();
   } catch (err) {
     errEl.innerHTML = `${icon('alert')}${esc(err.status === 503 ? `${err.message}. Add the Twilio keys, DEMO_CALL_TO and PUBLIC_URL to place a real call.` : err.message)}`;
@@ -482,7 +663,11 @@ async function answer() {
   const t = token;
   voice.stopRing();
   clearTimeout(ringTimer);
+  answeredAt = Date.now();
+  padOpen = false;
+  missedNote = null;
   setPhase('processing');
+  startTick();
   try {
     liveFailed = false;
     vx = createVoice(pageMode, { onFallback: (err) => {
@@ -498,23 +683,39 @@ async function answer() {
 }
 
 async function decline(reason) {
+  // The ring stops at once, before the server answers.
   voice.stopRing();
   clearTimeout(ringTimer);
   if (!call || call.status !== 'ringing') return;
   const t = token;
   phase = 'processing';
+  renderPhone();
   try {
+    if (call.via === 'twilio') {
+      // A real call: the server ends it through Twilio's Calls API.
+      call = await post(`/api/calls/${call.id}/hangup`);
+      missedNote = 'Declined. Nothing was logged as taken.';
+      toast('Call declined. The real phone stopped ringing.');
+      setPhase('ended');
+      window.dispatchEvent(new Event('ct:refresh'));
+      return;
+    }
     const c = await post(`/api/calls/${call.id}/decline`, { reason });
     if (t !== token) return;
     call = c;
     if (c.status === 'ringing') {
       const again = [...c.transcript].reverse().map((x) => /Ringing again at (\d\d:\d\d)/.exec(x.text || '')).find(Boolean);
-      toast(`${reason}. Ringing again at ${again ? again[1] : clockTime()}, ring ${c.rings} of ${cfg.maxRings}`);
+      const when = again ? again[1] : clockTime();
+      missedNote = `We'll try again at ${when} (ring ${c.rings} of ${cfg.maxRings})`;
+      toast(`${reason}. We'll try again at ${when} (ring ${c.rings} of ${cfg.maxRings})`);
       phase = 'idle';
-      setTimeout(() => { if (t === token) onRinging(); }, 1200);
+      reringAt = Date.now() + RERING_MS;
+      renderPhone();
+      setTimeout(() => { if (t === token && call && call.status === 'ringing') onRinging(); }, RERING_MS);
     } else {
+      missedNote = OUTCOME.missed;
       toast(OUTCOME.missed);
-      setPhase('ended');
+      setPhase('idle');
     }
     window.dispatchEvent(new Event('ct:refresh'));
   } catch (err) { toast(err.message, 'error'); setPhase('idle'); }
@@ -557,6 +758,8 @@ async function processTurn(c, t) {
   if (turn.expect === 'speech') return vx.mode === 'browser' ? liveListen(t) : doListen(t);
   if (vx.mode === 'browser') vx.end();
   if (turn.expect === 'key') return waitForKey(t);
+  call.endedLocal = Date.now();
+  showSummary();
   setPhase('ended');
   if (c.outcome === 'postponed') {
     const slots = await api(`/api/slots?patientId=${encodeURIComponent(pid)}`);

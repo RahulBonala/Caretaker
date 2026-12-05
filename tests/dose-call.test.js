@@ -284,3 +284,13 @@ test('G: Lakshmi\'s Amoxiclav 625 has its tablet fields', () => {
   for (const k of ['colour', 'shape', 'strip']) assert.ok(rx.tablet[k].en && rx.tablet[k].te, k);
   assert.equal(rx.tablet.box, 'AMOXICLAV 625');
 });
+
+test('F: where phone speech is weak (Odia, unconfirmed), the keypad is offered with the dose question', () => {
+  const db = fresh();
+  M.patient(db, pid(db, 'Meena')).lang = 'or';
+  const call = toDose(flow, db, ring(db, 'Meena'));
+  assert.deepEqual(ids(call).slice(-2), ['askTaken', 'keypad']);
+  const db2 = fresh();
+  const te = toDose(flow, db2, ring(db2, 'Lakshmi'));
+  assert.ok(!ids(te).includes('keypad'), 'Telugu leads with speech');
+});

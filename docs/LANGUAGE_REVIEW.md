@@ -21,277 +21,191 @@ How to mark a line:
 
 When every line in a language is ticked, open `server/lang/<code>.json` and set `"reviewedByNativeSpeaker": true`. The app then stops showing the "Language under review" tag for that language.
 
+Call lines live in `server/script/dose-call.js`: change wording there. Every language, English included, is marked "native speaker review pending" until a reviewer signs it off.
+
 ## Languages
 
 | Code | Language | Reviewed by a native speaker |
 | --- | --- | --- |
-| bn | Bengali (বাংলা) | not yet |
-| gu | Gujarati (ગુજરાતી) | not yet |
+| te | Telugu (తెలుగు) | not yet |
 | hi | Hindi (हिन्दी) | not yet |
+| ta | Tamil (தமிழ்) | not yet |
 | kn | Kannada (ಕನ್ನಡ) | not yet |
 | ml | Malayalam (മലയാളം) | not yet |
 | mr | Marathi (मराठी) | not yet |
-| or | Odia (ଓଡ଼ିଆ) | not yet |
+| bn | Bengali (বাংলা) | not yet |
+| gu | Gujarati (ગુજરાતી) | not yet |
 | pa | Punjabi (ਪੰਜਾਬੀ) | not yet |
-| ta | Tamil (தமிழ்) | not yet |
-| te | Telugu (తెలుగు) | not yet |
+| or | Odia (ଓଡ଼ିଆ) | not yet |
 
-## Bengali (বাংলা), `bn`
+## Telugu (తెలుగు), `te`
 
-File: `server/lang/bn.json`. Reviewed by a native speaker: not yet.
-
-### Call lines (spoken on the phone)
-
-| Key | English | Current text | OK? |
-| --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | নমস্কার {name}। আমি আপনার হাসপাতাল থেকে কেয়ার টেকার বলছি। |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | আপনি কি খেয়েছেন? আপনার {slot} ওষুধ খেয়েছেন? |  |
-| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | আজ আপনার {total} দিনের কোর্সের {n} নম্বর দিন। ডাক্তার কোর্স শেষ করতে বলেছেন। |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | আপনি {time}টায় আপনার {slot} ওষুধ খেয়েছেন। ঠিক তো? হ্যাঁ বলুন বা 1 টিপুন। |  |
-| `lines.confirmed` | Thank you. I have written it down. | ধন্যবাদ। আমি লিখে রাখলাম। |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | দুঃখিত। আবার বলুন। আপনার {slot} ওষুধ খেয়েছেন? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | এখন খাবেন? আমি 30 মিনিট পরে আবার ফোন করতে পারি। |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | দয়া করে এখনই খেয়ে নিন। আমি {minutes} মিনিট পরে ফোন করব। |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ঠিক আছে। আমি {minutes} মিনিট পরে আবার ফোন করব। |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | এই ডোজ তিনবার পিছিয়েছে। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
-| `lines.nurseComing` | A nurse will call you in a few minutes. | কয়েক মিনিটের মধ্যে একজন নার্স আপনাকে ফোন করবেন। |  |
-| `lines.askWhyStopped` | Can you tell me why you stopped? | কেন বন্ধ করলেন, বলবেন? |  |
-| `lines.tellingTeam` | Thank you. I am telling your care team. | ধন্যবাদ। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
-| `lines.askCallbackWhen` | When should I call back? | আমি কখন আবার ফোন করব? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | দুঃখিত, ঠিক শুনতে পাইনি। আপনার {slot} ওষুধ খেয়েছেন? |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | দয়া করে কীপ্যাড ব্যবহার করুন। খেয়ে থাকলে 1। পরে ফোনের জন্য 2। নার্সের জন্য 3। |  |
-| `lines.noKey` | I did not get an answer. I am telling your care team. | আমি উত্তর পাইনি। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | ভালো থাকবেন। আমি {time}টায় আবার ফোন করব। |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ভালো থাকবেন। এটাই আপনার কোর্সের শেষ ডোজ। |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ঠিক আছে। আমি ফোন বন্ধ করছি। আপনার চিকিৎসা দলকে জানানো হবে। |  |
-
-### Dose times
-
-| Key | English | Current text | OK? |
-| --- | --- | --- | --- |
-| `slots.breakfast` | after-breakfast | সকালের জলখাবারের পরের |  |
-| `slots.lunch` | after-lunch | দুপুরের খাবারের পরের |  |
-| `slots.dinner` | after-dinner | রাতের খাবারের পরের |  |
-| `slots.night` | bedtime | রাতের |  |
-
-### App wording
-
-| Key | English | Current text | OK? |
-| --- | --- | --- | --- |
-| `ui.tabToday` | Today | আজ |  |
-| `ui.tabCall` | Call | কল |  |
-| `ui.tabHealth` | Health | স্বাস্থ্য |  |
-| `ui.tabFamily` | Family | পরিবার |  |
-| `ui.tabMore` | More | আরও |  |
-| `ui.hello` | Hello, {name} | নমস্কার, {name} |  |
-| `ui.todaysDoses` | Today's doses | আজকের ডোজ |  |
-| `ui.ringNext` | Ring my next dose call | আমার পরের কল করুন |  |
-| `ui.dayOf` | Day {n} of {total} | {total} দিনের {n} নম্বর দিন |  |
-| `ui.answer` | Answer | ধরুন |  |
-| `ui.decline` | Decline | কাটুন |  |
-| `ui.keyTaken` | Taken | খেয়েছি |  |
-| `ui.keyLater` | Later | পরে |  |
-| `ui.keyNurse` | Nurse | নার্স |  |
-| `ui.keyStop` | Stop calls | কল বন্ধ করুন |  |
-| `ui.language` | Language | ভাষা |  |
-| `ui.chooseLanguage` | Choose your language | আপনার ভাষা বেছে নিন |  |
-| `ui.detect` | Or just speak, and Care Taker finds your language | অথবা কথা বলুন, কেয়ার টেকার আপনার ভাষা চিনে নেবে |  |
-| `ui.shareFamily` | Share my record with family | আমার রেকর্ড পরিবারের সঙ্গে শেয়ার করুন |  |
-| `ui.emergency` | In an emergency, call 112. | জরুরি অবস্থায় 112 নম্বরে ফোন করুন। |  |
-| `ui.callsStopped` | You asked to stop calls. | আপনি কল বন্ধ করতে বলেছেন। |  |
-| `ui.slotBreakfast` | After breakfast | জলখাবারের পরে |  |
-| `ui.slotLunch` | After lunch | দুপুরের খাবারের পরে |  |
-| `ui.slotDinner` | After dinner | রাতের খাবারের পরে |  |
-| `ui.slotNight` | Bedtime | ঘুমের আগে |  |
-| `ui.stPending` | Pending | বাকি |  |
-| `ui.stTaken` | Taken | খেয়েছেন |  |
-| `ui.stLater` | Later | পরে |  |
-| `ui.stMissed` | Missed | বাদ গেছে |  |
-| `ui.stCalling` | Calling now | এখন ফোন হচ্ছে |  |
-| `ui.stNurse` | Nurse to call | নার্স ফোন করবেন |  |
-| `ui.pctDone` | {pct}% done | {pct}% সম্পূর্ণ |  |
-| `ui.healthToday` | Today from your devices | আপনার যন্ত্র থেকে আজ |  |
-| `ui.healthShows` | What your devices show | আপনার যন্ত্র যা দেখাচ্ছে |  |
-| `ui.connected` | Connected | যুক্ত আছে |  |
-| `ui.addDevice` | Add a watch, ring or monitor | ঘড়ি, রিং বা মনিটর যোগ করুন |  |
-| `ui.mSteps` | Steps | পদক্ষেপ |  |
-| `ui.mActive` | Active kcal | সক্রিয় ক্যালোরি |  |
-| `ui.mSleep` | Sleep | ঘুম |  |
-| `ui.mBp` | Blood pressure | রক্তচাপ |  |
-| `ui.mSugar` | Sugar | সুগার |  |
-| `ui.mHeart` | Heart rate | হৃদস্পন্দন |  |
-
-### Health feedback
-
-| Key | English | Current text | OK? |
-| --- | --- | --- | --- |
-| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | আজ {steps} পা হেঁটেছেন। ডাক্তারের লক্ষ্য দিনে {goal} পা। |  |
-| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | আজ {steps} পা হেঁটেছেন। ডাক্তারের লক্ষ্য দিনে {goal} পা: লক্ষ্য পূরণ হয়েছে। |  |
-| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | গত {days} দিন: গড়ে দিনে {avg} পা, {days} দিনের মধ্যে {met} দিন লক্ষ্য পূরণ হয়েছে। |  |
-| `feedback.activeCalories` | {active} active calories burned today. | আজ {active} অ্যাক্টিভ ক্যালোরি খরচ হয়েছে। |  |
-| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | আজ {active} অ্যাক্টিভ ক্যালোরি খরচ হয়েছে, মোট {total}। |  |
-| `feedback.sleep` | Slept {hours} h {minutes} min last night. | গত রাতে {hours} ঘণ্টা {minutes} মিনিট ঘুমিয়েছেন। |  |
-| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time}-এ হৃদস্পন্দন {bpm}। |  |
-| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time}-এ হৃদস্পন্দন {bpm}, যা ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
-| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | শেষ রক্তচাপ {sys}/{dia}, {time}-এ, ডাক্তারের ঠিক করা সীমার মধ্যে আছে। |  |
-| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | শেষ রক্তচাপ {sys}/{dia}, {time}-এ, ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
-| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | শেষ সুগার {mgdl} mg/dL, {time}-এ, ডাক্তারের ঠিক করা সীমার মধ্যে আছে। |  |
-| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | শেষ সুগার {mgdl} mg/dL ({context}), {time}-এ, ডাক্তারের ঠিক করা সীমার মধ্যে আছে। |  |
-| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | শেষ সুগার {mgdl} mg/dL, {time}-এ, ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
-| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | শেষ সুগার {mgdl} mg/dL ({context}), {time}-এ, ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
-| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time}-এ অক্সিজেন {pct}%, যা ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
-| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | এই সপ্তাহে রক্তচাপ ও সুগার মিলিয়ে {count}টি রিডিং, ডাক্তারের ঠিক করা সীমার মধ্যে আছে। এটি কেয়ার টিমের সঙ্গে শেয়ার করা হয়েছে। |  |
-| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | এই সপ্তাহে রক্তচাপ ও সুগার মিলিয়ে {count}টি রিডিং, {out}টি ডাক্তারের ঠিক করা সীমার বাইরে। এটি কেয়ার টিমের সঙ্গে শেয়ার করা হয়েছে। |  |
-| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | এই সপ্তাহে রক্তচাপ ও সুগার মিলিয়ে {count}টি রিডিং, সবগুলো ডাক্তারের ঠিক করা সীমার মধ্যে আছে। সবগুলো কেয়ার টিমের সঙ্গে শেয়ার করা হয়েছে। |  |
-| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | এই সপ্তাহে রক্তচাপ ও সুগার মিলিয়ে {count}টি রিডিং, তার মধ্যে {out}টি ডাক্তারের ঠিক করা সীমার বাইরে। সবগুলো কেয়ার টিমের সঙ্গে শেয়ার করা হয়েছে। |  |
-| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} দিন ধরে সিঙ্ক হয়নি। |  |
-| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} যুক্ত হয়েছে। এটি রিডিং নিলে এখানে দেখা যাবে। |  |
-| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | এখনও কোনো ডিভাইস যুক্ত হয়নি। রিডিং বলে বা টাইপ করেও যোগ করা যায়। |  |
-| `feedback.fasting` | fasting | খালি পেটে |  |
-| `feedback.afterMeal` | after meal | খাওয়ার পরে |  |
-
-## Gujarati (ગુજરાતી), `gu`
-
-File: `server/lang/gu.json`. Reviewed by a native speaker: not yet.
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/te.json`. Reviewed by a native speaker: not yet.
 
 ### Call lines (spoken on the phone)
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | નમસ્તે {name}. હું તમારી હોસ્પિટલમાંથી કેર ટેકર બોલું છું. |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | તમે જમ્યા? તમારી {slot} ગોળીઓ લીધી? |  |
-| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | આજે તમારા {total} દિવસના કોર્સનો {n}મો દિવસ છે. ડૉક્ટરે કોર્સ પૂરો કરવા કહ્યું છે. |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | તમે {time} વાગ્યે તમારી {slot} ગોળીઓ લીધી. બરાબર છે? હા કહો અથવા 1 દબાવો. |  |
-| `lines.confirmed` | Thank you. I have written it down. | આભાર. મેં લખી લીધું છે. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | માફ કરશો. ફરી કહો. તમારી {slot} ગોળીઓ લીધી? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | હમણાં લેશો? હું 30 મિનિટ પછી ફરી ફોન કરી શકું. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | કૃપા કરીને હમણાં જ લઈ લો. હું {minutes} મિનિટ પછી ફોન કરીશ. |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | સારું. હું {minutes} મિનિટ પછી ફરી ફોન કરીશ. |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | આ ડોઝ ત્રણ વાર પાછળ ગયો છે. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
-| `lines.nurseComing` | A nurse will call you in a few minutes. | થોડી મિનિટોમાં એક નર્સ તમને ફોન કરશે. |  |
-| `lines.askWhyStopped` | Can you tell me why you stopped? | તમે કેમ બંધ કર્યું તે કહેશો? |  |
-| `lines.tellingTeam` | Thank you. I am telling your care team. | આભાર. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
-| `lines.askCallbackWhen` | When should I call back? | હું ફરી ક્યારે ફોન કરું? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | માફ કરશો, બરાબર સંભળાયું નહીં. તમારી {slot} ગોળીઓ લીધી? |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | કૃપા કરીને કીપેડ વાપરો. લીધી હોય તો 1. પછી ફોન માટે 2. નર્સ માટે 3. |  |
-| `lines.noKey` | I did not get an answer. I am telling your care team. | મને જવાબ મળ્યો નહીં. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | ધ્યાન રાખજો. હું {time} વાગ્યે ફરી ફોન કરીશ. |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ધ્યાન રાખજો. આ તમારા કોર્સનો છેલ્લો ડોઝ હતો. |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | સારું. હું ફોન બંધ કરું છું. તમારી સંભાળ ટીમને જણાવવામાં આવશે. |  |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | నమస్కారం. నేను మీ ఆసుపత్రి నుండి కేర్ టేకర్ మాట్లాడుతున్నాను. |  |
+| `lines.askIdentity` | Am I speaking with {name}? | {name} గారితో మాట్లాడుతున్నానా? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | క్షమించండి, ఇబ్బంది పెట్టాను. నమస్కారం. |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | మీ మందుల గురించి కాల్ చేశాను. ఇప్పుడు మాట్లాడవచ్చా? |  |
+| `lines.askCallbackWhen` | When should I call back? | నేను ఎప్పుడు మళ్ళీ కాల్ చేయాలి? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | సరే. నేను {minutes} నిమిషాల తర్వాత మళ్ళీ కాల్ చేస్తాను. |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | మీ {slot} {medicine} మాత్రలు వేసుకున్నారా? |  |
+| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ఈ రోజు మీ కోర్సులో {total} రోజులలో {n}వ రోజు. కోర్సు పూర్తి చేయమని మీ డాక్టర్ చెప్పారు. |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ఇప్పుడు వేసుకోగలరా? {minutes} నిమిషాల తర్వాత మళ్ళీ కాల్ చేయగలను. |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | దయచేసి ఇప్పుడే వేసుకోండి. నేను {minutes} నిమిషాల తర్వాత మళ్ళీ కాల్ చేస్తాను. |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ఈ మోతాదును మూడు సార్లు వాయిదా వేశాము. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | దయచేసి మీ మాత్రల స్ట్రిప్ చూడండి. నేను ఆగుతాను. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | క్షమించండి. మళ్ళీ చెప్పండి. మీ {slot} మాత్రలు వేసుకున్నారా? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | క్షమించండి, నాకు సరిగ్గా వినపడలేదు. మీ {slot} మాత్రలు వేసుకున్నారా? |  |
+| `lines.tabletBox` | Your box says {box}. | మీ డబ్బా మీద {box} అని ఉంది. |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | అది {strip}లోని {colour} {shape} మాత్రేనా? |  |
+| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | మీరు {time}కి మీ {slot} మాత్రలు వేసుకున్నారు. సరేనా? అవును అని చెప్పండి లేదా 1 నొక్కండి. |  |
+| `lines.confirmed` | Thank you. I have written it down. | ధన్యవాదాలు. నేను రాసుకున్నాను. |  |
+| `lines.nurseComing` | A nurse will call you in a few minutes. | కొన్ని నిమిషాల్లో ఒక నర్సు మీకు కాల్ చేస్తారు. |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | మీకు చాలా బాగాలేకపోతే, వెంటనే 108కి కాల్ చేయండి. |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ఆరోగ్య ప్రశ్నలకు నేను జవాబు ఇవ్వలేను. ఒక నర్సు మీకు కాల్ చేస్తారు. |  |
+| `lines.askWhyStopped` | Can you tell me why you stopped? | మీరు ఎందుకు ఆపేశారో చెప్పగలరా? |  |
+| `lines.tellingTeam` | Thank you. I am telling your care team. | ధన్యవాదాలు. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
+| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | దయచేసి కీప్యాడ్ వాడండి. వేసుకుంటే 1 నొక్కండి. తర్వాత కాల్ కోసం 2 నొక్కండి. నర్సుతో మాట్లాడటానికి 3 నొక్కండి. |  |
+| `lines.key1` | You pressed 1. Taken. | మీరు 1 నొక్కారు. వేసుకున్నారు. |  |
+| `lines.key2` | You pressed 2. Call later. | మీరు 2 నొక్కారు. తర్వాత కాల్. |  |
+| `lines.key3` | You pressed 3. Nurse. | మీరు 3 నొక్కారు. నర్సు. |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | మీరు 9 నొక్కారు. అన్ని కాల్స్ ఆపాలంటే మళ్ళీ 9 నొక్కండి. |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | సరే. నేను కాల్స్ ఆపేస్తాను. మీ సంరక్షణ బృందానికి చెబుతాను. |  |
+| `lines.noKey` | I did not get an answer. I am telling your care team. | నాకు సమాధానం రాలేదు. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | సమయం అయిపోయింది. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
+| `lines.goodbye` | Take care. I will call again at {time}. | జాగ్రత్తగా ఉండండి. నేను {time}కి మళ్ళీ కాల్ చేస్తాను. |  |
+| `lines.goodbyeDone` | Take care. This was the last dose of your course. | జాగ్రత్తగా ఉండండి. ఇది మీ కోర్సులో చివరి మోతాదు. |  |
 
 ### Dose times
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `slots.breakfast` | after-breakfast | નાસ્તા પછીની |  |
-| `slots.lunch` | after-lunch | બપોરના જમણ પછીની |  |
-| `slots.dinner` | after-dinner | રાતના જમણ પછીની |  |
-| `slots.night` | bedtime | રાતની |  |
+| `slots.breakfast` | after-breakfast | ఉదయం టిఫిన్ తర్వాతి |  |
+| `slots.lunch` | after-lunch | మధ్యాహ్నం భోజనం తర్వాతి |  |
+| `slots.dinner` | after-dinner | రాత్రి భోజనం తర్వాతి |  |
+| `slots.night` | bedtime | నిద్రకు ముందు |  |
 
 ### App wording
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `ui.tabToday` | Today | આજે |  |
-| `ui.tabCall` | Call | કૉલ |  |
-| `ui.tabHealth` | Health | આરોગ્ય |  |
-| `ui.tabFamily` | Family | પરિવાર |  |
-| `ui.tabMore` | More | વધુ |  |
-| `ui.hello` | Hello, {name} | નમસ્તે, {name} |  |
-| `ui.todaysDoses` | Today's doses | આજના ડોઝ |  |
-| `ui.ringNext` | Ring my next dose call | મારો આગલો કૉલ કરો |  |
-| `ui.dayOf` | Day {n} of {total} | {total} માંથી {n}મો દિવસ |  |
-| `ui.answer` | Answer | ઉપાડો |  |
-| `ui.decline` | Decline | નકારો |  |
-| `ui.keyTaken` | Taken | લીધી |  |
-| `ui.keyLater` | Later | પછી |  |
-| `ui.keyNurse` | Nurse | નર્સ |  |
-| `ui.keyStop` | Stop calls | કૉલ બંધ કરો |  |
-| `ui.language` | Language | ભાષા |  |
-| `ui.chooseLanguage` | Choose your language | તમારી ભાષા પસંદ કરો |  |
-| `ui.detect` | Or just speak, and Care Taker finds your language | અથવા ફક્ત બોલો, કેર ટેકર તમારી ભાષા ઓળખી લેશે |  |
-| `ui.shareFamily` | Share my record with family | મારો રેકોર્ડ પરિવાર સાથે શેર કરો |  |
-| `ui.emergency` | In an emergency, call 112. | કટોકટીમાં 112 પર કૉલ કરો. |  |
-| `ui.callsStopped` | You asked to stop calls. | તમે કૉલ બંધ કરવા કહ્યું છે. |  |
-| `ui.slotBreakfast` | After breakfast | નાસ્તા પછી |  |
-| `ui.slotLunch` | After lunch | બપોરના જમણ પછી |  |
-| `ui.slotDinner` | After dinner | રાતના જમણ પછી |  |
-| `ui.slotNight` | Bedtime | સૂતા પહેલાં |  |
-| `ui.stPending` | Pending | બાકી |  |
-| `ui.stTaken` | Taken | લીધી |  |
-| `ui.stLater` | Later | પછી |  |
-| `ui.stMissed` | Missed | ચૂકી ગયા |  |
-| `ui.stCalling` | Calling now | હમણાં ફોન ચાલુ છે |  |
-| `ui.stNurse` | Nurse to call | નર્સ ફોન કરશે |  |
-| `ui.pctDone` | {pct}% done | {pct}% પૂર્ણ |  |
-| `ui.healthToday` | Today from your devices | તમારા ઉપકરણોમાંથી આજે |  |
-| `ui.healthShows` | What your devices show | તમારા ઉપકરણો શું બતાવે છે |  |
-| `ui.connected` | Connected | જોડાયેલા |  |
-| `ui.addDevice` | Add a watch, ring or monitor | ઘડિયાળ, રિંગ અથવા મોનિટર ઉમેરો |  |
-| `ui.mSteps` | Steps | પગલાં |  |
-| `ui.mActive` | Active kcal | સક્રિય કૅલરી |  |
-| `ui.mSleep` | Sleep | ઊંઘ |  |
-| `ui.mBp` | Blood pressure | બ્લડ પ્રેશર |  |
-| `ui.mSugar` | Sugar | સુગર |  |
-| `ui.mHeart` | Heart rate | ધબકારા |  |
+| `ui.tabToday` | Today | ఈరోజు |  |
+| `ui.tabCall` | Call | కాల్ |  |
+| `ui.tabHealth` | Health | ఆరోగ్యం |  |
+| `ui.tabFamily` | Family | కుటుంబం |  |
+| `ui.tabMore` | More | మరిన్ని |  |
+| `ui.hello` | Hello, {name} | నమస్కారం, {name} |  |
+| `ui.todaysDoses` | Today's doses | ఈరోజు మోతాదులు |  |
+| `ui.ringNext` | Ring my next dose call | నా తదుపరి కాల్ చేయండి |  |
+| `ui.dayOf` | Day {n} of {total} | {total} రోజులలో {n}వ రోజు |  |
+| `ui.answer` | Answer | ఎత్తండి |  |
+| `ui.decline` | Decline | తిరస్కరించండి |  |
+| `ui.keyTaken` | Taken | వేసుకున్నాను |  |
+| `ui.keyLater` | Later | తర్వాత |  |
+| `ui.keyNurse` | Nurse | నర్సు |  |
+| `ui.keyStop` | Stop calls | కాల్స్ ఆపండి |  |
+| `ui.language` | Language | భాష |  |
+| `ui.chooseLanguage` | Choose your language | మీ భాషను ఎంచుకోండి |  |
+| `ui.detect` | Or just speak, and Care Taker finds your language | లేదా మాట్లాడండి, కేర్ టేకర్ మీ భాషను గుర్తిస్తుంది |  |
+| `ui.shareFamily` | Share my record with family | నా రికార్డును కుటుంబంతో పంచుకోండి |  |
+| `ui.emergency` | In an emergency, call 112. | అత్యవసరంలో 112కి కాల్ చేయండి. |  |
+| `ui.callsStopped` | You asked to stop calls. | మీరు కాల్స్ ఆపమన్నారు. |  |
+| `ui.slotBreakfast` | After breakfast | టిఫిన్ తర్వాత |  |
+| `ui.slotLunch` | After lunch | మధ్యాహ్న భోజనం తర్వాత |  |
+| `ui.slotDinner` | After dinner | రాత్రి భోజనం తర్వాత |  |
+| `ui.slotNight` | Bedtime | నిద్రకు ముందు |  |
+| `ui.stPending` | Pending | మిగిలి ఉంది |  |
+| `ui.stTaken` | Taken | వేసుకున్నారు |  |
+| `ui.stLater` | Later | తర్వాత |  |
+| `ui.stMissed` | Missed | తప్పింది |  |
+| `ui.stCalling` | Calling now | ఇప్పుడు కాల్ చేస్తోంది |  |
+| `ui.stNurse` | Nurse to call | నర్సు కాల్ చేస్తారు |  |
+| `ui.pctDone` | {pct}% done | {pct}% పూర్తి |  |
+| `ui.healthToday` | Today from your devices | మీ పరికరాల నుండి ఈరోజు |  |
+| `ui.healthShows` | What your devices show | మీ పరికరాలు ఏమి చూపిస్తున్నాయి |  |
+| `ui.connected` | Connected | కనెక్ట్ అయ్యాయి |  |
+| `ui.addDevice` | Add a watch, ring or monitor | వాచ్, రింగ్ లేదా మానిటర్ జోడించండి |  |
+| `ui.mSteps` | Steps | అడుగులు |  |
+| `ui.mActive` | Active kcal | యాక్టివ్ కేలరీలు |  |
+| `ui.mSleep` | Sleep | నిద్ర |  |
+| `ui.mBp` | Blood pressure | రక్తపోటు |  |
+| `ui.mSugar` | Sugar | షుగర్ |  |
+| `ui.mHeart` | Heart rate | గుండె వేగం |  |
 
 ### Health feedback
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | આજે {steps} પગલાં ચાલ્યા. ડૉક્ટરનું લક્ષ્ય રોજ {goal} પગલાં છે. |  |
-| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | આજે {steps} પગલાં ચાલ્યા. ડૉક્ટરનું લક્ષ્ય રોજ {goal} પગલાં છે: લક્ષ્ય પૂરું થયું. |  |
-| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | છેલ્લા {days} દિવસ: સરેરાશ રોજ {avg} પગલાં, {days} માંથી {met} દિવસ લક્ષ્ય પૂરું થયું. |  |
-| `feedback.activeCalories` | {active} active calories burned today. | આજે {active} એક્ટિવ કેલરી બળી. |  |
-| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | આજે {active} એક્ટિવ કેલરી બળી, કુલ {total}. |  |
-| `feedback.sleep` | Slept {hours} h {minutes} min last night. | ગઈ રાત્રે {hours} કલાક {minutes} મિનિટ ઊંઘ થઈ. |  |
-| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time} વાગ્યે હૃદયના ધબકારા {bpm} હતા. |  |
-| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time} વાગ્યે હૃદયના ધબકારા {bpm} હતા, જે ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
-| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | છેલ્લું બ્લડ પ્રેશર {sys}/{dia}, {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. |  |
-| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | છેલ્લું બ્લડ પ્રેશર {sys}/{dia}, {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
-| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | છેલ્લી શુગર {mgdl} mg/dL, {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. |  |
-| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | છેલ્લી શુગર {mgdl} mg/dL ({context}), {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. |  |
-| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | છેલ્લી શુગર {mgdl} mg/dL, {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
-| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | છેલ્લી શુગર {mgdl} mg/dL ({context}), {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
-| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time} વાગ્યે ઓક્સિજન {pct}% હતો, જે ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
-| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | આ અઠવાડિયે બ્લડ પ્રેશર અને શુગર મળીને {count} રીડિંગ, ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. તે કેર ટીમ સાથે શેર કરવામાં આવી છે. |  |
-| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | આ અઠવાડિયે બ્લડ પ્રેશર અને શુગર મળીને {count} રીડિંગ, {out} ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. તે કેર ટીમ સાથે શેર કરવામાં આવી છે. |  |
-| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | આ અઠવાડિયે બ્લડ પ્રેશર અને શુગર મળીને {count} રીડિંગ, બધી ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. બધી કેર ટીમ સાથે શેર કરવામાં આવી છે. |  |
-| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | આ અઠવાડિયે બ્લડ પ્રેશર અને શુગર મળીને {count} રીડિંગ, તેમાંથી {out} ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. બધી કેર ટીમ સાથે શેર કરવામાં આવી છે. |  |
-| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} દિવસથી સિંક થયું નથી. |  |
-| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} જોડાઈ ગયું છે. તે રીડિંગ લેશે ત્યારે અહીં દેખાશે. |  |
-| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | હજુ કોઈ ડિવાઇસ જોડાયું નથી. રીડિંગ બોલીને અથવા ટાઇપ કરીને પણ ઉમેરી શકાય છે. |  |
-| `feedback.fasting` | fasting | ખાલી પેટે |  |
-| `feedback.afterMeal` | after meal | જમ્યા પછી |  |
+| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | ఈ రోజు {steps} అడుగులు నడిచారు. డాక్టర్ గారి లక్ష్యం రోజుకు {goal} అడుగులు. |  |
+| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | ఈ రోజు {steps} అడుగులు నడిచారు. డాక్టర్ గారి లక్ష్యం రోజుకు {goal} అడుగులు: లక్ష్యం చేరుకున్నారు. |  |
+| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | గత {days} రోజులు: రోజుకు సగటున {avg} అడుగులు, {days} రోజుల్లో {met} రోజులు లక్ష్యం చేరుకున్నారు. |  |
+| `feedback.activeCalories` | {active} active calories burned today. | ఈ రోజు {active} యాక్టివ్ కేలరీలు ఖర్చయ్యాయి. |  |
+| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | ఈ రోజు {active} యాక్టివ్ కేలరీలు ఖర్చయ్యాయి, మొత్తం {total}. |  |
+| `feedback.sleep` | Slept {hours} h {minutes} min last night. | నిన్న రాత్రి {hours} గంటలు {minutes} నిమిషాలు నిద్రపోయారు. |  |
+| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time}కి గుండె వేగం {bpm}. |  |
+| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time}కి గుండె వేగం {bpm}, ఇది డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
+| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | చివరి బీపీ {sys}/{dia}, {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉంది. |  |
+| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | చివరి బీపీ {sys}/{dia}, {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
+| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | చివరి షుగర్ {mgdl} mg/dL, {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉంది. |  |
+| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | చివరి షుగర్ {mgdl} mg/dL ({context}), {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉంది. |  |
+| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | చివరి షుగర్ {mgdl} mg/dL, {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
+| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | చివరి షుగర్ {mgdl} mg/dL ({context}), {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
+| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time}కి ఆక్సిజన్ {pct}%, ఇది డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
+| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | ఈ వారం బీపీ, షుగర్ కలిపి {count} రీడింగ్, డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉంది. ఇది కేర్ టీమ్‌తో పంచుకోబడింది. |  |
+| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | ఈ వారం బీపీ, షుగర్ కలిపి {count} రీడింగ్, {out} డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఇది కేర్ టీమ్‌తో పంచుకోబడింది. |  |
+| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | ఈ వారం బీపీ, షుగర్ కలిపి {count} రీడింగ్‌లు, అన్నీ డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉన్నాయి. అన్నీ కేర్ టీమ్‌తో పంచుకోబడ్డాయి. |  |
+| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | ఈ వారం బీపీ, షుగర్ కలిపి {count} రీడింగ్‌లు, వాటిలో {out} డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉన్నాయి. అన్నీ కేర్ టీమ్‌తో పంచుకోబడ్డాయి. |  |
+| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} రోజులుగా సింక్ కాలేదు. |  |
+| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} జత అయ్యింది. అది రీడింగ్ తీసుకున్నప్పుడు ఇక్కడ కనిపిస్తుంది. |  |
+| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | ఇంకా ఏ పరికరమూ కనెక్ట్ కాలేదు. రీడింగ్‌లను మాట ద్వారా లేదా టైప్ చేసి కూడా జోడించవచ్చు. |  |
+| `feedback.fasting` | fasting | పరగడుపున |  |
+| `feedback.afterMeal` | after meal | భోజనం తర్వాత |  |
 
 ## Hindi (हिन्दी), `hi`
 
-File: `server/lang/hi.json`. Reviewed by a native speaker: not yet.
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/hi.json`. Reviewed by a native speaker: not yet.
 
 ### Call lines (spoken on the phone)
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | नमस्ते {name} जी. मैं आपके अस्पताल से केयर टेकर बोल रहा हूँ. |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | क्या आपने खाना खा लिया? क्या आपने अपनी {slot} दवाई ले ली? |  |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | नमस्ते. मैं आपके अस्पताल से केयर टेकर बोल रहा हूँ. |  |
+| `lines.askIdentity` | Am I speaking with {name}? | क्या मैं {name} जी से बात कर रहा हूँ? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | माफ़ कीजिए, परेशान किया. नमस्ते. |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | मैं आपकी दवाई के बारे में कॉल कर रहा हूँ. क्या अभी बात कर सकते हैं? |  |
+| `lines.askCallbackWhen` | When should I call back? | मैं कब फिर से कॉल करूँ? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ठीक है. मैं {minutes} मिनट बाद फिर से कॉल करूँगा. |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | क्या आपने अपनी {slot} {medicine} दवाई ले ली? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | आज आपके कोर्स का {total} में से {n}वां दिन है. आपके डॉक्टर ने कोर्स पूरा करने को कहा है. |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | क्या आप अभी ले सकते हैं? मैं {minutes} मिनट बाद फिर कॉल कर सकता हूँ. |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | कृपया अभी ले लीजिए. मैं {minutes} मिनट बाद फिर से कॉल करूँगा. |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | यह खुराक तीन बार आगे बढ़ चुकी है. मैं आपकी केयर टीम को बता रहा हूँ. |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | कृपया अपनी गोलियों की पट्टी देखिए. मैं रुकता हूँ. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | माफ़ कीजिए. फिर से बताइए. क्या आपने अपनी {slot} दवाई ले ली? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | माफ़ कीजिए, मुझे ठीक से सुनाई नहीं दिया. क्या आपने अपनी {slot} दवाई ले ली? |  |
+| `lines.tabletBox` | Your box says {box}. | आपके डिब्बे पर {box} लिखा है. |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | क्या वह {strip} वाली {colour} {shape} गोली थी? |  |
 | `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | आपने {time} बजे अपनी {slot} दवाई ली. क्या यह सही है? हाँ बोलिए या 1 दबाइए. |  |
 | `lines.confirmed` | Thank you. I have written it down. | धन्यवाद. मैंने लिख लिया है. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | माफ़ कीजिए. फिर से बताइए. क्या आपने अपनी {slot} दवाई ले ली? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | क्या आप अभी ले लेंगे? मैं 30 मिनट बाद फिर से कॉल कर सकता हूँ. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | कृपया अभी ले लीजिए. मैं {minutes} मिनट बाद फिर से कॉल करूँगा. |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ठीक है. मैं {minutes} मिनट बाद फिर से कॉल करूँगा. |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | यह खुराक तीन बार आगे बढ़ चुकी है. मैं आपकी केयर टीम को बता रहा हूँ. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | कुछ ही मिनटों में एक नर्स आपको कॉल करेंगी. |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | अगर तबीयत बहुत खराब है, तो अभी 108 पर कॉल कीजिए. |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | मैं सेहत के सवालों का जवाब नहीं दे सकता. एक नर्स आपको कॉल करेंगी. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | क्या आप बता सकते हैं कि आपने दवाई क्यों बंद की? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | धन्यवाद. मैं आपकी केयर टीम को बता रहा हूँ. |  |
-| `lines.askCallbackWhen` | When should I call back? | मैं कब फिर से कॉल करूँ? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | माफ़ कीजिए, मुझे ठीक से सुनाई नहीं दिया. क्या आपने अपनी {slot} दवाई ले ली? |  |
 | `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | कृपया कीपैड का इस्तेमाल कीजिए. दवाई ले ली हो तो 1 दबाइए. बाद में कॉल के लिए 2 दबाइए. नर्स से बात करने के लिए 3 दबाइए. |  |
+| `lines.key1` | You pressed 1. Taken. | आपने 1 दबाया. दवाई ले ली. |  |
+| `lines.key2` | You pressed 2. Call later. | आपने 2 दबाया. बाद में कॉल. |  |
+| `lines.key3` | You pressed 3. Nurse. | आपने 3 दबाया. नर्स. |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | आपने 9 दबाया. सभी कॉल बंद करने के लिए फिर से 9 दबाइए. |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ठीक है. मैं कॉल बंद कर दूँगा. आपकी केयर टीम को बताया जाएगा. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | मुझे जवाब नहीं मिला. मैं आपकी केयर टीम को बता रहा हूँ. |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | समय पूरा हो गया. मैं आपकी केयर टीम को बता रहा हूँ. |  |
 | `lines.goodbye` | Take care. I will call again at {time}. | अपना ध्यान रखिए. मैं {time} बजे फिर से कॉल करूँगा. |  |
 | `lines.goodbyeDone` | Take care. This was the last dose of your course. | अपना ध्यान रखिए. यह आपके कोर्स की आखिरी खुराक थी. |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ठीक है. मैं कॉल बंद कर दूँगा. आपकी केयर टीम को बताया जाएगा. |  |
 
 ### Dose times
 
@@ -378,34 +292,174 @@ File: `server/lang/hi.json`. Reviewed by a native speaker: not yet.
 | `feedback.fasting` | fasting | खाली पेट |  |
 | `feedback.afterMeal` | after meal | खाने के बाद |  |
 
-## Kannada (ಕನ್ನಡ), `kn`
+## Tamil (தமிழ்), `ta`
 
-File: `server/lang/kn.json`. Reviewed by a native speaker: not yet.
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/ta.json`. Reviewed by a native speaker: not yet.
 
 ### Call lines (spoken on the phone)
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | ನಮಸ್ಕಾರ {name} ಅವರೇ. ನಾನು ನಿಮ್ಮ ಆಸ್ಪತ್ರೆಯಿಂದ ಕೇರ್ ಟೇಕರ್ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ. |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | ನೀವು ಊಟ ಮಾಡಿದಿರಾ? ನಿಮ್ಮ {slot} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | வணக்கம். நான் உங்கள் மருத்துவமனையிலிருந்து கேர் டேக்கர் பேசுகிறேன். |  |
+| `lines.askIdentity` | Am I speaking with {name}? | {name} அவர்களிடம் பேசுகிறேனா? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | தொந்தரவுக்கு மன்னிக்கவும். வணக்கம். |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | உங்கள் மருந்து பற்றி அழைக்கிறேன். இப்போது பேசலாமா? |  |
+| `lines.askCallbackWhen` | When should I call back? | நான் எப்போது மீண்டும் அழைக்கட்டும்? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | சரி. நான் {minutes} நிமிடத்தில் மீண்டும் அழைப்பேன். |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | உங்கள் {slot} {medicine} மாத்திரைகளை எடுத்துக்கொண்டீர்களா? |  |
+| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | இன்று உங்கள் {total} நாள் கோர்ஸில் {n}வது நாள். கோர்ஸை முடிக்கச் சொல்லி உங்கள் டாக்டர் கேட்டிருக்கிறார். |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | இப்போது எடுத்துக்கொள்ள முடியுமா? {minutes} நிமிடத்தில் மீண்டும் அழைக்கலாம். |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | தயவுசெய்து இப்போதே எடுத்துக்கொள்ளுங்கள். நான் {minutes} நிமிடத்தில் மீண்டும் அழைப்பேன். |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | இந்த மாத்திரையை மூன்று முறை தள்ளிவைத்துவிட்டோம். உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | உங்கள் மாத்திரை அட்டையைப் பாருங்கள். நான் காத்திருக்கிறேன். |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | மன்னிக்கவும். மீண்டும் சொல்லுங்கள். உங்கள் {slot} மாத்திரைகளை எடுத்துக்கொண்டீர்களா? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | மன்னிக்கவும், எனக்குச் சரியாகக் கேட்கவில்லை. உங்கள் {slot} மாத்திரைகளை எடுத்துக்கொண்டீர்களா? |  |
+| `lines.tabletBox` | Your box says {box}. | உங்கள் பெட்டியில் {box} என்று இருக்கும். |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | அது {strip}இல் உள்ள {colour} {shape} மாத்திரையா? |  |
+| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | நீங்கள் {time} மணிக்கு உங்கள் {slot} மாத்திரைகளை எடுத்தீர்கள். சரியா? ஆமாம் என்று சொல்லுங்கள் அல்லது 1 அழுத்துங்கள். |  |
+| `lines.confirmed` | Thank you. I have written it down. | நன்றி. நான் குறித்துக்கொண்டேன். |  |
+| `lines.nurseComing` | A nurse will call you in a few minutes. | சில நிமிடங்களில் ஒரு நர்ஸ் உங்களை அழைப்பார். |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | உடல்நிலை மிகவும் மோசமாக இருந்தால், உடனே 108 அழையுங்கள். |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | உடல்நல கேள்விகளுக்கு என்னால் பதில் சொல்ல முடியாது. ஒரு நர்ஸ் உங்களை அழைப்பார். |  |
+| `lines.askWhyStopped` | Can you tell me why you stopped? | ஏன் நிறுத்தினீர்கள் என்று சொல்ல முடியுமா? |  |
+| `lines.tellingTeam` | Thank you. I am telling your care team. | நன்றி. உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
+| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | தயவுசெய்து கீபேடைப் பயன்படுத்துங்கள். எடுத்திருந்தால் 1 அழுத்துங்கள். பிறகு அழைக்க 2 அழுத்துங்கள். நர்ஸிடம் பேச 3 அழுத்துங்கள். |  |
+| `lines.key1` | You pressed 1. Taken. | நீங்கள் 1 அழுத்தினீர்கள். எடுத்துக்கொண்டீர்கள். |  |
+| `lines.key2` | You pressed 2. Call later. | நீங்கள் 2 அழுத்தினீர்கள். பிறகு அழைப்பு. |  |
+| `lines.key3` | You pressed 3. Nurse. | நீங்கள் 3 அழுத்தினீர்கள். நர்ஸ். |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | நீங்கள் 9 அழுத்தினீர்கள். எல்லா அழைப்புகளையும் நிறுத்த மீண்டும் 9 அழுத்துங்கள். |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | சரி. அழைப்புகளை நிறுத்துகிறேன். உங்கள் பராமரிப்புக் குழுவுக்குத் தெரிவிக்கப்படும். |  |
+| `lines.noKey` | I did not get an answer. I am telling your care team. | எனக்குப் பதில் கிடைக்கவில்லை. உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | நேரம் முடிந்தது. உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
+| `lines.goodbye` | Take care. I will call again at {time}. | உடம்பைப் பார்த்துக்கொள்ளுங்கள். நான் {time} மணிக்கு மீண்டும் அழைப்பேன். |  |
+| `lines.goodbyeDone` | Take care. This was the last dose of your course. | உடம்பைப் பார்த்துக்கொள்ளுங்கள். இது உங்கள் கோர்ஸின் கடைசி மாத்திரை. |  |
+
+### Dose times
+
+| Key | English | Current text | OK? |
+| --- | --- | --- | --- |
+| `slots.breakfast` | after-breakfast | காலை உணவுக்குப் பிறகான |  |
+| `slots.lunch` | after-lunch | மதிய உணவுக்குப் பிறகான |  |
+| `slots.dinner` | after-dinner | இரவு உணவுக்குப் பிறகான |  |
+| `slots.night` | bedtime | இரவு |  |
+
+### App wording
+
+| Key | English | Current text | OK? |
+| --- | --- | --- | --- |
+| `ui.tabToday` | Today | இன்று |  |
+| `ui.tabCall` | Call | அழைப்பு |  |
+| `ui.tabHealth` | Health | உடல்நலம் |  |
+| `ui.tabFamily` | Family | குடும்பம் |  |
+| `ui.tabMore` | More | மேலும் |  |
+| `ui.hello` | Hello, {name} | வணக்கம், {name} |  |
+| `ui.todaysDoses` | Today's doses | இன்றைய மாத்திரைகள் |  |
+| `ui.ringNext` | Ring my next dose call | என் அடுத்த அழைப்பைச் செய் |  |
+| `ui.dayOf` | Day {n} of {total} | {total} நாளில் {n}வது நாள் |  |
+| `ui.answer` | Answer | எடு |  |
+| `ui.decline` | Decline | மறு |  |
+| `ui.keyTaken` | Taken | எடுத்தேன் |  |
+| `ui.keyLater` | Later | பிறகு |  |
+| `ui.keyNurse` | Nurse | நர்ஸ் |  |
+| `ui.keyStop` | Stop calls | அழைப்புகளை நிறுத்து |  |
+| `ui.language` | Language | மொழி |  |
+| `ui.chooseLanguage` | Choose your language | உங்கள் மொழியைத் தேர்ந்தெடுங்கள் |  |
+| `ui.detect` | Or just speak, and Care Taker finds your language | அல்லது பேசுங்கள், கேர் டேக்கர் உங்கள் மொழியைக் கண்டறியும் |  |
+| `ui.shareFamily` | Share my record with family | என் பதிவை குடும்பத்துடன் பகிர் |  |
+| `ui.emergency` | In an emergency, call 112. | அவசரத்தில் 112 அழைக்கவும். |  |
+| `ui.callsStopped` | You asked to stop calls. | அழைப்புகளை நிறுத்தச் சொன்னீர்கள். |  |
+| `ui.slotBreakfast` | After breakfast | காலை உணவுக்குப் பின் |  |
+| `ui.slotLunch` | After lunch | மதிய உணவுக்குப் பின் |  |
+| `ui.slotDinner` | After dinner | இரவு உணவுக்குப் பின் |  |
+| `ui.slotNight` | Bedtime | தூங்கும் முன் |  |
+| `ui.stPending` | Pending | நிலுவையில் |  |
+| `ui.stTaken` | Taken | எடுத்தாயிற்று |  |
+| `ui.stLater` | Later | பிறகு |  |
+| `ui.stMissed` | Missed | தவறியது |  |
+| `ui.stCalling` | Calling now | இப்போது அழைக்கிறது |  |
+| `ui.stNurse` | Nurse to call | நர்ஸ் அழைப்பார் |  |
+| `ui.pctDone` | {pct}% done | {pct}% முடிந்தது |  |
+| `ui.healthToday` | Today from your devices | உங்கள் சாதனங்களிலிருந்து இன்று |  |
+| `ui.healthShows` | What your devices show | உங்கள் சாதனங்கள் காட்டுவது |  |
+| `ui.connected` | Connected | இணைக்கப்பட்டவை |  |
+| `ui.addDevice` | Add a watch, ring or monitor | கடிகாரம், மோதிரம் அல்லது மானிட்டரைச் சேர் |  |
+| `ui.mSteps` | Steps | அடிகள் |  |
+| `ui.mActive` | Active kcal | செயல் கலோரி |  |
+| `ui.mSleep` | Sleep | தூக்கம் |  |
+| `ui.mBp` | Blood pressure | இரத்த அழுத்தம் |  |
+| `ui.mSugar` | Sugar | சர்க்கரை |  |
+| `ui.mHeart` | Heart rate | இதயத் துடிப்பு |  |
+
+### Health feedback
+
+| Key | English | Current text | OK? |
+| --- | --- | --- | --- |
+| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | இன்று {steps} அடிகள் நடந்தீர்கள். மருத்துவரின் இலக்கு நாளொன்றுக்கு {goal} அடிகள். |  |
+| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | இன்று {steps} அடிகள் நடந்தீர்கள். மருத்துவரின் இலக்கு நாளொன்றுக்கு {goal} அடிகள்: இலக்கை அடைந்தீர்கள். |  |
+| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | கடந்த {days} நாட்கள்: சராசரியாக நாளொன்றுக்கு {avg} அடிகள், {days} நாட்களில் {met} நாட்கள் இலக்கை அடைந்தீர்கள். |  |
+| `feedback.activeCalories` | {active} active calories burned today. | இன்று {active} ஆக்டிவ் கலோரிகள் செலவாயின. |  |
+| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | இன்று {active} ஆக்டிவ் கலோரிகள் செலவாயின, மொத்தம் {total}. |  |
+| `feedback.sleep` | Slept {hours} h {minutes} min last night. | நேற்று இரவு {hours} மணி {minutes} நிமிடம் தூங்கினீர்கள். |  |
+| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time} மணிக்கு இதயத் துடிப்பு {bpm}. |  |
+| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time} மணிக்கு இதயத் துடிப்பு {bpm}, இது மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
+| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | கடைசி ரத்த அழுத்தம் {sys}/{dia}, {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளது. |  |
+| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | கடைசி ரத்த அழுத்தம் {sys}/{dia}, {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
+| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | கடைசி சர்க்கரை அளவு {mgdl} mg/dL, {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளது. |  |
+| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | கடைசி சர்க்கரை அளவு {mgdl} mg/dL ({context}), {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளது. |  |
+| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | கடைசி சர்க்கரை அளவு {mgdl} mg/dL, {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
+| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | கடைசி சர்க்கரை அளவு {mgdl} mg/dL ({context}), {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
+| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time} மணிக்கு ஆக்சிஜன் {pct}%, இது மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
+| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | இந்த வாரம் ரத்த அழுத்தம், சர்க்கரை சேர்த்து {count} அளவீடு, மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளது. இது பராமரிப்புக் குழுவுடன் பகிரப்பட்டுள்ளது. |  |
+| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | இந்த வாரம் ரத்த அழுத்தம், சர்க்கரை சேர்த்து {count} அளவீடு, {out} மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. இது பராமரிப்புக் குழுவுடன் பகிரப்பட்டுள்ளது. |  |
+| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | இந்த வாரம் ரத்த அழுத்தம், சர்க்கரை சேர்த்து {count} அளவீடுகள், அனைத்தும் மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளன. அனைத்தும் பராமரிப்புக் குழுவுடன் பகிரப்பட்டுள்ளன. |  |
+| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | இந்த வாரம் ரத்த அழுத்தம், சர்க்கரை சேர்த்து {count} அளவீடுகள், அவற்றில் {out} மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளன. அனைத்தும் பராமரிப்புக் குழுவுடன் பகிரப்பட்டுள்ளன. |  |
+| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} நாட்களாக ஒத்திசைக்கப்படவில்லை. |  |
+| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} இணைக்கப்பட்டுள்ளது. அது அளவீடு எடுக்கும்போது இங்கே தெரியும். |  |
+| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | இன்னும் எந்தச் சாதனமும் இணைக்கப்படவில்லை. அளவீடுகளைக் குரல் மூலமோ தட்டச்சு செய்தோ சேர்க்கலாம். |  |
+| `feedback.fasting` | fasting | வெறும் வயிற்றில் |  |
+| `feedback.afterMeal` | after meal | உணவுக்குப் பின் |  |
+
+## Kannada (ಕನ್ನಡ), `kn`
+
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/kn.json`. Reviewed by a native speaker: not yet.
+
+### Call lines (spoken on the phone)
+
+| Key | English | Current text | OK? |
+| --- | --- | --- | --- |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | ನಮಸ್ಕಾರ. ನಾನು ನಿಮ್ಮ ಆಸ್ಪತ್ರೆಯಿಂದ ಕೇರ್ ಟೇಕರ್ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ. |  |
+| `lines.askIdentity` | Am I speaking with {name}? | ನಾನು {name} ಅವರೊಂದಿಗೆ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆಯೇ? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | ತೊಂದರೆಗೆ ಕ್ಷಮಿಸಿ. ನಮಸ್ಕಾರ. |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | ನಿಮ್ಮ ಔಷಧಿಯ ಬಗ್ಗೆ ಕರೆ ಮಾಡಿದ್ದೇನೆ. ಈಗ ಮಾತನಾಡಬಹುದೇ? |  |
+| `lines.askCallbackWhen` | When should I call back? | ನಾನು ಯಾವಾಗ ಮತ್ತೆ ಕರೆ ಮಾಡಲಿ? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ಸರಿ. ನಾನು {minutes} ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | ನಿಮ್ಮ {slot} {medicine} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ಇಂದು ನಿಮ್ಮ {total} ದಿನಗಳ ಕೋರ್ಸ್‌ನ {n}ನೇ ದಿನ. ಕೋರ್ಸ್ ಪೂರ್ಣಗೊಳಿಸಲು ವೈದ್ಯರು ಹೇಳಿದ್ದಾರೆ. |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ಈಗ ತೆಗೆದುಕೊಳ್ಳಬಹುದೇ? {minutes} ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡಬಲ್ಲೆ. |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ದಯವಿಟ್ಟು ಈಗಲೇ ತೆಗೆದುಕೊಳ್ಳಿ. ನಾನು {minutes} ನಿಮಿಷಗಳ ನಂತರ ಕರೆ ಮಾಡುತ್ತೇನೆ. |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ಈ ಡೋಸ್ ಮೂರು ಬಾರಿ ಮುಂದೂಡಲಾಗಿದೆ. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮಾತ್ರೆ ಪಟ್ಟಿ ನೋಡಿ. ನಾನು ಕಾಯುತ್ತೇನೆ. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | ಕ್ಷಮಿಸಿ. ಮತ್ತೊಮ್ಮೆ ಹೇಳಿ. ನಿಮ್ಮ {slot} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | ಕ್ಷಮಿಸಿ, ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ನಿಮ್ಮ {slot} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
+| `lines.tabletBox` | Your box says {box}. | ನಿಮ್ಮ ಡಬ್ಬದ ಮೇಲೆ {box} ಎಂದು ಇದೆ. |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | ಅದು {strip}ನಲ್ಲಿರುವ {colour} {shape} ಮಾತ್ರೆಯೇ? |  |
 | `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | ನೀವು {time}ಕ್ಕೆ ನಿಮ್ಮ {slot} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ. ಸರಿಯೇ? ಹೌದು ಎನ್ನಿ ಅಥವಾ 1 ಒತ್ತಿ. |  |
 | `lines.confirmed` | Thank you. I have written it down. | ಧನ್ಯವಾದಗಳು. ನಾನು ಬರೆದುಕೊಂಡಿದ್ದೇನೆ. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | ಕ್ಷಮಿಸಿ. ಮತ್ತೊಮ್ಮೆ ಹೇಳಿ. ನಿಮ್ಮ {slot} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | ಈಗ ತೆಗೆದುಕೊಳ್ಳುತ್ತೀರಾ? ನಾನು 30 ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡಬಹುದು. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ದಯವಿಟ್ಟು ಈಗಲೇ ತೆಗೆದುಕೊಳ್ಳಿ. ನಾನು {minutes} ನಿಮಿಷಗಳ ನಂತರ ಕರೆ ಮಾಡುತ್ತೇನೆ. |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ಸರಿ. ನಾನು {minutes} ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ಈ ಡೋಸ್ ಮೂರು ಬಾರಿ ಮುಂದೂಡಲಾಗಿದೆ. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | ಕೆಲವೇ ನಿಮಿಷಗಳಲ್ಲಿ ಒಬ್ಬ ನರ್ಸ್ ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ. |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | ತುಂಬಾ ಹುಷಾರಿಲ್ಲದಿದ್ದರೆ, ಈಗಲೇ 108ಕ್ಕೆ ಕರೆ ಮಾಡಿ. |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ಆರೋಗ್ಯ ಪ್ರಶ್ನೆಗಳಿಗೆ ನಾನು ಉತ್ತರಿಸಲಾರೆ. ಒಬ್ಬ ನರ್ಸ್ ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | ನೀವು ಯಾಕೆ ನಿಲ್ಲಿಸಿದಿರಿ ಎಂದು ಹೇಳಬಹುದೇ? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
-| `lines.askCallbackWhen` | When should I call back? | ನಾನು ಯಾವಾಗ ಮತ್ತೆ ಕರೆ ಮಾಡಲಿ? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | ಕ್ಷಮಿಸಿ, ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ನಿಮ್ಮ {slot} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
 | `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | ದಯವಿಟ್ಟು ಕೀಪ್ಯಾಡ್ ಬಳಸಿ. ತೆಗೆದುಕೊಂಡಿದ್ದರೆ 1. ನಂತರ ಕರೆಗೆ 2. ನರ್ಸ್‌ಗೆ 3. |  |
+| `lines.key1` | You pressed 1. Taken. | ನೀವು 1 ಒತ್ತಿದಿರಿ. ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ. |  |
+| `lines.key2` | You pressed 2. Call later. | ನೀವು 2 ಒತ್ತಿದಿರಿ. ನಂತರ ಕರೆ. |  |
+| `lines.key3` | You pressed 3. Nurse. | ನೀವು 3 ಒತ್ತಿದಿರಿ. ನರ್ಸ್. |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | ನೀವು 9 ಒತ್ತಿದಿರಿ. ಎಲ್ಲ ಕರೆಗಳನ್ನು ನಿಲ್ಲಿಸಲು ಮತ್ತೆ 9 ಒತ್ತಿ. |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ಸರಿ. ನಾನು ಕರೆಗಳನ್ನು ನಿಲ್ಲಿಸುತ್ತೇನೆ. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸಲಾಗುವುದು. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | ನನಗೆ ಉತ್ತರ ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | ಸಮಯ ಮುಗಿಯಿತು. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
 | `lines.goodbye` | Take care. I will call again at {time}. | ಆರೋಗ್ಯದಿಂದಿರಿ. ನಾನು {time}ಕ್ಕೆ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. |  |
 | `lines.goodbyeDone` | Take care. This was the last dose of your course. | ಆರೋಗ್ಯದಿಂದಿರಿ. ಇದು ನಿಮ್ಮ ಕೋರ್ಸ್‌ನ ಕೊನೆಯ ಡೋಸ್. |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ಸರಿ. ನಾನು ಕರೆಗಳನ್ನು ನಿಲ್ಲಿಸುತ್ತೇನೆ. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸಲಾಗುವುದು. |  |
 
 ### Dose times
 
@@ -494,32 +548,45 @@ File: `server/lang/kn.json`. Reviewed by a native speaker: not yet.
 
 ## Malayalam (മലയാളം), `ml`
 
-File: `server/lang/ml.json`. Reviewed by a native speaker: not yet.
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/ml.json`. Reviewed by a native speaker: not yet.
 
 ### Call lines (spoken on the phone)
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | നമസ്കാരം {name}. ഞാൻ നിങ്ങളുടെ ആശുപത്രിയിൽ നിന്ന് കെയർ ടേക്കർ ആണ് വിളിക്കുന്നത്. |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | ഭക്ഷണം കഴിച്ചോ? നിങ്ങളുടെ {slot} ഗുളികകൾ കഴിച്ചോ? |  |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | നമസ്കാരം. ഞാൻ നിങ്ങളുടെ ആശുപത്രിയിൽ നിന്ന് കെയർ ടേക്കർ ആണ് വിളിക്കുന്നത്. |  |
+| `lines.askIdentity` | Am I speaking with {name}? | {name} ആണോ സംസാരിക്കുന്നത്? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | ബുദ്ധിമുട്ടിച്ചതിന് ക്ഷമിക്കണം. നമസ്കാരം. |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | നിങ്ങളുടെ മരുന്നിനെക്കുറിച്ചാണ് വിളിക്കുന്നത്. ഇപ്പോൾ സംസാരിക്കാമോ? |  |
+| `lines.askCallbackWhen` | When should I call back? | ഞാൻ എപ്പോൾ വീണ്ടും വിളിക്കണം? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ശരി. {minutes} മിനിറ്റിന് ശേഷം ഞാൻ വീണ്ടും വിളിക്കും. |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | നിങ്ങളുടെ {slot} {medicine} ഗുളികകൾ കഴിച്ചോ? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ഇന്ന് നിങ്ങളുടെ {total} ദിവസത്തെ കോഴ്സിലെ {n}ആം ദിവസം. കോഴ്സ് പൂർത്തിയാക്കാൻ ഡോക്ടർ പറഞ്ഞിട്ടുണ്ട്. |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ഇപ്പോൾ കഴിക്കാമോ? {minutes} മിനിറ്റിന് ശേഷം ഞാൻ വീണ്ടും വിളിക്കാം. |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ദയവായി ഇപ്പോൾ കഴിക്കൂ. {minutes} മിനിറ്റിന് ശേഷം ഞാൻ വിളിക്കും. |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ഈ ഡോസ് മൂന്ന് തവണ മാറ്റിവെച്ചു. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കുന്നു. |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | ദയവായി ഗുളിക സ്ട്രിപ്പ് നോക്കൂ. ഞാൻ കാത്തിരിക്കാം. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | ക്ഷമിക്കണം. ഒന്നുകൂടി പറയൂ. നിങ്ങളുടെ {slot} ഗുളികകൾ കഴിച്ചോ? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | ക്ഷമിക്കണം, ശരിക്ക് കേട്ടില്ല. നിങ്ങളുടെ {slot} ഗുളികകൾ കഴിച്ചോ? |  |
+| `lines.tabletBox` | Your box says {box}. | നിങ്ങളുടെ പെട്ടിയിൽ {box} എന്ന് ഉണ്ട്. |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | അത് {strip}ലെ {colour} {shape} ഗുളികയാണോ? |  |
 | `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | നിങ്ങൾ {time}ന് {slot} ഗുളികകൾ കഴിച്ചു. ശരിയാണോ? അതെ എന്ന് പറയൂ, അല്ലെങ്കിൽ 1 അമർത്തൂ. |  |
 | `lines.confirmed` | Thank you. I have written it down. | നന്ദി. ഞാൻ എഴുതിവെച്ചു. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | ക്ഷമിക്കണം. ഒന്നുകൂടി പറയൂ. നിങ്ങളുടെ {slot} ഗുളികകൾ കഴിച്ചോ? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | ഇപ്പോൾ കഴിക്കുമോ? 30 മിനിറ്റിന് ശേഷം ഞാൻ വീണ്ടും വിളിക്കാം. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ദയവായി ഇപ്പോൾ കഴിക്കൂ. {minutes} മിനിറ്റിന് ശേഷം ഞാൻ വിളിക്കും. |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ശരി. {minutes} മിനിറ്റിന് ശേഷം ഞാൻ വീണ്ടും വിളിക്കും. |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ഈ ഡോസ് മൂന്ന് തവണ മാറ്റിവെച്ചു. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കുന്നു. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | കുറച്ച് മിനിറ്റിനുള്ളിൽ ഒരു നഴ്സ് നിങ്ങളെ വിളിക്കും. |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | വളരെ സുഖമില്ലെങ്കിൽ, ഉടനെ 108ൽ വിളിക്കൂ. |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ആരോഗ്യ ചോദ്യങ്ങൾക്ക് എനിക്ക് മറുപടി പറയാനാവില്ല. ഒരു നഴ്സ് നിങ്ങളെ വിളിക്കും. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | എന്തുകൊണ്ടാണ് നിർത്തിയതെന്ന് പറയാമോ? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | നന്ദി. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കുന്നു. |  |
-| `lines.askCallbackWhen` | When should I call back? | ഞാൻ എപ്പോൾ വീണ്ടും വിളിക്കണം? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | ക്ഷമിക്കണം, ശരിക്ക് കേട്ടില്ല. നിങ്ങളുടെ {slot} ഗുളികകൾ കഴിച്ചോ? |  |
 | `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | ദയവായി കീപാഡ് ഉപയോഗിക്കൂ. കഴിച്ചെങ്കിൽ 1. പിന്നീട് വിളിക്കാൻ 2. നഴ്സിന് 3. |  |
+| `lines.key1` | You pressed 1. Taken. | നിങ്ങൾ 1 അമർത്തി. കഴിച്ചു. |  |
+| `lines.key2` | You pressed 2. Call later. | നിങ്ങൾ 2 അമർത്തി. പിന്നീട് വിളിക്കാം. |  |
+| `lines.key3` | You pressed 3. Nurse. | നിങ്ങൾ 3 അമർത്തി. നഴ്സ്. |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | നിങ്ങൾ 9 അമർത്തി. എല്ലാ വിളികളും നിർത്താൻ വീണ്ടും 9 അമർത്തൂ. |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ശരി. ഞാൻ വിളികൾ നിർത്തുന്നു. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കും. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | എനിക്ക് മറുപടി കിട്ടിയില്ല. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കുന്നു. |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | സമയം കഴിഞ്ഞു. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കുന്നു. |  |
 | `lines.goodbye` | Take care. I will call again at {time}. | ശ്രദ്ധിക്കൂ. {time}ന് ഞാൻ വീണ്ടും വിളിക്കും. |  |
 | `lines.goodbyeDone` | Take care. This was the last dose of your course. | ശ്രദ്ധിക്കൂ. ഇത് നിങ്ങളുടെ കോഴ്സിലെ അവസാന ഡോസ് ആണ്. |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ശരി. ഞാൻ വിളികൾ നിർത്തുന്നു. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കും. |  |
 
 ### Dose times
 
@@ -608,32 +675,45 @@ File: `server/lang/ml.json`. Reviewed by a native speaker: not yet.
 
 ## Marathi (मराठी), `mr`
 
-File: `server/lang/mr.json`. Reviewed by a native speaker: not yet.
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/mr.json`. Reviewed by a native speaker: not yet.
 
 ### Call lines (spoken on the phone)
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | नमस्कार {name}. मी तुमच्या रुग्णालयातून केअर टेकर बोलत आहे. |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | तुम्ही जेवलात का? तुमच्या {slot} गोळ्या घेतल्या का? |  |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | नमस्कार. मी तुमच्या रुग्णालयातून केअर टेकर बोलत आहे. |  |
+| `lines.askIdentity` | Am I speaking with {name}? | मी {name} यांच्याशी बोलत आहे का? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | त्रास दिल्याबद्दल माफ करा. नमस्कार. |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | मी तुमच्या औषधाबद्दल फोन केला आहे. आता बोलू शकतो का? |  |
+| `lines.askCallbackWhen` | When should I call back? | मी पुन्हा कधी फोन करू? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ठीक आहे. मी {minutes} मिनिटांनी पुन्हा फोन करेन. |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | तुमच्या {slot} {medicine} गोळ्या घेतल्या का? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | आज तुमच्या {total} दिवसांच्या कोर्सचा {n}वा दिवस आहे. डॉक्टरांनी कोर्स पूर्ण करायला सांगितले आहे. |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | आता घेऊ शकता का? मी {minutes} मिनिटांनी पुन्हा फोन करू शकतो. |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | कृपया आताच घ्या. मी {minutes} मिनिटांनी फोन करेन. |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | हा डोस तीन वेळा पुढे ढकलला आहे. मी तुमच्या काळजी टीमला सांगत आहे. |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | कृपया तुमच्या गोळ्यांची पट्टी पाहा. मी थांबतो. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | माफ करा. पुन्हा सांगा. तुमच्या {slot} गोळ्या घेतल्या का? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | माफ करा, नीट ऐकू आले नाही. तुमच्या {slot} गोळ्या घेतल्या का? |  |
+| `lines.tabletBox` | Your box says {box}. | तुमच्या डब्यावर {box} लिहिले आहे. |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | ती {strip}मधली {colour} {shape} गोळी होती का? |  |
 | `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | तुम्ही {time} वाजता तुमच्या {slot} गोळ्या घेतल्या. बरोबर आहे का? हो म्हणा किंवा 1 दाबा. |  |
 | `lines.confirmed` | Thank you. I have written it down. | धन्यवाद. मी लिहून घेतले आहे. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | माफ करा. पुन्हा सांगा. तुमच्या {slot} गोळ्या घेतल्या का? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | आता घ्याल का? मी 30 मिनिटांनी पुन्हा फोन करू शकतो. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | कृपया आताच घ्या. मी {minutes} मिनिटांनी फोन करेन. |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ठीक आहे. मी {minutes} मिनिटांनी पुन्हा फोन करेन. |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | हा डोस तीन वेळा पुढे ढकलला आहे. मी तुमच्या काळजी टीमला सांगत आहे. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | काही मिनिटांत एक नर्स तुम्हाला फोन करेल. |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | खूप बरे वाटत नसेल, तर आत्ताच 108 वर फोन करा. |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | मी आरोग्याच्या प्रश्नांची उत्तरे देऊ शकत नाही. एक नर्स तुम्हाला फोन करेल. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | तुम्ही का थांबवले ते सांगाल का? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | धन्यवाद. मी तुमच्या काळजी टीमला सांगत आहे. |  |
-| `lines.askCallbackWhen` | When should I call back? | मी पुन्हा कधी फोन करू? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | माफ करा, नीट ऐकू आले नाही. तुमच्या {slot} गोळ्या घेतल्या का? |  |
 | `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | कृपया कीपॅड वापरा. घेतल्या असतील तर 1. नंतर फोनसाठी 2. नर्ससाठी 3. |  |
+| `lines.key1` | You pressed 1. Taken. | तुम्ही 1 दाबले. घेतले. |  |
+| `lines.key2` | You pressed 2. Call later. | तुम्ही 2 दाबले. नंतर फोन. |  |
+| `lines.key3` | You pressed 3. Nurse. | तुम्ही 3 दाबले. नर्स. |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | तुम्ही 9 दाबले. सर्व फोन बंद करण्यासाठी पुन्हा 9 दाबा. |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ठीक आहे. मी फोन बंद करतो. तुमच्या काळजी टीमला कळवले जाईल. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | मला उत्तर मिळाले नाही. मी तुमच्या काळजी टीमला सांगत आहे. |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | वेळ संपली. मी तुमच्या काळजी टीमला सांगत आहे. |  |
 | `lines.goodbye` | Take care. I will call again at {time}. | काळजी घ्या. मी {time} वाजता पुन्हा फोन करेन. |  |
 | `lines.goodbyeDone` | Take care. This was the last dose of your course. | काळजी घ्या. हा तुमच्या कोर्सचा शेवटचा डोस होता. |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ठीक आहे. मी फोन बंद करतो. तुमच्या काळजी टीमला कळवले जाईल. |  |
 
 ### Dose times
 
@@ -720,148 +800,301 @@ File: `server/lang/mr.json`. Reviewed by a native speaker: not yet.
 | `feedback.fasting` | fasting | उपाशीपोटी |  |
 | `feedback.afterMeal` | after meal | जेवणानंतर |  |
 
-## Odia (ଓଡ଼ିଆ), `or`
+## Bengali (বাংলা), `bn`
 
-File: `server/lang/or.json`. Reviewed by a native speaker: not yet.
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/bn.json`. Reviewed by a native speaker: not yet.
 
 ### Call lines (spoken on the phone)
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | ନମସ୍କାର {name}। ମୁଁ ଆପଣଙ୍କ ହସ୍ପିଟାଲରୁ କେୟାର ଟେକର କହୁଛି। |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | ଆପଣ ଖାଇଲେଣି କି? ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେଣି କି? |  |
-| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ଆଜି ଆପଣଙ୍କ {total} ଦିନର କୋର୍ସର {n} ନମ୍ବର ଦିନ। ଡାକ୍ତର କୋର୍ସ ଶେଷ କରିବାକୁ କହିଛନ୍ତି। |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | ଆପଣ {time}ରେ ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେ। ଠିକ୍ ତ? ହଁ କୁହନ୍ତୁ କିମ୍ବା 1 ଦବାନ୍ତୁ। |  |
-| `lines.confirmed` | Thank you. I have written it down. | ଧନ୍ୟବାଦ। ମୁଁ ଲେଖି ରଖିଲି। |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | କ୍ଷମା କରିବେ। ପୁଣି କୁହନ୍ତୁ। ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେଣି କି? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | ଏବେ ଖାଇବେ କି? ମୁଁ 30 ମିନିଟ ପରେ ପୁଣି ଫୋନ କରିପାରିବି। |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ଦୟାକରି ଏବେ ହିଁ ଖାଇଦିଅନ୍ତୁ। ମୁଁ {minutes} ମିନିଟ ପରେ ଫୋନ କରିବି। |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ଠିକ ଅଛି। ମୁଁ {minutes} ମିନିଟ ପରେ ପୁଣି ଫୋନ କରିବି। |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ଏହି ଡୋଜ ତିନି ଥର ଘୁଞ୍ଚିଲାଣି। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
-| `lines.nurseComing` | A nurse will call you in a few minutes. | କିଛି ମିନିଟ ମଧ୍ୟରେ ଜଣେ ନର୍ସ ଆପଣଙ୍କୁ ଫୋନ କରିବେ। |  |
-| `lines.askWhyStopped` | Can you tell me why you stopped? | ଆପଣ କାହିଁକି ବନ୍ଦ କଲେ କହିବେ କି? |  |
-| `lines.tellingTeam` | Thank you. I am telling your care team. | ଧନ୍ୟବାଦ। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
-| `lines.askCallbackWhen` | When should I call back? | ମୁଁ ପୁଣି କେବେ ଫୋନ କରିବି? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | କ୍ଷମା କରିବେ, ଠିକ ଶୁଣିପାରିଲି ନାହିଁ। ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେଣି କି? |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | ଦୟାକରି କୀପ୍ୟାଡ ବ୍ୟବହାର କରନ୍ତୁ। ଖାଇଥିଲେ 1। ପରେ ଫୋନ ପାଇଁ 2। ନର୍ସ ପାଇଁ 3। |  |
-| `lines.noKey` | I did not get an answer. I am telling your care team. | ମୁଁ ଉତ୍ତର ପାଇଲି ନାହିଁ। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | ଭଲରେ ରୁହନ୍ତୁ। ମୁଁ {time}ରେ ପୁଣି ଫୋନ କରିବି। |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ଭଲରେ ରୁହନ୍ତୁ। ଏହା ଆପଣଙ୍କ କୋର୍ସର ଶେଷ ଡୋଜ। |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ଠିକ ଅଛି। ମୁଁ ଫୋନ ବନ୍ଦ କରୁଛି। ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଯିବ। |  |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | নমস্কার। আমি আপনার হাসপাতাল থেকে কেয়ার টেকার বলছি। |  |
+| `lines.askIdentity` | Am I speaking with {name}? | আমি কি {name}-এর সঙ্গে কথা বলছি? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | বিরক্ত করার জন্য দুঃখিত। নমস্কার। |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | আপনার ওষুধের ব্যাপারে ফোন করেছি। এখন কথা বলা যাবে? |  |
+| `lines.askCallbackWhen` | When should I call back? | আমি কখন আবার ফোন করব? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ঠিক আছে। আমি {minutes} মিনিট পরে আবার ফোন করব। |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | আপনার {slot} {medicine} ওষুধ খেয়েছেন? |  |
+| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | আজ আপনার {total} দিনের কোর্সের {n} নম্বর দিন। ডাক্তার কোর্স শেষ করতে বলেছেন। |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | এখন খেতে পারবেন? আমি {minutes} মিনিট পরে আবার ফোন করতে পারি। |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | দয়া করে এখনই খেয়ে নিন। আমি {minutes} মিনিট পরে ফোন করব। |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | এই ডোজ তিনবার পিছিয়েছে। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | দয়া করে আপনার ওষুধের পাতা দেখুন। আমি অপেক্ষা করছি। |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | দুঃখিত। আবার বলুন। আপনার {slot} ওষুধ খেয়েছেন? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | দুঃখিত, ঠিক শুনতে পাইনি। আপনার {slot} ওষুধ খেয়েছেন? |  |
+| `lines.tabletBox` | Your box says {box}. | আপনার বাক্সে {box} লেখা আছে। |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | সেটা কি {strip}-এর {colour} {shape} ওষুধ ছিল? |  |
+| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | আপনি {time}টায় আপনার {slot} ওষুধ খেয়েছেন। ঠিক তো? হ্যাঁ বলুন বা 1 টিপুন। |  |
+| `lines.confirmed` | Thank you. I have written it down. | ধন্যবাদ। আমি লিখে রাখলাম। |  |
+| `lines.nurseComing` | A nurse will call you in a few minutes. | কয়েক মিনিটের মধ্যে একজন নার্স আপনাকে ফোন করবেন। |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | খুব অসুস্থ লাগলে, এখনই 108-এ ফোন করুন। |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | স্বাস্থ্যের প্রশ্নের উত্তর আমি দিতে পারি না। একজন নার্স আপনাকে ফোন করবেন। |  |
+| `lines.askWhyStopped` | Can you tell me why you stopped? | কেন বন্ধ করলেন, বলবেন? |  |
+| `lines.tellingTeam` | Thank you. I am telling your care team. | ধন্যবাদ। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
+| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | দয়া করে কীপ্যাড ব্যবহার করুন। খেয়ে থাকলে 1। পরে ফোনের জন্য 2। নার্সের জন্য 3। |  |
+| `lines.key1` | You pressed 1. Taken. | আপনি 1 টিপেছেন। খেয়েছেন। |  |
+| `lines.key2` | You pressed 2. Call later. | আপনি 2 টিপেছেন। পরে ফোন। |  |
+| `lines.key3` | You pressed 3. Nurse. | আপনি 3 টিপেছেন। নার্স। |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | আপনি 9 টিপেছেন। সব ফোন বন্ধ করতে আবার 9 টিপুন। |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ঠিক আছে। আমি ফোন বন্ধ করছি। আপনার চিকিৎসা দলকে জানানো হবে। |  |
+| `lines.noKey` | I did not get an answer. I am telling your care team. | আমি উত্তর পাইনি। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | সময় শেষ। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
+| `lines.goodbye` | Take care. I will call again at {time}. | ভালো থাকবেন। আমি {time}টায় আবার ফোন করব। |  |
+| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ভালো থাকবেন। এটাই আপনার কোর্সের শেষ ডোজ। |  |
 
 ### Dose times
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `slots.breakfast` | after-breakfast | ଜଳଖିଆ ପରର |  |
-| `slots.lunch` | after-lunch | ମଧ୍ୟାହ୍ନ ଭୋଜନ ପରର |  |
-| `slots.dinner` | after-dinner | ରାତ୍ରି ଭୋଜନ ପରର |  |
-| `slots.night` | bedtime | ରାତିର |  |
+| `slots.breakfast` | after-breakfast | সকালের জলখাবারের পরের |  |
+| `slots.lunch` | after-lunch | দুপুরের খাবারের পরের |  |
+| `slots.dinner` | after-dinner | রাতের খাবারের পরের |  |
+| `slots.night` | bedtime | রাতের |  |
 
 ### App wording
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `ui.tabToday` | Today | ଆଜି |  |
-| `ui.tabCall` | Call | କଲ |  |
-| `ui.tabHealth` | Health | ସ୍ୱାସ୍ଥ୍ୟ |  |
-| `ui.tabFamily` | Family | ପରିବାର |  |
-| `ui.tabMore` | More | ଅଧିକ |  |
-| `ui.hello` | Hello, {name} | ନମସ୍କାର, {name} |  |
-| `ui.todaysDoses` | Today's doses | ଆଜିର ଡୋଜ |  |
-| `ui.ringNext` | Ring my next dose call | ମୋର ପରବର୍ତ୍ତୀ କଲ କରନ୍ତୁ |  |
-| `ui.dayOf` | Day {n} of {total} | {total} ଦିନର {n} ନମ୍ବର ଦିନ |  |
-| `ui.answer` | Answer | ଉଠାନ୍ତୁ |  |
-| `ui.decline` | Decline | କାଟନ୍ତୁ |  |
-| `ui.keyTaken` | Taken | ଖାଇଲି |  |
-| `ui.keyLater` | Later | ପରେ |  |
-| `ui.keyNurse` | Nurse | ନର୍ସ |  |
-| `ui.keyStop` | Stop calls | କଲ ବନ୍ଦ କରନ୍ତୁ |  |
-| `ui.language` | Language | ଭାଷା |  |
-| `ui.chooseLanguage` | Choose your language | ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ |  |
-| `ui.detect` | Or just speak, and Care Taker finds your language | କିମ୍ବା କେବଳ କୁହନ୍ତୁ, କେୟାର ଟେକର ଆପଣଙ୍କ ଭାଷା ଚିହ୍ନିବ |  |
-| `ui.shareFamily` | Share my record with family | ମୋ ରେକର୍ଡ ପରିବାର ସହ ସେୟାର କରନ୍ତୁ |  |
-| `ui.emergency` | In an emergency, call 112. | ଜରୁରୀ ଅବସ୍ଥାରେ 112କୁ ଫୋନ କରନ୍ତୁ। |  |
-| `ui.callsStopped` | You asked to stop calls. | ଆପଣ କଲ ବନ୍ଦ କରିବାକୁ କହିଛନ୍ତି। |  |
-| `ui.slotBreakfast` | After breakfast | ଜଳଖିଆ ପରେ |  |
-| `ui.slotLunch` | After lunch | ମଧ୍ୟାହ୍ନ ଭୋଜନ ପରେ |  |
-| `ui.slotDinner` | After dinner | ରାତ୍ରି ଭୋଜନ ପରେ |  |
-| `ui.slotNight` | Bedtime | ଶୋଇବା ପୂର୍ବରୁ |  |
-| `ui.stPending` | Pending | ବାକି ଅଛି |  |
-| `ui.stTaken` | Taken | ଖାଇଲେ |  |
-| `ui.stLater` | Later | ପରେ |  |
-| `ui.stMissed` | Missed | ଛାଡିଗଲା |  |
-| `ui.stCalling` | Calling now | ଏବେ ଫୋନ ଚାଲିଛି |  |
-| `ui.stNurse` | Nurse to call | ନର୍ସ ଫୋନ କରିବେ |  |
-| `ui.pctDone` | {pct}% done | {pct}% ସମ୍ପୂର୍ଣ୍ଣ |  |
-| `ui.healthToday` | Today from your devices | ଆପଣଙ୍କ ଉପକରଣରୁ ଆଜି |  |
-| `ui.healthShows` | What your devices show | ଆପଣଙ୍କ ଉପକରଣ କଣ ଦେଖାଉଛି |  |
-| `ui.connected` | Connected | ସଂଯୁକ୍ତ |  |
-| `ui.addDevice` | Add a watch, ring or monitor | ଘଣ୍ଟା, ରିଙ୍ଗ କିମ୍ବା ମନିଟର ଯୋଡନ୍ତୁ |  |
-| `ui.mSteps` | Steps | ପାଦ |  |
-| `ui.mActive` | Active kcal | ସକ୍ରିୟ କ୍ୟାଲୋରି |  |
-| `ui.mSleep` | Sleep | ନିଦ |  |
-| `ui.mBp` | Blood pressure | ରକ୍ତଚାପ |  |
-| `ui.mSugar` | Sugar | ସୁଗାର |  |
-| `ui.mHeart` | Heart rate | ହୃଦସ୍ପନ୍ଦନ |  |
+| `ui.tabToday` | Today | আজ |  |
+| `ui.tabCall` | Call | কল |  |
+| `ui.tabHealth` | Health | স্বাস্থ্য |  |
+| `ui.tabFamily` | Family | পরিবার |  |
+| `ui.tabMore` | More | আরও |  |
+| `ui.hello` | Hello, {name} | নমস্কার, {name} |  |
+| `ui.todaysDoses` | Today's doses | আজকের ডোজ |  |
+| `ui.ringNext` | Ring my next dose call | আমার পরের কল করুন |  |
+| `ui.dayOf` | Day {n} of {total} | {total} দিনের {n} নম্বর দিন |  |
+| `ui.answer` | Answer | ধরুন |  |
+| `ui.decline` | Decline | কাটুন |  |
+| `ui.keyTaken` | Taken | খেয়েছি |  |
+| `ui.keyLater` | Later | পরে |  |
+| `ui.keyNurse` | Nurse | নার্স |  |
+| `ui.keyStop` | Stop calls | কল বন্ধ করুন |  |
+| `ui.language` | Language | ভাষা |  |
+| `ui.chooseLanguage` | Choose your language | আপনার ভাষা বেছে নিন |  |
+| `ui.detect` | Or just speak, and Care Taker finds your language | অথবা কথা বলুন, কেয়ার টেকার আপনার ভাষা চিনে নেবে |  |
+| `ui.shareFamily` | Share my record with family | আমার রেকর্ড পরিবারের সঙ্গে শেয়ার করুন |  |
+| `ui.emergency` | In an emergency, call 112. | জরুরি অবস্থায় 112 নম্বরে ফোন করুন। |  |
+| `ui.callsStopped` | You asked to stop calls. | আপনি কল বন্ধ করতে বলেছেন। |  |
+| `ui.slotBreakfast` | After breakfast | জলখাবারের পরে |  |
+| `ui.slotLunch` | After lunch | দুপুরের খাবারের পরে |  |
+| `ui.slotDinner` | After dinner | রাতের খাবারের পরে |  |
+| `ui.slotNight` | Bedtime | ঘুমের আগে |  |
+| `ui.stPending` | Pending | বাকি |  |
+| `ui.stTaken` | Taken | খেয়েছেন |  |
+| `ui.stLater` | Later | পরে |  |
+| `ui.stMissed` | Missed | বাদ গেছে |  |
+| `ui.stCalling` | Calling now | এখন ফোন হচ্ছে |  |
+| `ui.stNurse` | Nurse to call | নার্স ফোন করবেন |  |
+| `ui.pctDone` | {pct}% done | {pct}% সম্পূর্ণ |  |
+| `ui.healthToday` | Today from your devices | আপনার যন্ত্র থেকে আজ |  |
+| `ui.healthShows` | What your devices show | আপনার যন্ত্র যা দেখাচ্ছে |  |
+| `ui.connected` | Connected | যুক্ত আছে |  |
+| `ui.addDevice` | Add a watch, ring or monitor | ঘড়ি, রিং বা মনিটর যোগ করুন |  |
+| `ui.mSteps` | Steps | পদক্ষেপ |  |
+| `ui.mActive` | Active kcal | সক্রিয় ক্যালোরি |  |
+| `ui.mSleep` | Sleep | ঘুম |  |
+| `ui.mBp` | Blood pressure | রক্তচাপ |  |
+| `ui.mSugar` | Sugar | সুগার |  |
+| `ui.mHeart` | Heart rate | হৃদস্পন্দন |  |
 
 ### Health feedback
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | ଆଜି {steps} ପାଦ ଚାଲିଲେ। ଡାକ୍ତରଙ୍କ ଲକ୍ଷ୍ୟ ଦିନକୁ {goal} ପାଦ। |  |
-| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | ଆଜି {steps} ପାଦ ଚାଲିଲେ। ଡାକ୍ତରଙ୍କ ଲକ୍ଷ୍ୟ ଦିନକୁ {goal} ପାଦ: ଲକ୍ଷ୍ୟ ପୂରଣ ହେଲା। |  |
-| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | ଗତ {days} ଦିନ: ହାରାହାରି ଦିନକୁ {avg} ପାଦ, {days} ଦିନରୁ {met} ଦିନ ଲକ୍ଷ୍ୟ ପୂରଣ ହେଲା। |  |
-| `feedback.activeCalories` | {active} active calories burned today. | ଆଜି {active} ଆକ୍ଟିଭ କ୍ୟାଲୋରି ଖର୍ଚ୍ଚ ହେଲା। |  |
-| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | ଆଜି {active} ଆକ୍ଟିଭ କ୍ୟାଲୋରି ଖର୍ଚ୍ଚ ହେଲା, ମୋଟ {total}। |  |
-| `feedback.sleep` | Slept {hours} h {minutes} min last night. | ଗତ ରାତିରେ {hours} ଘଣ୍ଟା {minutes} ମିନିଟ ଶୋଇଲେ। |  |
-| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time}ରେ ହୃଦସ୍ପନ୍ଦନ {bpm} ଥିଲା। |  |
-| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time}ରେ ହୃଦସ୍ପନ୍ଦନ {bpm} ଥିଲା, ଯାହା ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
-| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | ଶେଷ ରକ୍ତଚାପ {sys}/{dia}, {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। |  |
-| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | ଶେଷ ରକ୍ତଚାପ {sys}/{dia}, {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
-| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | ଶେଷ ସୁଗର {mgdl} mg/dL, {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। |  |
-| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | ଶେଷ ସୁଗର {mgdl} mg/dL ({context}), {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। |  |
-| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | ଶେଷ ସୁଗର {mgdl} mg/dL, {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
-| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | ଶେଷ ସୁଗର {mgdl} mg/dL ({context}), {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
-| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time}ରେ ଅମ୍ଳଜାନ {pct}% ଥିଲା, ଯାହା ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
-| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | ଏହି ସପ୍ତାହରେ ରକ୍ତଚାପ ଓ ସୁଗର ମିଶି {count}ଟି ରିଡିଂ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। ଏହା କେୟାର ଟିମ ସହ ସେୟାର କରାଯାଇଛି। |  |
-| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | ଏହି ସପ୍ତାହରେ ରକ୍ତଚାପ ଓ ସୁଗର ମିଶି {count}ଟି ରିଡିଂ, {out}ଟି ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଏହା କେୟାର ଟିମ ସହ ସେୟାର କରାଯାଇଛି। |  |
-| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | ଏହି ସପ୍ତାହରେ ରକ୍ତଚାପ ଓ ସୁଗର ମିଶି {count}ଟି ରିଡିଂ, ସବୁ ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। ସବୁ କେୟାର ଟିମ ସହ ସେୟାର କରାଯାଇଛି। |  |
-| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | ଏହି ସପ୍ତାହରେ ରକ୍ତଚାପ ଓ ସୁଗର ମିଶି {count}ଟି ରିଡିଂ, ସେଥିରୁ {out}ଟି ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ସବୁ କେୟାର ଟିମ ସହ ସେୟାର କରାଯାଇଛି। |  |
-| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} ଦିନ ହେଲା ସିଙ୍କ ହୋଇନାହିଁ। |  |
-| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} ଯୋଡ଼ା ହୋଇଛି। ଏହା ରିଡିଂ ନେଲେ ଏଠାରେ ଦେଖାଯିବ। |  |
-| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଡିଭାଇସ ଯୋଡ଼ା ହୋଇନାହିଁ। ରିଡିଂ କହି କିମ୍ବା ଟାଇପ କରି ମଧ୍ୟ ଯୋଡ଼ାଯାଇପାରିବ। |  |
-| `feedback.fasting` | fasting | ଖାଲି ପେଟରେ |  |
-| `feedback.afterMeal` | after meal | ଖାଇବା ପରେ |  |
+| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | আজ {steps} পা হেঁটেছেন। ডাক্তারের লক্ষ্য দিনে {goal} পা। |  |
+| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | আজ {steps} পা হেঁটেছেন। ডাক্তারের লক্ষ্য দিনে {goal} পা: লক্ষ্য পূরণ হয়েছে। |  |
+| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | গত {days} দিন: গড়ে দিনে {avg} পা, {days} দিনের মধ্যে {met} দিন লক্ষ্য পূরণ হয়েছে। |  |
+| `feedback.activeCalories` | {active} active calories burned today. | আজ {active} অ্যাক্টিভ ক্যালোরি খরচ হয়েছে। |  |
+| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | আজ {active} অ্যাক্টিভ ক্যালোরি খরচ হয়েছে, মোট {total}। |  |
+| `feedback.sleep` | Slept {hours} h {minutes} min last night. | গত রাতে {hours} ঘণ্টা {minutes} মিনিট ঘুমিয়েছেন। |  |
+| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time}-এ হৃদস্পন্দন {bpm}। |  |
+| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time}-এ হৃদস্পন্দন {bpm}, যা ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
+| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | শেষ রক্তচাপ {sys}/{dia}, {time}-এ, ডাক্তারের ঠিক করা সীমার মধ্যে আছে। |  |
+| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | শেষ রক্তচাপ {sys}/{dia}, {time}-এ, ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
+| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | শেষ সুগার {mgdl} mg/dL, {time}-এ, ডাক্তারের ঠিক করা সীমার মধ্যে আছে। |  |
+| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | শেষ সুগার {mgdl} mg/dL ({context}), {time}-এ, ডাক্তারের ঠিক করা সীমার মধ্যে আছে। |  |
+| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | শেষ সুগার {mgdl} mg/dL, {time}-এ, ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
+| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | শেষ সুগার {mgdl} mg/dL ({context}), {time}-এ, ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
+| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time}-এ অক্সিজেন {pct}%, যা ডাক্তারের ঠিক করা সীমার বাইরে। একজন নার্স এটি দেখবেন। |  |
+| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | এই সপ্তাহে রক্তচাপ ও সুগার মিলিয়ে {count}টি রিডিং, ডাক্তারের ঠিক করা সীমার মধ্যে আছে। এটি কেয়ার টিমের সঙ্গে শেয়ার করা হয়েছে। |  |
+| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | এই সপ্তাহে রক্তচাপ ও সুগার মিলিয়ে {count}টি রিডিং, {out}টি ডাক্তারের ঠিক করা সীমার বাইরে। এটি কেয়ার টিমের সঙ্গে শেয়ার করা হয়েছে। |  |
+| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | এই সপ্তাহে রক্তচাপ ও সুগার মিলিয়ে {count}টি রিডিং, সবগুলো ডাক্তারের ঠিক করা সীমার মধ্যে আছে। সবগুলো কেয়ার টিমের সঙ্গে শেয়ার করা হয়েছে। |  |
+| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | এই সপ্তাহে রক্তচাপ ও সুগার মিলিয়ে {count}টি রিডিং, তার মধ্যে {out}টি ডাক্তারের ঠিক করা সীমার বাইরে। সবগুলো কেয়ার টিমের সঙ্গে শেয়ার করা হয়েছে। |  |
+| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} দিন ধরে সিঙ্ক হয়নি। |  |
+| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} যুক্ত হয়েছে। এটি রিডিং নিলে এখানে দেখা যাবে। |  |
+| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | এখনও কোনো ডিভাইস যুক্ত হয়নি। রিডিং বলে বা টাইপ করেও যোগ করা যায়। |  |
+| `feedback.fasting` | fasting | খালি পেটে |  |
+| `feedback.afterMeal` | after meal | খাওয়ার পরে |  |
 
-## Punjabi (ਪੰਜਾਬੀ), `pa`
+## Gujarati (ગુજરાતી), `gu`
 
-File: `server/lang/pa.json`. Reviewed by a native speaker: not yet.
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/gu.json`. Reviewed by a native speaker: not yet.
 
 ### Call lines (spoken on the phone)
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | ਸਤ ਸ੍ਰੀ ਅਕਾਲ {name} ਜੀ। ਮੈਂ ਤੁਹਾਡੇ ਹਸਪਤਾਲ ਤੋਂ ਕੇਅਰ ਟੇਕਰ ਬੋਲ ਰਿਹਾ ਹਾਂ। |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | ਕੀ ਤੁਸੀਂ ਖਾਣਾ ਖਾ ਲਿਆ? ਕੀ ਤੁਸੀਂ ਆਪਣੀਆਂ {slot} ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ? |  |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | નમસ્તે. હું તમારી હોસ્પિટલમાંથી કેર ટેકર બોલું છું. |  |
+| `lines.askIdentity` | Am I speaking with {name}? | શું હું {name} સાથે વાત કરું છું? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | તકલીફ બદલ માફ કરશો. આવજો. |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | હું તમારી દવા વિશે ફોન કરું છું. અત્યારે વાત થઈ શકે? |  |
+| `lines.askCallbackWhen` | When should I call back? | હું ફરી ક્યારે ફોન કરું? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | સારું. હું {minutes} મિનિટ પછી ફરી ફોન કરીશ. |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | તમારી {slot} {medicine} ગોળીઓ લીધી? |  |
+| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | આજે તમારા {total} દિવસના કોર્સનો {n}મો દિવસ છે. ડૉક્ટરે કોર્સ પૂરો કરવા કહ્યું છે. |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | હમણાં લઈ શકશો? હું {minutes} મિનિટ પછી ફરી ફોન કરી શકું. |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | કૃપા કરીને હમણાં જ લઈ લો. હું {minutes} મિનિટ પછી ફોન કરીશ. |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | આ ડોઝ ત્રણ વાર પાછળ ગયો છે. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | કૃપા કરીને ગોળીની પટ્ટી જુઓ. હું રાહ જોઉં છું. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | માફ કરશો. ફરી કહો. તમારી {slot} ગોળીઓ લીધી? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | માફ કરશો, બરાબર સંભળાયું નહીં. તમારી {slot} ગોળીઓ લીધી? |  |
+| `lines.tabletBox` | Your box says {box}. | તમારા ડબ્બા પર {box} લખેલું છે. |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | શું તે {strip}માંની {colour} {shape} ગોળી હતી? |  |
+| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | તમે {time} વાગ્યે તમારી {slot} ગોળીઓ લીધી. બરાબર છે? હા કહો અથવા 1 દબાવો. |  |
+| `lines.confirmed` | Thank you. I have written it down. | આભાર. મેં લખી લીધું છે. |  |
+| `lines.nurseComing` | A nurse will call you in a few minutes. | થોડી મિનિટોમાં એક નર્સ તમને ફોન કરશે. |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | બહુ તકલીફ હોય તો, હમણાં જ 108 પર ફોન કરો. |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | હું આરોગ્યના પ્રશ્નોના જવાબ આપી શકતો નથી. એક નર્સ તમને ફોન કરશે. |  |
+| `lines.askWhyStopped` | Can you tell me why you stopped? | તમે કેમ બંધ કર્યું તે કહેશો? |  |
+| `lines.tellingTeam` | Thank you. I am telling your care team. | આભાર. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
+| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | કૃપા કરીને કીપેડ વાપરો. લીધી હોય તો 1. પછી ફોન માટે 2. નર્સ માટે 3. |  |
+| `lines.key1` | You pressed 1. Taken. | તમે 1 દબાવ્યું. લીધી. |  |
+| `lines.key2` | You pressed 2. Call later. | તમે 2 દબાવ્યું. પછી ફોન. |  |
+| `lines.key3` | You pressed 3. Nurse. | તમે 3 દબાવ્યું. નર્સ. |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | તમે 9 દબાવ્યું. બધા ફોન બંધ કરવા ફરી 9 દબાવો. |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | સારું. હું ફોન બંધ કરું છું. તમારી સંભાળ ટીમને જણાવવામાં આવશે. |  |
+| `lines.noKey` | I did not get an answer. I am telling your care team. | મને જવાબ મળ્યો નહીં. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | સમય પૂરો થયો. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
+| `lines.goodbye` | Take care. I will call again at {time}. | ધ્યાન રાખજો. હું {time} વાગ્યે ફરી ફોન કરીશ. |  |
+| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ધ્યાન રાખજો. આ તમારા કોર્સનો છેલ્લો ડોઝ હતો. |  |
+
+### Dose times
+
+| Key | English | Current text | OK? |
+| --- | --- | --- | --- |
+| `slots.breakfast` | after-breakfast | નાસ્તા પછીની |  |
+| `slots.lunch` | after-lunch | બપોરના જમણ પછીની |  |
+| `slots.dinner` | after-dinner | રાતના જમણ પછીની |  |
+| `slots.night` | bedtime | રાતની |  |
+
+### App wording
+
+| Key | English | Current text | OK? |
+| --- | --- | --- | --- |
+| `ui.tabToday` | Today | આજે |  |
+| `ui.tabCall` | Call | કૉલ |  |
+| `ui.tabHealth` | Health | આરોગ્ય |  |
+| `ui.tabFamily` | Family | પરિવાર |  |
+| `ui.tabMore` | More | વધુ |  |
+| `ui.hello` | Hello, {name} | નમસ્તે, {name} |  |
+| `ui.todaysDoses` | Today's doses | આજના ડોઝ |  |
+| `ui.ringNext` | Ring my next dose call | મારો આગલો કૉલ કરો |  |
+| `ui.dayOf` | Day {n} of {total} | {total} માંથી {n}મો દિવસ |  |
+| `ui.answer` | Answer | ઉપાડો |  |
+| `ui.decline` | Decline | નકારો |  |
+| `ui.keyTaken` | Taken | લીધી |  |
+| `ui.keyLater` | Later | પછી |  |
+| `ui.keyNurse` | Nurse | નર્સ |  |
+| `ui.keyStop` | Stop calls | કૉલ બંધ કરો |  |
+| `ui.language` | Language | ભાષા |  |
+| `ui.chooseLanguage` | Choose your language | તમારી ભાષા પસંદ કરો |  |
+| `ui.detect` | Or just speak, and Care Taker finds your language | અથવા ફક્ત બોલો, કેર ટેકર તમારી ભાષા ઓળખી લેશે |  |
+| `ui.shareFamily` | Share my record with family | મારો રેકોર્ડ પરિવાર સાથે શેર કરો |  |
+| `ui.emergency` | In an emergency, call 112. | કટોકટીમાં 112 પર કૉલ કરો. |  |
+| `ui.callsStopped` | You asked to stop calls. | તમે કૉલ બંધ કરવા કહ્યું છે. |  |
+| `ui.slotBreakfast` | After breakfast | નાસ્તા પછી |  |
+| `ui.slotLunch` | After lunch | બપોરના જમણ પછી |  |
+| `ui.slotDinner` | After dinner | રાતના જમણ પછી |  |
+| `ui.slotNight` | Bedtime | સૂતા પહેલાં |  |
+| `ui.stPending` | Pending | બાકી |  |
+| `ui.stTaken` | Taken | લીધી |  |
+| `ui.stLater` | Later | પછી |  |
+| `ui.stMissed` | Missed | ચૂકી ગયા |  |
+| `ui.stCalling` | Calling now | હમણાં ફોન ચાલુ છે |  |
+| `ui.stNurse` | Nurse to call | નર્સ ફોન કરશે |  |
+| `ui.pctDone` | {pct}% done | {pct}% પૂર્ણ |  |
+| `ui.healthToday` | Today from your devices | તમારા ઉપકરણોમાંથી આજે |  |
+| `ui.healthShows` | What your devices show | તમારા ઉપકરણો શું બતાવે છે |  |
+| `ui.connected` | Connected | જોડાયેલા |  |
+| `ui.addDevice` | Add a watch, ring or monitor | ઘડિયાળ, રિંગ અથવા મોનિટર ઉમેરો |  |
+| `ui.mSteps` | Steps | પગલાં |  |
+| `ui.mActive` | Active kcal | સક્રિય કૅલરી |  |
+| `ui.mSleep` | Sleep | ઊંઘ |  |
+| `ui.mBp` | Blood pressure | બ્લડ પ્રેશર |  |
+| `ui.mSugar` | Sugar | સુગર |  |
+| `ui.mHeart` | Heart rate | ધબકારા |  |
+
+### Health feedback
+
+| Key | English | Current text | OK? |
+| --- | --- | --- | --- |
+| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | આજે {steps} પગલાં ચાલ્યા. ડૉક્ટરનું લક્ષ્ય રોજ {goal} પગલાં છે. |  |
+| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | આજે {steps} પગલાં ચાલ્યા. ડૉક્ટરનું લક્ષ્ય રોજ {goal} પગલાં છે: લક્ષ્ય પૂરું થયું. |  |
+| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | છેલ્લા {days} દિવસ: સરેરાશ રોજ {avg} પગલાં, {days} માંથી {met} દિવસ લક્ષ્ય પૂરું થયું. |  |
+| `feedback.activeCalories` | {active} active calories burned today. | આજે {active} એક્ટિવ કેલરી બળી. |  |
+| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | આજે {active} એક્ટિવ કેલરી બળી, કુલ {total}. |  |
+| `feedback.sleep` | Slept {hours} h {minutes} min last night. | ગઈ રાત્રે {hours} કલાક {minutes} મિનિટ ઊંઘ થઈ. |  |
+| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time} વાગ્યે હૃદયના ધબકારા {bpm} હતા. |  |
+| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time} વાગ્યે હૃદયના ધબકારા {bpm} હતા, જે ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
+| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | છેલ્લું બ્લડ પ્રેશર {sys}/{dia}, {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. |  |
+| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | છેલ્લું બ્લડ પ્રેશર {sys}/{dia}, {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
+| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | છેલ્લી શુગર {mgdl} mg/dL, {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. |  |
+| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | છેલ્લી શુગર {mgdl} mg/dL ({context}), {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. |  |
+| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | છેલ્લી શુગર {mgdl} mg/dL, {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
+| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | છેલ્લી શુગર {mgdl} mg/dL ({context}), {time} વાગ્યે, ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
+| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time} વાગ્યે ઓક્સિજન {pct}% હતો, જે ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. એક નર્સ તે જોશે. |  |
+| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | આ અઠવાડિયે બ્લડ પ્રેશર અને શુગર મળીને {count} રીડિંગ, ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. તે કેર ટીમ સાથે શેર કરવામાં આવી છે. |  |
+| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | આ અઠવાડિયે બ્લડ પ્રેશર અને શુગર મળીને {count} રીડિંગ, {out} ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. તે કેર ટીમ સાથે શેર કરવામાં આવી છે. |  |
+| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | આ અઠવાડિયે બ્લડ પ્રેશર અને શુગર મળીને {count} રીડિંગ, બધી ડૉક્ટરે નક્કી કરેલી મર્યાદામાં છે. બધી કેર ટીમ સાથે શેર કરવામાં આવી છે. |  |
+| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | આ અઠવાડિયે બ્લડ પ્રેશર અને શુગર મળીને {count} રીડિંગ, તેમાંથી {out} ડૉક્ટરે નક્કી કરેલી મર્યાદાની બહાર છે. બધી કેર ટીમ સાથે શેર કરવામાં આવી છે. |  |
+| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} દિવસથી સિંક થયું નથી. |  |
+| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} જોડાઈ ગયું છે. તે રીડિંગ લેશે ત્યારે અહીં દેખાશે. |  |
+| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | હજુ કોઈ ડિવાઇસ જોડાયું નથી. રીડિંગ બોલીને અથવા ટાઇપ કરીને પણ ઉમેરી શકાય છે. |  |
+| `feedback.fasting` | fasting | ખાલી પેટે |  |
+| `feedback.afterMeal` | after meal | જમ્યા પછી |  |
+
+## Punjabi (ਪੰਜਾਬੀ), `pa`
+
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/pa.json`. Reviewed by a native speaker: not yet.
+
+### Call lines (spoken on the phone)
+
+| Key | English | Current text | OK? |
+| --- | --- | --- | --- |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | ਸਤ ਸ੍ਰੀ ਅਕਾਲ। ਮੈਂ ਤੁਹਾਡੇ ਹਸਪਤਾਲ ਤੋਂ ਕੇਅਰ ਟੇਕਰ ਬੋਲ ਰਿਹਾ ਹਾਂ। |  |
+| `lines.askIdentity` | Am I speaking with {name}? | ਕੀ ਮੈਂ {name} ਜੀ ਨਾਲ ਗੱਲ ਕਰ ਰਿਹਾ ਹਾਂ? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | ਤਕਲੀਫ਼ ਲਈ ਮਾਫ਼ ਕਰਨਾ। ਸਤ ਸ੍ਰੀ ਅਕਾਲ। |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | ਮੈਂ ਤੁਹਾਡੀ ਦਵਾਈ ਬਾਰੇ ਫ਼ੋਨ ਕੀਤਾ ਹੈ। ਕੀ ਹੁਣ ਗੱਲ ਹੋ ਸਕਦੀ ਹੈ? |  |
+| `lines.askCallbackWhen` | When should I call back? | ਮੈਂ ਦੁਬਾਰਾ ਕਦੋਂ ਫ਼ੋਨ ਕਰਾਂ? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ਠੀਕ ਹੈ। ਮੈਂ {minutes} ਮਿੰਟ ਬਾਅਦ ਦੁਬਾਰਾ ਫ਼ੋਨ ਕਰਾਂਗਾ। |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | ਕੀ ਤੁਸੀਂ ਆਪਣੀਆਂ {slot} {medicine} ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ਅੱਜ ਤੁਹਾਡੇ {total} ਦਿਨਾਂ ਦੇ ਕੋਰਸ ਦਾ {n}ਵਾਂ ਦਿਨ ਹੈ। ਡਾਕਟਰ ਨੇ ਕੋਰਸ ਪੂਰਾ ਕਰਨ ਲਈ ਕਿਹਾ ਹੈ। |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ਕੀ ਤੁਸੀਂ ਹੁਣ ਲੈ ਸਕਦੇ ਹੋ? ਮੈਂ {minutes} ਮਿੰਟ ਬਾਅਦ ਦੁਬਾਰਾ ਫ਼ੋਨ ਕਰ ਸਕਦਾ ਹਾਂ। |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ਕਿਰਪਾ ਕਰਕੇ ਹੁਣੇ ਲੈ ਲਓ। ਮੈਂ {minutes} ਮਿੰਟ ਬਾਅਦ ਫ਼ੋਨ ਕਰਾਂਗਾ। |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ਇਹ ਖੁਰਾਕ ਤਿੰਨ ਵਾਰ ਅੱਗੇ ਪਾਈ ਗਈ ਹੈ। ਮੈਂ ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | ਕਿਰਪਾ ਕਰਕੇ ਗੋਲੀਆਂ ਦੀ ਪੱਤੀ ਵੇਖੋ। ਮੈਂ ਉਡੀਕ ਕਰਦਾ ਹਾਂ। |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | ਮਾਫ਼ ਕਰਨਾ। ਦੁਬਾਰਾ ਦੱਸੋ। ਕੀ ਤੁਸੀਂ ਆਪਣੀਆਂ {slot} ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | ਮਾਫ਼ ਕਰਨਾ, ਠੀਕ ਸੁਣਾਈ ਨਹੀਂ ਦਿੱਤਾ। ਕੀ ਤੁਸੀਂ ਆਪਣੀਆਂ {slot} ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ? |  |
+| `lines.tabletBox` | Your box says {box}. | ਤੁਹਾਡੇ ਡੱਬੇ ਉੱਤੇ {box} ਲਿਖਿਆ ਹੈ। |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | ਕੀ ਉਹ {strip} ਵਾਲੀ {colour} {shape} ਗੋਲੀ ਸੀ? |  |
 | `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | ਤੁਸੀਂ {time} ਵਜੇ ਆਪਣੀਆਂ {slot} ਗੋਲੀਆਂ ਲਈਆਂ। ਕੀ ਇਹ ਠੀਕ ਹੈ? ਹਾਂ ਕਹੋ ਜਾਂ 1 ਦਬਾਓ। |  |
 | `lines.confirmed` | Thank you. I have written it down. | ਧੰਨਵਾਦ। ਮੈਂ ਲਿਖ ਲਿਆ ਹੈ। |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | ਮਾਫ਼ ਕਰਨਾ। ਦੁਬਾਰਾ ਦੱਸੋ। ਕੀ ਤੁਸੀਂ ਆਪਣੀਆਂ {slot} ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | ਕੀ ਤੁਸੀਂ ਹੁਣ ਲਓਗੇ? ਮੈਂ 30 ਮਿੰਟ ਬਾਅਦ ਦੁਬਾਰਾ ਫ਼ੋਨ ਕਰ ਸਕਦਾ ਹਾਂ। |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ਕਿਰਪਾ ਕਰਕੇ ਹੁਣੇ ਲੈ ਲਓ। ਮੈਂ {minutes} ਮਿੰਟ ਬਾਅਦ ਫ਼ੋਨ ਕਰਾਂਗਾ। |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ਠੀਕ ਹੈ। ਮੈਂ {minutes} ਮਿੰਟ ਬਾਅਦ ਦੁਬਾਰਾ ਫ਼ੋਨ ਕਰਾਂਗਾ। |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ਇਹ ਖੁਰਾਕ ਤਿੰਨ ਵਾਰ ਅੱਗੇ ਪਾਈ ਗਈ ਹੈ। ਮੈਂ ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | ਕੁਝ ਹੀ ਮਿੰਟਾਂ ਵਿੱਚ ਇੱਕ ਨਰਸ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਕਰੇਗੀ। |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | ਜੇ ਤਬੀਅਤ ਬਹੁਤ ਖ਼ਰਾਬ ਹੈ, ਤਾਂ ਹੁਣੇ 108 ਤੇ ਫ਼ੋਨ ਕਰੋ। |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ਮੈਂ ਸਿਹਤ ਦੇ ਸਵਾਲਾਂ ਦਾ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦਾ। ਇੱਕ ਨਰਸ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਕਰੇਗੀ। |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | ਕੀ ਤੁਸੀਂ ਦੱਸ ਸਕਦੇ ਹੋ ਕਿ ਤੁਸੀਂ ਕਿਉਂ ਬੰਦ ਕੀਤੀ? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | ਧੰਨਵਾਦ। ਮੈਂ ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
-| `lines.askCallbackWhen` | When should I call back? | ਮੈਂ ਦੁਬਾਰਾ ਕਦੋਂ ਫ਼ੋਨ ਕਰਾਂ? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | ਮਾਫ਼ ਕਰਨਾ, ਠੀਕ ਸੁਣਾਈ ਨਹੀਂ ਦਿੱਤਾ। ਕੀ ਤੁਸੀਂ ਆਪਣੀਆਂ {slot} ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ? |  |
 | `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | ਕਿਰਪਾ ਕਰਕੇ ਕੀਪੈਡ ਵਰਤੋ। ਲੈ ਲਈ ਤਾਂ 1। ਬਾਅਦ ਵਿੱਚ ਫ਼ੋਨ ਲਈ 2। ਨਰਸ ਲਈ 3। |  |
+| `lines.key1` | You pressed 1. Taken. | ਤੁਸੀਂ 1 ਦਬਾਇਆ। ਲੈ ਲਈ। |  |
+| `lines.key2` | You pressed 2. Call later. | ਤੁਸੀਂ 2 ਦਬਾਇਆ। ਬਾਅਦ ਵਿੱਚ ਫ਼ੋਨ। |  |
+| `lines.key3` | You pressed 3. Nurse. | ਤੁਸੀਂ 3 ਦਬਾਇਆ। ਨਰਸ। |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | ਤੁਸੀਂ 9 ਦਬਾਇਆ। ਸਾਰੇ ਫ਼ੋਨ ਬੰਦ ਕਰਨ ਲਈ ਦੁਬਾਰਾ 9 ਦਬਾਓ। |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ਠੀਕ ਹੈ। ਮੈਂ ਫ਼ੋਨ ਬੰਦ ਕਰ ਰਿਹਾ ਹਾਂ। ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸਿਆ ਜਾਵੇਗਾ। |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | ਮੈਨੂੰ ਜਵਾਬ ਨਹੀਂ ਮਿਲਿਆ। ਮੈਂ ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | ਸਮਾਂ ਖ਼ਤਮ ਹੋ ਗਿਆ। ਮੈਂ ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
 | `lines.goodbye` | Take care. I will call again at {time}. | ਆਪਣਾ ਖ਼ਿਆਲ ਰੱਖਣਾ। ਮੈਂ {time} ਵਜੇ ਦੁਬਾਰਾ ਫ਼ੋਨ ਕਰਾਂਗਾ। |  |
 | `lines.goodbyeDone` | Take care. This was the last dose of your course. | ਆਪਣਾ ਖ਼ਿਆਲ ਰੱਖਣਾ। ਇਹ ਤੁਹਾਡੇ ਕੋਰਸ ਦੀ ਆਖ਼ਰੀ ਖੁਰਾਕ ਸੀ। |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ਠੀਕ ਹੈ। ਮੈਂ ਫ਼ੋਨ ਬੰਦ ਕਰ ਰਿਹਾ ਹਾਂ। ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸਿਆ ਜਾਵੇਗਾ। |  |
 
 ### Dose times
 
@@ -948,230 +1181,129 @@ File: `server/lang/pa.json`. Reviewed by a native speaker: not yet.
 | `feedback.fasting` | fasting | ਖਾਲੀ ਪੇਟ |  |
 | `feedback.afterMeal` | after meal | ਖਾਣੇ ਤੋਂ ਬਾਅਦ |  |
 
-## Tamil (தமிழ்), `ta`
+## Odia (ଓଡ଼ିଆ), `or`
 
-File: `server/lang/ta.json`. Reviewed by a native speaker: not yet.
-
-### Call lines (spoken on the phone)
-
-| Key | English | Current text | OK? |
-| --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | வணக்கம் {name}. நான் உங்கள் மருத்துவமனையிலிருந்து கேர் டேக்கர் பேசுகிறேன். |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | சாப்பிட்டீர்களா? உங்கள் {slot} மாத்திரைகளை எடுத்துக்கொண்டீர்களா? |  |
-| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | இன்று உங்கள் {total} நாள் கோர்ஸில் {n}வது நாள். கோர்ஸை முடிக்கச் சொல்லி உங்கள் டாக்டர் கேட்டிருக்கிறார். |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | நீங்கள் {time} மணிக்கு உங்கள் {slot} மாத்திரைகளை எடுத்தீர்கள். சரியா? ஆமாம் என்று சொல்லுங்கள் அல்லது 1 அழுத்துங்கள். |  |
-| `lines.confirmed` | Thank you. I have written it down. | நன்றி. நான் குறித்துக்கொண்டேன். |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | மன்னிக்கவும். மீண்டும் சொல்லுங்கள். உங்கள் {slot} மாத்திரைகளை எடுத்துக்கொண்டீர்களா? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | இப்போது எடுத்துக்கொள்வீர்களா? நான் 30 நிமிடத்தில் மீண்டும் அழைக்கலாம். |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | தயவுசெய்து இப்போதே எடுத்துக்கொள்ளுங்கள். நான் {minutes} நிமிடத்தில் மீண்டும் அழைப்பேன். |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | சரி. நான் {minutes} நிமிடத்தில் மீண்டும் அழைப்பேன். |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | இந்த மாத்திரையை மூன்று முறை தள்ளிவைத்துவிட்டோம். உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
-| `lines.nurseComing` | A nurse will call you in a few minutes. | சில நிமிடங்களில் ஒரு நர்ஸ் உங்களை அழைப்பார். |  |
-| `lines.askWhyStopped` | Can you tell me why you stopped? | ஏன் நிறுத்தினீர்கள் என்று சொல்ல முடியுமா? |  |
-| `lines.tellingTeam` | Thank you. I am telling your care team. | நன்றி. உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
-| `lines.askCallbackWhen` | When should I call back? | நான் எப்போது மீண்டும் அழைக்கட்டும்? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | மன்னிக்கவும், எனக்குச் சரியாகக் கேட்கவில்லை. உங்கள் {slot} மாத்திரைகளை எடுத்துக்கொண்டீர்களா? |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | தயவுசெய்து கீபேடைப் பயன்படுத்துங்கள். எடுத்திருந்தால் 1 அழுத்துங்கள். பிறகு அழைக்க 2 அழுத்துங்கள். நர்ஸிடம் பேச 3 அழுத்துங்கள். |  |
-| `lines.noKey` | I did not get an answer. I am telling your care team. | எனக்குப் பதில் கிடைக்கவில்லை. உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | உடம்பைப் பார்த்துக்கொள்ளுங்கள். நான் {time} மணிக்கு மீண்டும் அழைப்பேன். |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | உடம்பைப் பார்த்துக்கொள்ளுங்கள். இது உங்கள் கோர்ஸின் கடைசி மாத்திரை. |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | சரி. அழைப்புகளை நிறுத்துகிறேன். உங்கள் பராமரிப்புக் குழுவுக்குத் தெரிவிக்கப்படும். |  |
-
-### Dose times
-
-| Key | English | Current text | OK? |
-| --- | --- | --- | --- |
-| `slots.breakfast` | after-breakfast | காலை உணவுக்குப் பிறகான |  |
-| `slots.lunch` | after-lunch | மதிய உணவுக்குப் பிறகான |  |
-| `slots.dinner` | after-dinner | இரவு உணவுக்குப் பிறகான |  |
-| `slots.night` | bedtime | இரவு |  |
-
-### App wording
-
-| Key | English | Current text | OK? |
-| --- | --- | --- | --- |
-| `ui.tabToday` | Today | இன்று |  |
-| `ui.tabCall` | Call | அழைப்பு |  |
-| `ui.tabHealth` | Health | உடல்நலம் |  |
-| `ui.tabFamily` | Family | குடும்பம் |  |
-| `ui.tabMore` | More | மேலும் |  |
-| `ui.hello` | Hello, {name} | வணக்கம், {name} |  |
-| `ui.todaysDoses` | Today's doses | இன்றைய மாத்திரைகள் |  |
-| `ui.ringNext` | Ring my next dose call | என் அடுத்த அழைப்பைச் செய் |  |
-| `ui.dayOf` | Day {n} of {total} | {total} நாளில் {n}வது நாள் |  |
-| `ui.answer` | Answer | எடு |  |
-| `ui.decline` | Decline | மறு |  |
-| `ui.keyTaken` | Taken | எடுத்தேன் |  |
-| `ui.keyLater` | Later | பிறகு |  |
-| `ui.keyNurse` | Nurse | நர்ஸ் |  |
-| `ui.keyStop` | Stop calls | அழைப்புகளை நிறுத்து |  |
-| `ui.language` | Language | மொழி |  |
-| `ui.chooseLanguage` | Choose your language | உங்கள் மொழியைத் தேர்ந்தெடுங்கள் |  |
-| `ui.detect` | Or just speak, and Care Taker finds your language | அல்லது பேசுங்கள், கேர் டேக்கர் உங்கள் மொழியைக் கண்டறியும் |  |
-| `ui.shareFamily` | Share my record with family | என் பதிவை குடும்பத்துடன் பகிர் |  |
-| `ui.emergency` | In an emergency, call 112. | அவசரத்தில் 112 அழைக்கவும். |  |
-| `ui.callsStopped` | You asked to stop calls. | அழைப்புகளை நிறுத்தச் சொன்னீர்கள். |  |
-| `ui.slotBreakfast` | After breakfast | காலை உணவுக்குப் பின் |  |
-| `ui.slotLunch` | After lunch | மதிய உணவுக்குப் பின் |  |
-| `ui.slotDinner` | After dinner | இரவு உணவுக்குப் பின் |  |
-| `ui.slotNight` | Bedtime | தூங்கும் முன் |  |
-| `ui.stPending` | Pending | நிலுவையில் |  |
-| `ui.stTaken` | Taken | எடுத்தாயிற்று |  |
-| `ui.stLater` | Later | பிறகு |  |
-| `ui.stMissed` | Missed | தவறியது |  |
-| `ui.stCalling` | Calling now | இப்போது அழைக்கிறது |  |
-| `ui.stNurse` | Nurse to call | நர்ஸ் அழைப்பார் |  |
-| `ui.pctDone` | {pct}% done | {pct}% முடிந்தது |  |
-| `ui.healthToday` | Today from your devices | உங்கள் சாதனங்களிலிருந்து இன்று |  |
-| `ui.healthShows` | What your devices show | உங்கள் சாதனங்கள் காட்டுவது |  |
-| `ui.connected` | Connected | இணைக்கப்பட்டவை |  |
-| `ui.addDevice` | Add a watch, ring or monitor | கடிகாரம், மோதிரம் அல்லது மானிட்டரைச் சேர் |  |
-| `ui.mSteps` | Steps | அடிகள் |  |
-| `ui.mActive` | Active kcal | செயல் கலோரி |  |
-| `ui.mSleep` | Sleep | தூக்கம் |  |
-| `ui.mBp` | Blood pressure | இரத்த அழுத்தம் |  |
-| `ui.mSugar` | Sugar | சர்க்கரை |  |
-| `ui.mHeart` | Heart rate | இதயத் துடிப்பு |  |
-
-### Health feedback
-
-| Key | English | Current text | OK? |
-| --- | --- | --- | --- |
-| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | இன்று {steps} அடிகள் நடந்தீர்கள். மருத்துவரின் இலக்கு நாளொன்றுக்கு {goal} அடிகள். |  |
-| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | இன்று {steps} அடிகள் நடந்தீர்கள். மருத்துவரின் இலக்கு நாளொன்றுக்கு {goal} அடிகள்: இலக்கை அடைந்தீர்கள். |  |
-| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | கடந்த {days} நாட்கள்: சராசரியாக நாளொன்றுக்கு {avg} அடிகள், {days} நாட்களில் {met} நாட்கள் இலக்கை அடைந்தீர்கள். |  |
-| `feedback.activeCalories` | {active} active calories burned today. | இன்று {active} ஆக்டிவ் கலோரிகள் செலவாயின. |  |
-| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | இன்று {active} ஆக்டிவ் கலோரிகள் செலவாயின, மொத்தம் {total}. |  |
-| `feedback.sleep` | Slept {hours} h {minutes} min last night. | நேற்று இரவு {hours} மணி {minutes} நிமிடம் தூங்கினீர்கள். |  |
-| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time} மணிக்கு இதயத் துடிப்பு {bpm}. |  |
-| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time} மணிக்கு இதயத் துடிப்பு {bpm}, இது மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
-| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | கடைசி ரத்த அழுத்தம் {sys}/{dia}, {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளது. |  |
-| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | கடைசி ரத்த அழுத்தம் {sys}/{dia}, {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
-| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | கடைசி சர்க்கரை அளவு {mgdl} mg/dL, {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளது. |  |
-| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | கடைசி சர்க்கரை அளவு {mgdl} mg/dL ({context}), {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளது. |  |
-| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | கடைசி சர்க்கரை அளவு {mgdl} mg/dL, {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
-| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | கடைசி சர்க்கரை அளவு {mgdl} mg/dL ({context}), {time} மணிக்கு, மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
-| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time} மணிக்கு ஆக்சிஜன் {pct}%, இது மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. ஒரு செவிலியர் இதைப் பார்ப்பார். |  |
-| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | இந்த வாரம் ரத்த அழுத்தம், சர்க்கரை சேர்த்து {count} அளவீடு, மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளது. இது பராமரிப்புக் குழுவுடன் பகிரப்பட்டுள்ளது. |  |
-| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | இந்த வாரம் ரத்த அழுத்தம், சர்க்கரை சேர்த்து {count} அளவீடு, {out} மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளது. இது பராமரிப்புக் குழுவுடன் பகிரப்பட்டுள்ளது. |  |
-| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | இந்த வாரம் ரத்த அழுத்தம், சர்க்கரை சேர்த்து {count} அளவீடுகள், அனைத்தும் மருத்துவர் நிர்ணயித்த வரம்புக்குள் உள்ளன. அனைத்தும் பராமரிப்புக் குழுவுடன் பகிரப்பட்டுள்ளன. |  |
-| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | இந்த வாரம் ரத்த அழுத்தம், சர்க்கரை சேர்த்து {count} அளவீடுகள், அவற்றில் {out} மருத்துவர் நிர்ணயித்த வரம்புக்கு வெளியே உள்ளன. அனைத்தும் பராமரிப்புக் குழுவுடன் பகிரப்பட்டுள்ளன. |  |
-| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} நாட்களாக ஒத்திசைக்கப்படவில்லை. |  |
-| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} இணைக்கப்பட்டுள்ளது. அது அளவீடு எடுக்கும்போது இங்கே தெரியும். |  |
-| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | இன்னும் எந்தச் சாதனமும் இணைக்கப்படவில்லை. அளவீடுகளைக் குரல் மூலமோ தட்டச்சு செய்தோ சேர்க்கலாம். |  |
-| `feedback.fasting` | fasting | வெறும் வயிற்றில் |  |
-| `feedback.afterMeal` | after meal | உணவுக்குப் பின் |  |
-
-## Telugu (తెలుగు), `te`
-
-File: `server/lang/te.json`. Reviewed by a native speaker: not yet.
+Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/or.json`. Reviewed by a native speaker: not yet.
 
 ### Call lines (spoken on the phone)
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.greeting` | Hello {name}. This is Care Taker, calling from your hospital. | నమస్కారం {name} గారు. నేను మీ ఆసుపత్రి నుండి కేర్ టేకర్ మాట్లాడుతున్నాను. |  |
-| `lines.askTaken` | Have you eaten? Have you taken your {slot} tablets? | మీరు భోజనం చేశారా? మీ {slot} మాత్రలు వేసుకున్నారా? |  |
-| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ఈ రోజు మీ కోర్సులో {total} రోజులలో {n}వ రోజు. కోర్సు పూర్తి చేయమని మీ డాక్టర్ చెప్పారు. |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | మీరు {time}కి మీ {slot} మాత్రలు వేసుకున్నారు. సరేనా? అవును అని చెప్పండి లేదా 1 నొక్కండి. |  |
-| `lines.confirmed` | Thank you. I have written it down. | ధన్యవాదాలు. నేను రాసుకున్నాను. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | క్షమించండి. మళ్ళీ చెప్పండి. మీ {slot} మాత్రలు వేసుకున్నారా? |  |
-| `lines.notTakenOffer` | Will you take it now? I can call back in 30 minutes. | ఇప్పుడు వేసుకుంటారా? నేను 30 నిమిషాల తర్వాత మళ్ళీ కాల్ చేయగలను. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | దయచేసి ఇప్పుడే వేసుకోండి. నేను {minutes} నిమిషాల తర్వాత మళ్ళీ కాల్ చేస్తాను. |  |
-| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | సరే. నేను {minutes} నిమిషాల తర్వాత మళ్ళీ కాల్ చేస్తాను. |  |
-| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ఈ మోతాదును మూడు సార్లు వాయిదా వేశాము. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
-| `lines.nurseComing` | A nurse will call you in a few minutes. | కొన్ని నిమిషాల్లో ఒక నర్సు మీకు కాల్ చేస్తారు. |  |
-| `lines.askWhyStopped` | Can you tell me why you stopped? | మీరు ఎందుకు ఆపేశారో చెప్పగలరా? |  |
-| `lines.tellingTeam` | Thank you. I am telling your care team. | ధన్యవాదాలు. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
-| `lines.askCallbackWhen` | When should I call back? | నేను ఎప్పుడు మళ్ళీ కాల్ చేయాలి? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | క్షమించండి, నాకు సరిగ్గా వినపడలేదు. మీ {slot} మాత్రలు వేసుకున్నారా? |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | దయచేసి కీప్యాడ్ వాడండి. వేసుకుంటే 1 నొక్కండి. తర్వాత కాల్ కోసం 2 నొక్కండి. నర్సుతో మాట్లాడటానికి 3 నొక్కండి. |  |
-| `lines.noKey` | I did not get an answer. I am telling your care team. | నాకు సమాధానం రాలేదు. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | జాగ్రత్తగా ఉండండి. నేను {time}కి మళ్ళీ కాల్ చేస్తాను. |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | జాగ్రత్తగా ఉండండి. ఇది మీ కోర్సులో చివరి మోతాదు. |  |
-| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | సరే. నేను కాల్స్ ఆపేస్తాను. మీ సంరక్షణ బృందానికి చెబుతాను. |  |
+| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | ନମସ୍କାର। ମୁଁ ଆପଣଙ୍କ ହସ୍ପିଟାଲରୁ କେୟାର ଟେକର କହୁଛି। |  |
+| `lines.askIdentity` | Am I speaking with {name}? | ମୁଁ କଣ {name}ଙ୍କ ସହ କଥା ହେଉଛି? |  |
+| `lines.wrongPerson` | Sorry to trouble you. Goodbye. | ଅସୁବିଧା ପାଇଁ କ୍ଷମା କରିବେ। ନମସ୍କାର। |  |
+| `lines.askConsent` | I am calling about your medicine. Is this a good time? | ମୁଁ ଆପଣଙ୍କ ଔଷଧ ବିଷୟରେ ଫୋନ କରିଛି। ଏବେ କଥା ହୋଇପାରିବ କି? |  |
+| `lines.askCallbackWhen` | When should I call back? | ମୁଁ ପୁଣି କେବେ ଫୋନ କରିବି? |  |
+| `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ଠିକ ଅଛି। ମୁଁ {minutes} ମିନିଟ ପରେ ପୁଣି ଫୋନ କରିବି। |  |
+| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | ଆପଣଙ୍କ {slot} {medicine} ଔଷଧ ଖାଇଲେଣି କି? |  |
+| `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ଆଜି ଆପଣଙ୍କ {total} ଦିନର କୋର୍ସର {n} ନମ୍ବର ଦିନ। ଡାକ୍ତର କୋର୍ସ ଶେଷ କରିବାକୁ କହିଛନ୍ତି। |  |
+| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ଏବେ ଖାଇପାରିବେ କି? ମୁଁ {minutes} ମିନିଟ ପରେ ପୁଣି ଫୋନ କରିପାରେ। |  |
+| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ଦୟାକରି ଏବେ ହିଁ ଖାଇଦିଅନ୍ତୁ। ମୁଁ {minutes} ମିନିଟ ପରେ ଫୋନ କରିବି। |  |
+| `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ଏହି ଡୋଜ ତିନି ଥର ଘୁଞ୍ଚିଲାଣି। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
+| `lines.checkStrip` | Please look at your tablet strip. I will wait. | ଦୟାକରି ଆପଣଙ୍କ ଔଷଧ ପତା ଦେଖନ୍ତୁ। ମୁଁ ଅପେକ୍ଷା କରୁଛି। |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | କ୍ଷମା କରିବେ। ପୁଣି କୁହନ୍ତୁ। ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେଣି କି? |  |
+| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | କ୍ଷମା କରିବେ, ଠିକ ଶୁଣିପାରିଲି ନାହିଁ। ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେଣି କି? |  |
+| `lines.tabletBox` | Your box says {box}. | ଆପଣଙ୍କ ବାକ୍ସରେ {box} ଲେଖାଅଛି। |  |
+| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | ତାହା କଣ {strip}ର {colour} {shape} ଔଷଧ ଥିଲା? |  |
+| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | ଆପଣ {time}ରେ ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେ। ଠିକ୍ ତ? ହଁ କୁହନ୍ତୁ କିମ୍ବା 1 ଦବାନ୍ତୁ। |  |
+| `lines.confirmed` | Thank you. I have written it down. | ଧନ୍ୟବାଦ। ମୁଁ ଲେଖି ରଖିଲି। |  |
+| `lines.nurseComing` | A nurse will call you in a few minutes. | କିଛି ମିନିଟ ମଧ୍ୟରେ ଜଣେ ନର୍ସ ଆପଣଙ୍କୁ ଫୋନ କରିବେ। |  |
+| `lines.call108` | If you feel very unwell, please call 108 now. | ବହୁତ ଅସୁସ୍ଥ ଲାଗିଲେ, ଏବେ 108କୁ ଫୋନ କରନ୍ତୁ। |  |
+| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ମୁଁ ସ୍ୱାସ୍ଥ୍ୟ ପ୍ରଶ୍ନର ଉତ୍ତର ଦେଇପାରିବି ନାହିଁ। ଜଣେ ନର୍ସ ଆପଣଙ୍କୁ ଫୋନ କରିବେ। |  |
+| `lines.askWhyStopped` | Can you tell me why you stopped? | ଆପଣ କାହିଁକି ବନ୍ଦ କଲେ କହିବେ କି? |  |
+| `lines.tellingTeam` | Thank you. I am telling your care team. | ଧନ୍ୟବାଦ। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
+| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | ଦୟାକରି କୀପ୍ୟାଡ ବ୍ୟବହାର କରନ୍ତୁ। ଖାଇଥିଲେ 1। ପରେ ଫୋନ ପାଇଁ 2। ନର୍ସ ପାଇଁ 3। |  |
+| `lines.key1` | You pressed 1. Taken. | ଆପଣ 1 ଦବାଇଲେ। ଖାଇଛନ୍ତି। |  |
+| `lines.key2` | You pressed 2. Call later. | ଆପଣ 2 ଦବାଇଲେ। ପରେ ଫୋନ। |  |
+| `lines.key3` | You pressed 3. Nurse. | ଆପଣ 3 ଦବାଇଲେ। ନର୍ସ। |  |
+| `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | ଆପଣ 9 ଦବାଇଲେ। ସବୁ ଫୋନ ବନ୍ଦ କରିବାକୁ ପୁଣି 9 ଦବାନ୍ତୁ। |  |
+| `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ଠିକ ଅଛି। ମୁଁ ଫୋନ ବନ୍ଦ କରୁଛି। ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଯିବ। |  |
+| `lines.noKey` | I did not get an answer. I am telling your care team. | ମୁଁ ଉତ୍ତର ପାଇଲି ନାହିଁ। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
+| `lines.timeUp` | We are out of time. I am telling your care team. | ସମୟ ସରିଗଲା। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
+| `lines.goodbye` | Take care. I will call again at {time}. | ଭଲରେ ରୁହନ୍ତୁ। ମୁଁ {time}ରେ ପୁଣି ଫୋନ କରିବି। |  |
+| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ଭଲରେ ରୁହନ୍ତୁ। ଏହା ଆପଣଙ୍କ କୋର୍ସର ଶେଷ ଡୋଜ। |  |
 
 ### Dose times
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `slots.breakfast` | after-breakfast | ఉదయం టిఫిన్ తర్వాతి |  |
-| `slots.lunch` | after-lunch | మధ్యాహ్నం భోజనం తర్వాతి |  |
-| `slots.dinner` | after-dinner | రాత్రి భోజనం తర్వాతి |  |
-| `slots.night` | bedtime | నిద్రకు ముందు |  |
+| `slots.breakfast` | after-breakfast | ଜଳଖିଆ ପରର |  |
+| `slots.lunch` | after-lunch | ମଧ୍ୟାହ୍ନ ଭୋଜନ ପରର |  |
+| `slots.dinner` | after-dinner | ରାତ୍ରି ଭୋଜନ ପରର |  |
+| `slots.night` | bedtime | ରାତିର |  |
 
 ### App wording
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `ui.tabToday` | Today | ఈరోజు |  |
-| `ui.tabCall` | Call | కాల్ |  |
-| `ui.tabHealth` | Health | ఆరోగ్యం |  |
-| `ui.tabFamily` | Family | కుటుంబం |  |
-| `ui.tabMore` | More | మరిన్ని |  |
-| `ui.hello` | Hello, {name} | నమస్కారం, {name} |  |
-| `ui.todaysDoses` | Today's doses | ఈరోజు మోతాదులు |  |
-| `ui.ringNext` | Ring my next dose call | నా తదుపరి కాల్ చేయండి |  |
-| `ui.dayOf` | Day {n} of {total} | {total} రోజులలో {n}వ రోజు |  |
-| `ui.answer` | Answer | ఎత్తండి |  |
-| `ui.decline` | Decline | తిరస్కరించండి |  |
-| `ui.keyTaken` | Taken | వేసుకున్నాను |  |
-| `ui.keyLater` | Later | తర్వాత |  |
-| `ui.keyNurse` | Nurse | నర్సు |  |
-| `ui.keyStop` | Stop calls | కాల్స్ ఆపండి |  |
-| `ui.language` | Language | భాష |  |
-| `ui.chooseLanguage` | Choose your language | మీ భాషను ఎంచుకోండి |  |
-| `ui.detect` | Or just speak, and Care Taker finds your language | లేదా మాట్లాడండి, కేర్ టేకర్ మీ భాషను గుర్తిస్తుంది |  |
-| `ui.shareFamily` | Share my record with family | నా రికార్డును కుటుంబంతో పంచుకోండి |  |
-| `ui.emergency` | In an emergency, call 112. | అత్యవసరంలో 112కి కాల్ చేయండి. |  |
-| `ui.callsStopped` | You asked to stop calls. | మీరు కాల్స్ ఆపమన్నారు. |  |
-| `ui.slotBreakfast` | After breakfast | టిఫిన్ తర్వాత |  |
-| `ui.slotLunch` | After lunch | మధ్యాహ్న భోజనం తర్వాత |  |
-| `ui.slotDinner` | After dinner | రాత్రి భోజనం తర్వాత |  |
-| `ui.slotNight` | Bedtime | నిద్రకు ముందు |  |
-| `ui.stPending` | Pending | మిగిలి ఉంది |  |
-| `ui.stTaken` | Taken | వేసుకున్నారు |  |
-| `ui.stLater` | Later | తర్వాత |  |
-| `ui.stMissed` | Missed | తప్పింది |  |
-| `ui.stCalling` | Calling now | ఇప్పుడు కాల్ చేస్తోంది |  |
-| `ui.stNurse` | Nurse to call | నర్సు కాల్ చేస్తారు |  |
-| `ui.pctDone` | {pct}% done | {pct}% పూర్తి |  |
-| `ui.healthToday` | Today from your devices | మీ పరికరాల నుండి ఈరోజు |  |
-| `ui.healthShows` | What your devices show | మీ పరికరాలు ఏమి చూపిస్తున్నాయి |  |
-| `ui.connected` | Connected | కనెక్ట్ అయ్యాయి |  |
-| `ui.addDevice` | Add a watch, ring or monitor | వాచ్, రింగ్ లేదా మానిటర్ జోడించండి |  |
-| `ui.mSteps` | Steps | అడుగులు |  |
-| `ui.mActive` | Active kcal | యాక్టివ్ కేలరీలు |  |
-| `ui.mSleep` | Sleep | నిద్ర |  |
-| `ui.mBp` | Blood pressure | రక్తపోటు |  |
-| `ui.mSugar` | Sugar | షుగర్ |  |
-| `ui.mHeart` | Heart rate | గుండె వేగం |  |
+| `ui.tabToday` | Today | ଆଜି |  |
+| `ui.tabCall` | Call | କଲ |  |
+| `ui.tabHealth` | Health | ସ୍ୱାସ୍ଥ୍ୟ |  |
+| `ui.tabFamily` | Family | ପରିବାର |  |
+| `ui.tabMore` | More | ଅଧିକ |  |
+| `ui.hello` | Hello, {name} | ନମସ୍କାର, {name} |  |
+| `ui.todaysDoses` | Today's doses | ଆଜିର ଡୋଜ |  |
+| `ui.ringNext` | Ring my next dose call | ମୋର ପରବର୍ତ୍ତୀ କଲ କରନ୍ତୁ |  |
+| `ui.dayOf` | Day {n} of {total} | {total} ଦିନର {n} ନମ୍ବର ଦିନ |  |
+| `ui.answer` | Answer | ଉଠାନ୍ତୁ |  |
+| `ui.decline` | Decline | କାଟନ୍ତୁ |  |
+| `ui.keyTaken` | Taken | ଖାଇଲି |  |
+| `ui.keyLater` | Later | ପରେ |  |
+| `ui.keyNurse` | Nurse | ନର୍ସ |  |
+| `ui.keyStop` | Stop calls | କଲ ବନ୍ଦ କରନ୍ତୁ |  |
+| `ui.language` | Language | ଭାଷା |  |
+| `ui.chooseLanguage` | Choose your language | ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ |  |
+| `ui.detect` | Or just speak, and Care Taker finds your language | କିମ୍ବା କେବଳ କୁହନ୍ତୁ, କେୟାର ଟେକର ଆପଣଙ୍କ ଭାଷା ଚିହ୍ନିବ |  |
+| `ui.shareFamily` | Share my record with family | ମୋ ରେକର୍ଡ ପରିବାର ସହ ସେୟାର କରନ୍ତୁ |  |
+| `ui.emergency` | In an emergency, call 112. | ଜରୁରୀ ଅବସ୍ଥାରେ 112କୁ ଫୋନ କରନ୍ତୁ। |  |
+| `ui.callsStopped` | You asked to stop calls. | ଆପଣ କଲ ବନ୍ଦ କରିବାକୁ କହିଛନ୍ତି। |  |
+| `ui.slotBreakfast` | After breakfast | ଜଳଖିଆ ପରେ |  |
+| `ui.slotLunch` | After lunch | ମଧ୍ୟାହ୍ନ ଭୋଜନ ପରେ |  |
+| `ui.slotDinner` | After dinner | ରାତ୍ରି ଭୋଜନ ପରେ |  |
+| `ui.slotNight` | Bedtime | ଶୋଇବା ପୂର୍ବରୁ |  |
+| `ui.stPending` | Pending | ବାକି ଅଛି |  |
+| `ui.stTaken` | Taken | ଖାଇଲେ |  |
+| `ui.stLater` | Later | ପରେ |  |
+| `ui.stMissed` | Missed | ଛାଡିଗଲା |  |
+| `ui.stCalling` | Calling now | ଏବେ ଫୋନ ଚାଲିଛି |  |
+| `ui.stNurse` | Nurse to call | ନର୍ସ ଫୋନ କରିବେ |  |
+| `ui.pctDone` | {pct}% done | {pct}% ସମ୍ପୂର୍ଣ୍ଣ |  |
+| `ui.healthToday` | Today from your devices | ଆପଣଙ୍କ ଉପକରଣରୁ ଆଜି |  |
+| `ui.healthShows` | What your devices show | ଆପଣଙ୍କ ଉପକରଣ କଣ ଦେଖାଉଛି |  |
+| `ui.connected` | Connected | ସଂଯୁକ୍ତ |  |
+| `ui.addDevice` | Add a watch, ring or monitor | ଘଣ୍ଟା, ରିଙ୍ଗ କିମ୍ବା ମନିଟର ଯୋଡନ୍ତୁ |  |
+| `ui.mSteps` | Steps | ପାଦ |  |
+| `ui.mActive` | Active kcal | ସକ୍ରିୟ କ୍ୟାଲୋରି |  |
+| `ui.mSleep` | Sleep | ନିଦ |  |
+| `ui.mBp` | Blood pressure | ରକ୍ତଚାପ |  |
+| `ui.mSugar` | Sugar | ସୁଗାର |  |
+| `ui.mHeart` | Heart rate | ହୃଦସ୍ପନ୍ଦନ |  |
 
 ### Health feedback
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | ఈ రోజు {steps} అడుగులు నడిచారు. డాక్టర్ గారి లక్ష్యం రోజుకు {goal} అడుగులు. |  |
-| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | ఈ రోజు {steps} అడుగులు నడిచారు. డాక్టర్ గారి లక్ష్యం రోజుకు {goal} అడుగులు: లక్ష్యం చేరుకున్నారు. |  |
-| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | గత {days} రోజులు: రోజుకు సగటున {avg} అడుగులు, {days} రోజుల్లో {met} రోజులు లక్ష్యం చేరుకున్నారు. |  |
-| `feedback.activeCalories` | {active} active calories burned today. | ఈ రోజు {active} యాక్టివ్ కేలరీలు ఖర్చయ్యాయి. |  |
-| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | ఈ రోజు {active} యాక్టివ్ కేలరీలు ఖర్చయ్యాయి, మొత్తం {total}. |  |
-| `feedback.sleep` | Slept {hours} h {minutes} min last night. | నిన్న రాత్రి {hours} గంటలు {minutes} నిమిషాలు నిద్రపోయారు. |  |
-| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time}కి గుండె వేగం {bpm}. |  |
-| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time}కి గుండె వేగం {bpm}, ఇది డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
-| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | చివరి బీపీ {sys}/{dia}, {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉంది. |  |
-| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | చివరి బీపీ {sys}/{dia}, {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
-| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | చివరి షుగర్ {mgdl} mg/dL, {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉంది. |  |
-| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | చివరి షుగర్ {mgdl} mg/dL ({context}), {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉంది. |  |
-| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | చివరి షుగర్ {mgdl} mg/dL, {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
-| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | చివరి షుగర్ {mgdl} mg/dL ({context}), {time}కి, డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
-| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time}కి ఆక్సిజన్ {pct}%, ఇది డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఒక నర్సు దీన్ని చూస్తారు. |  |
-| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | ఈ వారం బీపీ, షుగర్ కలిపి {count} రీడింగ్, డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉంది. ఇది కేర్ టీమ్‌తో పంచుకోబడింది. |  |
-| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | ఈ వారం బీపీ, షుగర్ కలిపి {count} రీడింగ్, {out} డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉంది. ఇది కేర్ టీమ్‌తో పంచుకోబడింది. |  |
-| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | ఈ వారం బీపీ, షుగర్ కలిపి {count} రీడింగ్‌లు, అన్నీ డాక్టర్ గారు నిర్ణయించిన పరిధిలోనే ఉన్నాయి. అన్నీ కేర్ టీమ్‌తో పంచుకోబడ్డాయి. |  |
-| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | ఈ వారం బీపీ, షుగర్ కలిపి {count} రీడింగ్‌లు, వాటిలో {out} డాక్టర్ గారు నిర్ణయించిన పరిధికి బయట ఉన్నాయి. అన్నీ కేర్ టీమ్‌తో పంచుకోబడ్డాయి. |  |
-| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} రోజులుగా సింక్ కాలేదు. |  |
-| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} జత అయ్యింది. అది రీడింగ్ తీసుకున్నప్పుడు ఇక్కడ కనిపిస్తుంది. |  |
-| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | ఇంకా ఏ పరికరమూ కనెక్ట్ కాలేదు. రీడింగ్‌లను మాట ద్వారా లేదా టైప్ చేసి కూడా జోడించవచ్చు. |  |
-| `feedback.fasting` | fasting | పరగడుపున |  |
-| `feedback.afterMeal` | after meal | భోజనం తర్వాత |  |
+| `feedback.stepsToday` | {steps} steps today. Your doctor's goal is {goal} a day. | ଆଜି {steps} ପାଦ ଚାଲିଲେ। ଡାକ୍ତରଙ୍କ ଲକ୍ଷ୍ୟ ଦିନକୁ {goal} ପାଦ। |  |
+| `feedback.stepsTodayMet` | {steps} steps today. Your doctor's goal is {goal} a day: reached. | ଆଜି {steps} ପାଦ ଚାଲିଲେ। ଡାକ୍ତରଙ୍କ ଲକ୍ଷ୍ୟ ଦିନକୁ {goal} ପାଦ: ଲକ୍ଷ୍ୟ ପୂରଣ ହେଲା। |  |
+| `feedback.stepsAverage` | Last {days} days: {avg} steps a day on average, goal reached on {met} of {days} days. | ଗତ {days} ଦିନ: ହାରାହାରି ଦିନକୁ {avg} ପାଦ, {days} ଦିନରୁ {met} ଦିନ ଲକ୍ଷ୍ୟ ପୂରଣ ହେଲା। |  |
+| `feedback.activeCalories` | {active} active calories burned today. | ଆଜି {active} ଆକ୍ଟିଭ କ୍ୟାଲୋରି ଖର୍ଚ୍ଚ ହେଲା। |  |
+| `feedback.activeCaloriesTotal` | {active} active calories burned today, {total} in total. | ଆଜି {active} ଆକ୍ଟିଭ କ୍ୟାଲୋରି ଖର୍ଚ୍ଚ ହେଲା, ମୋଟ {total}। |  |
+| `feedback.sleep` | Slept {hours} h {minutes} min last night. | ଗତ ରାତିରେ {hours} ଘଣ୍ଟା {minutes} ମିନିଟ ଶୋଇଲେ। |  |
+| `feedback.heartRate` | Heart rate {bpm} at {time}. | {time}ରେ ହୃଦସ୍ପନ୍ଦନ {bpm} ଥିଲା। |  |
+| `feedback.heartRateOut` | Heart rate {bpm} at {time}, outside your doctor's range. A nurse will look at it. | {time}ରେ ହୃଦସ୍ପନ୍ଦନ {bpm} ଥିଲା, ଯାହା ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
+| `feedback.bpIn` | Last blood pressure {sys}/{dia} at {time}, inside your doctor's range. | ଶେଷ ରକ୍ତଚାପ {sys}/{dia}, {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। |  |
+| `feedback.bpOut` | Last blood pressure {sys}/{dia} at {time}, outside your doctor's range. A nurse will look at it. | ଶେଷ ରକ୍ତଚାପ {sys}/{dia}, {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
+| `feedback.sugarIn` | Last sugar {mgdl} mg/dL at {time}, inside your doctor's range. | ଶେଷ ସୁଗର {mgdl} mg/dL, {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। |  |
+| `feedback.sugarInContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, inside your doctor's range. | ଶେଷ ସୁଗର {mgdl} mg/dL ({context}), {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। |  |
+| `feedback.sugarOut` | Last sugar {mgdl} mg/dL at {time}, outside your doctor's range. A nurse will look at it. | ଶେଷ ସୁଗର {mgdl} mg/dL, {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
+| `feedback.sugarOutContext` | Last sugar {mgdl} mg/dL ({context}) at {time}, outside your doctor's range. A nurse will look at it. | ଶେଷ ସୁଗର {mgdl} mg/dL ({context}), {time}ରେ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
+| `feedback.oxygenOut` | Oxygen {pct}% at {time}, outside your doctor's range. A nurse will look at it. | {time}ରେ ଅମ୍ଳଜାନ {pct}% ଥିଲା, ଯାହା ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଜଣେ ନର୍ସ ଏହାକୁ ଦେଖିବେ। |  |
+| `feedback.weekOneIn` | {count} blood pressure and sugar reading this week, inside your doctor's range. It is shared with your care team. | ଏହି ସପ୍ତାହରେ ରକ୍ତଚାପ ଓ ସୁଗର ମିଶି {count}ଟି ରିଡିଂ, ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। ଏହା କେୟାର ଟିମ ସହ ସେୟାର କରାଯାଇଛି। |  |
+| `feedback.weekOneOut` | {count} blood pressure and sugar reading this week, {out} outside your doctor's range. It is shared with your care team. | ଏହି ସପ୍ତାହରେ ରକ୍ତଚାପ ଓ ସୁଗର ମିଶି {count}ଟି ରିଡିଂ, {out}ଟି ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ଏହା କେୟାର ଟିମ ସହ ସେୟାର କରାଯାଇଛି। |  |
+| `feedback.weekAllIn` | {count} blood pressure and sugar readings this week, all inside your doctor's range. All are shared with your care team. | ଏହି ସପ୍ତାହରେ ରକ୍ତଚାପ ଓ ସୁଗର ମିଶି {count}ଟି ରିଡିଂ, ସବୁ ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ଭିତରେ ଅଛି। ସବୁ କେୟାର ଟିମ ସହ ସେୟାର କରାଯାଇଛି। |  |
+| `feedback.weekSomeOut` | {count} blood pressure and sugar readings this week, {out} outside your doctor's range. All are shared with your care team. | ଏହି ସପ୍ତାହରେ ରକ୍ତଚାପ ଓ ସୁଗର ମିଶି {count}ଟି ରିଡିଂ, ସେଥିରୁ {out}ଟି ଡାକ୍ତରଙ୍କ ସ୍ଥିର କରିଥିବା ସୀମା ବାହାରେ। ସବୁ କେୟାର ଟିମ ସହ ସେୟାର କରାଯାଇଛି। |  |
+| `feedback.deviceNotSynced` | {device} has not synced for {days} days. | {device} {days} ଦିନ ହେଲା ସିଙ୍କ ହୋଇନାହିଁ। |  |
+| `feedback.devicePaired` | {device} is paired. Readings appear when it takes one. | {device} ଯୋଡ଼ା ହୋଇଛି। ଏହା ରିଡିଂ ନେଲେ ଏଠାରେ ଦେଖାଯିବ। |  |
+| `feedback.noDevice` | No device connected yet. Readings can also be added by voice or typed. | ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଡିଭାଇସ ଯୋଡ଼ା ହୋଇନାହିଁ। ରିଡିଂ କହି କିମ୍ବା ଟାଇପ କରି ମଧ୍ୟ ଯୋଡ଼ାଯାଇପାରିବ। |  |
+| `feedback.fasting` | fasting | ଖାଲି ପେଟରେ |  |
+| `feedback.afterMeal` | after meal | ଖାଇବା ପରେ |  |

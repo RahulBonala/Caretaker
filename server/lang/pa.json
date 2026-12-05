@@ -222,5 +222,6 @@
   "two": [
     "ਦੋ",
     "do"
-  ]
+  ],
+  "leadWithKeypad": false
 }

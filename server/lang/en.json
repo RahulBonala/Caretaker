@@ -278,5 +278,6 @@
   "two": [
     "two",
     "2"
-  ]
+  ],
+  "leadWithKeypad": false
 }

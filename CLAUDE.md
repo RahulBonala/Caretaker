@@ -22,7 +22,7 @@ Voice-first hospital after-care prototype for India (Scaler x Wispr Flow hackath
 10. All code is written during the hackathon (27 to 30 Nov 2026). No copied starter templates.
 
 ## Structure
-- `server/`         Express app, `intents.js`, `lang/*.json`, `store.js` (JSON file store), `adapters/` (optional keyed services)
+- `server/`         Express app, `intents.js`, `lang/*.json` (keywords and app wording), `script/dose-call.js` (every spoken line, all languages: edit wording here), `store.js` (JSON file store), `adapters/` (optional keyed services)
 - `public/`         HTML, `css/tokens.css`, `css/base.css`, `css/components.css`, `js/`, `audio/{lang}/`
 - `data/db.json`    created and seeded on first start, git-ignored
 - `docs/`           DESIGN, DECISIONS, DEMO_SCRIPT, PITCH_DECK, SUBMISSION_CHECKLIST, legal sources

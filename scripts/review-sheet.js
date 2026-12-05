@@ -16,8 +16,12 @@ const GROUPS = [
 
 const langs = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort()
   .map((f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')));
+// Call lines come from the dose call script, one entry per line with every language.
+const script = require('../server/script/dose-call');
+for (const L of langs) L.lines = Object.fromEntries(Object.entries(script.lines).map(([k, v]) => [k, v[L.code]]));
 const en = langs.find((l) => l.code === 'en');
-const others = langs.filter((l) => l.code !== 'en');
+// Telugu first, in the script's order.
+const others = langs.filter((l) => l.code !== 'en').sort((a, b) => script.ORDER.indexOf(a.code) - script.ORDER.indexOf(b.code));
 
 // Table cells: one line, pipes escaped, so a long sentence never breaks the table.
 const cell = (s) => String(s === undefined || s === null || s === '' ? '(missing)' : s).replace(/\r?\n/g, ' ').replace(/\|/g, '\\|');
@@ -37,6 +41,7 @@ out.push('How to mark a line:', '');
 out.push('- Put `yes` in the OK? column if the line is right.');
 out.push('- If it is wrong, write the better wording in the OK? column, or send it to the team with the key name.', '');
 out.push('When every line in a language is ticked, open `server/lang/<code>.json` and set `"reviewedByNativeSpeaker": true`. The app then stops showing the "Language under review" tag for that language.', '');
+out.push('Call lines live in `server/script/dose-call.js`: change wording there. Every language, English included, is marked "native speaker review pending" until a reviewer signs it off.', '');
 out.push('## Languages', '');
 out.push('| Code | Language | Reviewed by a native speaker |');
 out.push('| --- | --- | --- |');
@@ -45,7 +50,7 @@ out.push('');
 
 for (const L of others) {
   out.push(`## ${L.name} (${L.nativeName}), \`${L.code}\``, '');
-  out.push(`File: \`server/lang/${L.code}.json\`. Reviewed by a native speaker: ${L.reviewedByNativeSpeaker ? 'yes' : 'not yet'}.`, '');
+  out.push(`Files: call lines in \`server/script/dose-call.js\`, the rest in \`server/lang/${L.code}.json\`. Reviewed by a native speaker: ${L.reviewedByNativeSpeaker ? 'yes' : 'not yet'}.`, '');
   for (const [group, title] of GROUPS) {
     const keys = Object.keys(en[group] || {});
     if (!keys.length) continue;

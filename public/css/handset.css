@@ -105,35 +105,110 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
 }
 
 /* ---------- The call on the Patient phone screen ---------- */
-.ct-hs .ct-phone__status { font-size: var(--text-xs); }
+/* One screen at a time (data-screen): idle (lock screen), incoming, call, ended. Nothing scrolls
+   inside the phone: the full call log lives in the captions card beside it, so no line is ever
+   clipped under the status bar. */
+.ct-hs .ct-phone__status { font-size: var(--text-xs); font-weight: var(--weight-medium); padding: 0 var(--space-2); }
 .ct-hs .ct-phone__caller { padding: 0; }
-.ct-hs .ct-phone__caller-name { font-size: var(--text-lg); }
-.ct-hs .ct-phone__avatar { width: var(--space-7); height: var(--space-7); }
-.ct-hs .ct-phone__avatar .ct-icon { width: 1.5em; height: 1.5em; }
+.ct-hs .ct-phone__caller-text { display: flex; flex-direction: column; align-items: inherit; gap: 0; min-width: 0; }
+.ct-hs .ct-phone__caller-name { font-size: var(--text-xl); line-height: var(--leading-tight); }
+.ct-hs .ct-phone__caller-org { font-size: var(--text-sm); color: var(--color-ink-muted); }
+.ct-hs .ct-phone__caller-sub { font-size: var(--text-sm); color: var(--color-ink-muted); }
+.ct-hs .ct-phone__avatar { width: var(--space-8); height: var(--space-8); flex: none; }
+.ct-hs .ct-phone__avatar .ct-icon { width: 2em; height: 2em; }
 .ct-hs.is-ringing .ct-phone__avatar { animation: ct-ring 1.4s ease-out infinite; }
 .ct-hs__screen { overflow: hidden; }
-/* Once answered, the caller shrinks to one row, as on a real phone, and the words get the room. */
-.ct-hs.is-oncall .ct-phone__caller { flex-direction: row; justify-content: flex-start; gap: var(--space-2); text-align: left; }
-.ct-hs.is-oncall .ct-phone__avatar { width: var(--space-6); height: var(--space-6); }
-.ct-hs.is-oncall .ct-phone__avatar .ct-icon { width: 1.1em; height: 1.1em; }
-.ct-hs.is-oncall .ct-phone__caller-name { font-size: var(--text-md); }
-.ct-hs.is-oncall .ct-phone__caller-name { white-space: nowrap; }
-.ct-hs.is-oncall #ph-sub { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ct-hs .ct-phone__transcript { flex: 1; min-height: 3rem; max-height: none; overflow-y: auto; overscroll-behavior: contain; font-size: var(--text-sm); scroll-behavior: smooth; }
-.ct-hs .ct-phone__line { padding: var(--space-1) var(--space-2); }
-.ct-hs .ct-phone__line-en { font-size: var(--text-xs); }
+
+.ct-hs[data-screen] .ct-lock, .ct-hs[data-screen] .ct-phone__caller, .ct-hs[data-screen] .ct-phone__now, .ct-hs[data-screen] .ct-phone__summary, .ct-hs[data-screen] .ct-phone__controls, .ct-hs[data-screen] .ct-phone__state { display: none; }
+.ct-hs[data-screen="idle"] .ct-lock { display: flex; }
+.ct-hs[data-screen="incoming"] .ct-phone__caller, .ct-hs[data-screen="call"] .ct-phone__caller, .ct-hs[data-screen="ended"] .ct-phone__caller { display: flex; }
+.ct-hs[data-screen="call"] .ct-phone__now, .ct-hs[data-screen="call"] .ct-phone__controls, .ct-hs[data-screen="call"] .ct-phone__state { display: flex; }
+.ct-hs[data-screen="incoming"] .ct-phone__state { display: flex; }
+.ct-hs[data-screen="ended"] .ct-phone__summary { display: flex; }
+
+/* Incoming: the caller in the middle of the glass. */
+.ct-hs[data-screen="incoming"] .ct-phone__caller { flex: 1; justify-content: center; padding-bottom: var(--space-6); }
+.ct-hs[data-screen="incoming"] .ct-phone__caller-sub { margin-top: var(--space-2); }
+/* In a call: the caller shrinks to one row, the timer under the name. */
+.ct-hs[data-screen="call"] .ct-phone__caller { flex-direction: row; justify-content: flex-start; gap: var(--space-3); text-align: left; align-items: center; }
+.ct-hs[data-screen="call"] .ct-phone__caller-text { align-items: flex-start; }
+.ct-hs[data-screen="call"] .ct-phone__avatar { width: var(--space-7); height: var(--space-7); }
+.ct-hs[data-screen="call"] .ct-phone__avatar .ct-icon { width: 1.4em; height: 1.4em; }
+.ct-hs[data-screen="call"] .ct-phone__caller-name { font-size: var(--text-lg); }
+.ct-hs[data-screen="ended"] .ct-phone__caller { padding-top: var(--space-6); }
+
+/* The line being said now: the patient's language, English below in grey. */
+.ct-hs .ct-phone__now { flex: 1; min-height: 0; flex-direction: column; justify-content: center; overflow: hidden; }
+.ct-hs .ct-phone__now p { margin: 0; font-size: var(--text-md); line-height: var(--leading-body); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-hs .ct-phone__now-en { display: block; margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-ink-muted); }
+.ct-hs.is-padopen .ct-phone__now p { -webkit-line-clamp: 2; }
 .ct-hs .ct-phone__live { min-height: 0; font-size: var(--text-xs); }
 .ct-hs .ct-phone__live:empty { display: none; }
 .ct-hs .ct-phone__state {
-  min-height: var(--space-6); font-size: var(--text-sm); color: var(--color-ink-muted); justify-content: center;
-  border-top: 1px solid var(--color-border); padding-top: var(--space-2); text-align: center;
+  align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--space-6); font-size: var(--text-sm); color: var(--color-ink-muted); text-align: center;
 }
 .ct-hs .ct-phone__state.is-hint { color: var(--status-later); }
-.ct-hs--keypad .ct-phone__state { min-height: 0; padding-top: var(--space-1); font-size: var(--text-xs); }
-/* The small keypad display: no avatar, just the caller line. */
+
+/* Ended: a short summary card. */
+.ct-hs .ct-phone__summary { flex: 1; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--space-3); padding-top: var(--space-4); text-align: center; }
+.ct-phone__summary-title { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); }
+
+/* The keypad phone in the patient app (mobile.js) still shows a short call log on its screen. */
+.ct-hs:not([data-screen]) .ct-phone__transcript { flex: 1; min-height: 3rem; max-height: none; overflow-y: auto; overscroll-behavior: contain; font-size: var(--text-sm); scroll-behavior: smooth; }
+.ct-hs:not([data-screen]) .ct-phone__line { padding: var(--space-1) var(--space-2); }
+.ct-hs:not([data-screen]) .ct-phone__line-en { font-size: var(--text-xs); }
+.ct-hs:not([data-screen]) .ct-phone__state { border-top: 1px solid var(--color-border); padding-top: var(--space-1); }
+.ct-hs.is-oncall .ct-phone__caller { flex-direction: row; justify-content: flex-start; gap: var(--space-2); text-align: left; }
+
+/* Lock screen: time, date, soft wallpaper, notifications. */
+.ct-lock {
+  flex: 1; flex-direction: column; align-items: center; gap: var(--space-1); margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  background: linear-gradient(170deg, var(--color-primary-soft), var(--color-accent-soft) 70%, var(--color-cta-lavender));
+}
+.ct-lock__time { margin: 0; padding-block: var(--space-1); font-size: var(--text-hero); font-weight: var(--weight-medium); line-height: var(--leading-tight); letter-spacing: -0.02em; }
+.ct-lock__date { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-ink-muted); }
+.ct-lock__notes { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; margin-top: var(--space-5); }
+.ct-lock__note {
+  display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3);
+  border-radius: var(--radius-lg); background: color-mix(in srgb, var(--color-surface) 86%, transparent); box-shadow: var(--shadow-1);
+  font-size: var(--text-sm); line-height: var(--leading-tight);
+}
+.ct-lock__note > div { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.ct-lock__note .ct-icon { flex: none; color: var(--color-primary); margin-top: 2px; }
+.ct-lock__note--missed .ct-icon { color: var(--status-urgent); }
+
+/* In-call controls: Mute, Keypad, Speaker, End. */
+.ct-hs .ct-phone__controls { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.ct-hs[data-screen="call"] .ct-phone__controls { display: grid; }
+.ct-phone__ctl {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-width: 0; padding: 0; border: 0; background: transparent;
+  font: inherit; font-size: var(--text-xs); color: var(--color-ink-muted); cursor: pointer;
+}
+.ct-phone__ctl > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-phone__ctl-round { display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border-radius: var(--radius-pill); background: var(--color-surface-sunken); color: var(--color-ink); transition: background-color var(--dur-1) var(--ease-out), transform 120ms var(--ease-out); }
+.ct-phone__ctl[aria-pressed="true"] .ct-phone__ctl-round { background: var(--color-ink); color: var(--color-ink-inverse); }
+.ct-phone__ctl--end .ct-phone__ctl-round { background: var(--status-urgent); color: var(--color-ink-inverse); }
+button.ct-phone__ctl:active:not(:disabled) .ct-phone__ctl-round { transform: scale(0.94); }
+.ct-phone__ctl:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Smartphone: Answer and Decline only while ringing; the keypad only when tapped or asked for. */
+.ct-hs--touch[data-screen] .ct-hs__call, .ct-hs--touch[data-screen] .ct-hs__pad { display: none; }
+.ct-hs--touch[data-screen="incoming"] .ct-hs__call { display: grid; }
+.ct-hs--touch.is-padopen .ct-hs__pad { display: grid; }
+.ct-hs--touch[data-screen="idle"] .ct-hs__glass { padding-bottom: 0; }
+
+/* The small keypad phone: hardware keys always there, the red key ends a call. */
+.ct-hs--keypad .ct-phone__state { min-height: 0; font-size: var(--text-xs); }
 .ct-hs--keypad .ct-phone__avatar { display: none; }
+.ct-hs--keypad .ct-phone__controls { display: none !important; }
 .ct-hs--keypad .ct-phone__caller { flex-direction: row; justify-content: space-between; text-align: left; }
 .ct-hs--keypad .ct-phone__caller-name { font-size: var(--text-md); }
+.ct-hs--keypad .ct-lock { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); padding: var(--space-3); }
+.ct-hs--keypad .ct-lock__time { font-size: var(--text-3xl); }
+.ct-hs--keypad .ct-lock__notes { margin-top: var(--space-3); }
+.ct-hs--keypad .ct-phone__now p { font-size: var(--text-sm); -webkit-line-clamp: 5; }
 
 @media (prefers-reduced-motion: reduce) {
   .ct-hs *, .ct-hs *::before, .ct-hs *::after { animation: none !important; transition: none !important; }
@@ -153,6 +228,18 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
   .ct-phone-page__side > :nth-child(n + 3) { order: 4; }
 }
 @media (max-height: 700px) and (min-width: 900px) { .ct-phone-page__device { position: static; } }
+
+/* Live captions with English translation: one bubble per turn, newest at the bottom. */
+.ct-captions { list-style: none; margin: 0; padding: 0 var(--space-1) 0 0; display: flex; flex-direction: column; gap: var(--space-2); max-height: 22rem; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; }
+.ct-captions:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.ct-caption { max-width: 88%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-md); line-height: var(--leading-body); }
+.ct-caption p { margin: 0; overflow-wrap: anywhere; }
+.ct-caption__who { display: block; font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-ink-muted); letter-spacing: 0.02em; }
+.ct-caption__en { margin-top: var(--space-1) !important; font-size: var(--text-sm); color: var(--color-ink-muted); }
+.ct-caption--bot { align-self: flex-start; background: var(--color-primary-soft); }
+.ct-caption--patient { align-self: flex-end; background: var(--color-accent-soft); }
+@media (prefers-reduced-motion: reduce) { .ct-captions { scroll-behavior: auto; } }
+.ct-caption--note { align-self: center; max-width: 100%; padding: 0; font-size: var(--text-xs); color: var(--color-ink-muted); text-align: center; }
 
 /* What Care Taker understood: the heard line and the dose record, next to the reply box. */
 .ct-understood { display: flex; flex-direction: column; gap: var(--space-3); }

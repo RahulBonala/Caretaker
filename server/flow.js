@@ -189,6 +189,8 @@ function askDose(db, call, prefix = []) {
   const lines = [...prefix];
   if (first && s.day >= Math.ceil(rx.days / 2)) lines.push(lang.line(code, 'progress', { n: s.day, total: rx.days }));
   lines.push(q(db, call, 'askTaken', doseVars(db, call)));
+  // Where phone speech recognition is weak for the language, the keys are offered at once.
+  if (first && lang.get(code).leadWithKeypad) lines.push(lang.line(code, 'keypad'));
   return say(db, call, lines, expectNow(call));
 }
 

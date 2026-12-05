@@ -230,5 +230,6 @@
   "two": [
     "ಎರಡು",
     "eradu"
-  ]
+  ],
+  "leadWithKeypad": false
 }

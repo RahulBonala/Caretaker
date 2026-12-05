@@ -223,5 +223,6 @@
   "two": [
     "രണ്ട്",
     "randu"
-  ]
+  ],
+  "leadWithKeypad": false
 }

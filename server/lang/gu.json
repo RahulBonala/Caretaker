@@ -221,5 +221,6 @@
   "two": [
     "બે",
     "be"
-  ]
+  ],
+  "leadWithKeypad": false
 }

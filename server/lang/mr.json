@@ -233,5 +233,6 @@
   "two": [
     "दोन",
     "don"
-  ]
+  ],
+  "leadWithKeypad": false
 }

@@ -216,5 +216,6 @@
   "two": [
     "ଦୁଇ",
     "dui"
-  ]
+  ],
+  "leadWithKeypad": true
 }
