@@ -17,11 +17,12 @@ export async function mount(root) {
   prevMetrics = null;
   prevFlags = null;
   prevPatients = null;
+  const canReset = await config().then((c) => c.resetAllowed !== false, () => false);
   el.innerHTML = `
   <div class="ct-stack--lg">
     <div class="ct-row ct-row--between">
       <div><h1>Nurse board</h1><p class="muted">Verify new patients and call back anyone who needs a person.</p></div>
-      <button class="ct-btn ct-btn--danger" id="nb-reset" type="button">${icon('refresh')}Reset sample data</button>
+      ${canReset ? `<button class="ct-btn ct-btn--danger" id="nb-reset" type="button">${icon('refresh')}Reset sample data</button>` : ''}
     </div>
     <section class="ct-card" aria-labelledby="nb-m-title">
       <div class="ct-card__head"><h2 id="nb-m-title" class="ct-section-title">${icon('chart')}Measures</h2><p>All patients, live</p></div>
@@ -55,7 +56,7 @@ export async function mount(root) {
   </div>`;
 
   el.querySelector('#nb-closed').addEventListener('change', (e) => { showClosed = e.target.checked; store('ct.nurse.closed', showClosed ? '1' : '0'); refresh(); });
-  el.querySelector('#nb-reset').addEventListener('click', async (e) => {
+  el.querySelector('#nb-reset')?.addEventListener('click', async (e) => {
     if (!window.confirm('Reset all data to the sample patients? This deletes every change.')) return;
     await busy(e.currentTarget, () => post('/api/reset'));
     toast('Sample data restored');

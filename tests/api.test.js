@@ -145,3 +145,8 @@ test('recorded clips are registered in /api/config with the clip policy, and ser
   const mod = await fetch(`${base}/js/clip-policy.mjs`);
   assert.match(mod.headers.get('content-type') || '', /javascript/);
 });
+
+test('reset is on by default', async () => {
+  const cfg = await (await fetch(base + '/api/config')).json();
+  assert.equal(cfg.resetAllowed, true);
+});

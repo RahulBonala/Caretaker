@@ -68,7 +68,9 @@ function createApp() {
   // Which lines a recorded clip may voice (see public/js/clip-policy.mjs): plain lines with no
   // placeholders, the meal-slot clips, and the intro for the hospital it was recorded for.
   const clipPolicy = { plain: lang.plainLineIds(), introHospital: 'Sample City Hospital' };
-  app.get('/api/config', (req, res) => res.json({ keys: keys.status(), langs: lang.publicInfo(), audio: audioClips(), clipPolicy, slots: VALID_SLOTS, slotTimes: T.SLOT_TIMES,
+  // ALLOW_RESET=0 hides "Reset sample data" and refuses /api/reset (the shared research site).
+  const resetAllowed = process.env.ALLOW_RESET !== '0';
+  app.get('/api/config', (req, res) => res.json({ keys: keys.status(), resetAllowed, langs: lang.publicInfo(), audio: audioClips(), clipPolicy, slots: VALID_SLOTS, slotTimes: T.SLOT_TIMES,
     maxRings: flow.MAX_RINGS, retryMinutes: flow.RETRY_MINUTES }));
   app.get('/api/clock', (req, res) => res.json({ clock: db().clock, date: T.dateOf(db().clock), time: T.timeOf(db().clock) }));
 
@@ -501,7 +503,8 @@ function createApp() {
     return studyRow(p);
   }));
 
-  app.post('/api/reset', act(() => { store.reset(); return { ok: true }; }));
+  app.post('/api/reset', (req, res, next) => (resetAllowed ? next() : res.status(403).json({ error: 'Reset is turned off on this site' })),
+    act(() => { store.reset(); return { ok: true }; }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
   return app;

@@ -9,6 +9,7 @@ services:
       - ID_HASH_KEY=${ID_HASH_KEY:?Set ID_HASH_KEY in .env, see .env.example}
       - STUDY_PASSWORD=${STUDY_PASSWORD:-}
       - STORE_PREFIX=${STORE_PREFIX:-}
+      - ALLOW_RESET=${ALLOW_RESET:-}
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
       - SARVAM_TTS_MODEL=${SARVAM_TTS_MODEL:-}
       - SARVAM_STT_MODEL=${SARVAM_STT_MODEL:-}

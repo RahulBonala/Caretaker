@@ -882,7 +882,7 @@ function renderDoctorApp() {
         <p class="small muted">Department: ${esc(wardDept)}. Doses logged without a yes: ${esc(m.logsWithoutYes)}.</p>
       </div>
       <button type="button" class="ct-btn ct-btn--secondary ct-btn--block" data-act="replay-tour">Replay clinician tour</button>
-      <button type="button" class="ct-btn ct-btn--danger ct-btn--block" data-act="reset-demo">${icon('refresh')}Reset sample data</button>
+      ${cfg && cfg.resetAllowed === false ? '' : `<button type="button" class="ct-btn ct-btn--danger ct-btn--block" data-act="reset-demo">${icon('refresh')}Reset sample data</button>`}
       <button type="button" class="ct-btn ct-btn--ghost ct-btn--block" data-act="sign-out">Sign out</button>
     </div>`;
 }
