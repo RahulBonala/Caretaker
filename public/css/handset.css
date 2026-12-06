@@ -38,6 +38,8 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
 
 /* ---------- Smartphone in a call ---------- */
 .ct-hs--touch { --hs-h: clamp(34rem, calc(100svh - 11.5rem), 44rem); }
+/* A phone-sized screen: the handset takes the width it has, so one-line text still fits. */
+@media (max-width: 520px) { .ct-hs--touch { --hs-h: min(40rem, calc((100vw - 2.5rem) * 19 / 9)); } }
 /* The width is set from the height, not left to aspect-ratio: as a flex item the body would
    otherwise grow to its content's width and fill the column, so the phone looked squat. */
 .ct-hs--touch .ct-hs__body { height: var(--hs-h); width: calc(var(--hs-h) * 9 / 19); min-width: 0; max-width: 100%; padding: 0.55rem; border-radius: 3rem; }
@@ -161,23 +163,30 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
 .ct-hs:not([data-screen]) .ct-phone__state { border-top: 1px solid var(--color-border); padding-top: var(--space-1); }
 .ct-hs.is-oncall .ct-phone__caller { flex-direction: row; justify-content: flex-start; gap: var(--space-2); text-align: left; }
 
-/* Lock screen: time, date, soft wallpaper, notifications. */
-.ct-lock {
-  flex: 1; flex-direction: column; align-items: center; gap: var(--space-1); margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
-  padding: var(--space-5) var(--space-4) var(--space-4);
-  background: linear-gradient(170deg, var(--color-primary-soft), var(--color-accent-soft) 70%, var(--color-cta-lavender));
-}
-.ct-lock__time { margin: 0; padding-block: var(--space-1); font-size: var(--text-hero); font-weight: var(--weight-medium); line-height: var(--leading-tight); letter-spacing: -0.02em; }
-.ct-lock__date { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-ink-muted); }
+/* Lock screen (all phones): lock icon, clock, date, notifications. The smartphone's wallpaper is
+   drawn on its glass further down, so it reaches the rounded edges. */
+.ct-lock { flex: 1; flex-direction: column; align-items: center; gap: var(--space-1); min-height: 0; }
+.ct-lock__lock { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+.ct-lock__lock .ct-lock__shackle { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.ct-lock__time { margin: 0; padding-block: var(--space-1); font-size: calc(var(--text-hero) * 1.3); font-weight: var(--weight-medium); line-height: var(--leading-tight); letter-spacing: -0.03em; }
+.ct-lock__date { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); }
 .ct-lock__notes { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; margin-top: var(--space-5); }
 .ct-lock__note {
-  display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3);
-  border-radius: var(--radius-lg); background: color-mix(in srgb, var(--color-surface) 86%, transparent); box-shadow: var(--shadow-1);
+  display: flex; flex-direction: column; gap: 2px; padding: var(--space-3); min-width: 0;
+  border-radius: var(--radius-lg); background: var(--phone-frost); color: var(--color-ink); box-shadow: var(--shadow-2);
   font-size: var(--text-sm); line-height: var(--leading-tight);
 }
-.ct-lock__note > div { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.ct-lock__note .ct-icon { flex: none; color: var(--color-primary); margin-top: 2px; }
-.ct-lock__note--missed .ct-icon { color: var(--status-urgent); }
+.ct-lock__note-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: 2px; }
+.ct-lock__app { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; flex: none; border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-ink-inverse); }
+.ct-lock__note--missed .ct-lock__app { background: var(--status-urgent); }
+.ct-lock__app .ct-icon { width: 0.85rem; height: 0.85rem; }
+.ct-lock__appname { font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--color-ink-muted); }
+.ct-lock__when { margin-left: auto; font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ct-lock__note-title { margin: 0; font-weight: var(--weight-bold); }
+/* One line, as on a real phone: "Tomorrow 09:00 · Amoxiclav 625 mg". */
+.ct-lock__note-body { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-lock__note--missed .ct-lock__note-body { white-space: normal; }
+.ct-lock__dock { display: none; }
 
 /* In-call controls: Mute, Keypad, Speaker, End. */
 .ct-hs .ct-phone__controls { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
@@ -205,10 +214,112 @@ button.ct-phone__ctl:active:not(:disabled) .ct-phone__ctl-round { transform: sca
 .ct-hs--keypad .ct-phone__controls { display: none !important; }
 .ct-hs--keypad .ct-phone__caller { flex-direction: row; justify-content: space-between; text-align: left; }
 .ct-hs--keypad .ct-phone__caller-name { font-size: var(--text-md); }
-.ct-hs--keypad .ct-lock { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); padding: var(--space-3); }
+.ct-hs--keypad .ct-lock { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); padding: var(--space-3); background: linear-gradient(170deg, var(--color-primary-soft), var(--color-accent-soft) 70%, var(--color-cta-lavender)); }
+.ct-hs--keypad .ct-lock__lock { display: none; }
+.ct-hs--keypad .ct-lock__date { font-size: var(--text-sm); color: var(--color-ink-muted); }
 .ct-hs--keypad .ct-lock__time { font-size: var(--text-3xl); }
 .ct-hs--keypad .ct-lock__notes { margin-top: var(--space-3); }
 .ct-hs--keypad .ct-phone__now p { font-size: var(--text-sm); -webkit-line-clamp: 5; }
+
+/* ---------- Status bar (every phone) ---------- */
+.ct-sb { display: inline-flex; align-items: center; gap: 5px; }
+.ct-sb svg { display: block; fill: currentColor; }
+.ct-sb__icon { height: 0.7rem; width: auto; }
+.ct-sb__battery { height: 0.75rem; width: auto; }
+.ct-sb__battery .ct-sb__shell { fill: none; stroke: currentColor; stroke-opacity: 0.55; }
+.ct-phone__homebar { display: none; }
+
+/* ---------- The smartphone as a real modern phone ---------- */
+/* Full-bleed wallpaper on the glass itself, so it reaches the rounded edges. Every screen of the
+   call draws on it: the lock screen clear, the call screens blurred behind a dark scrim. */
+.ct-hs--touch[data-screen] .ct-hs__glass {
+  position: relative; isolation: isolate; color: var(--phone-text); padding-bottom: var(--space-5);
+  background:
+    radial-gradient(70% 45% at 88% 78%, color-mix(in srgb, var(--phone-wall-4) 70%, transparent), transparent 70%),
+    radial-gradient(90% 60% at 0% 100%, var(--phone-wall-3), transparent 70%),
+    radial-gradient(80% 50% at 100% 0%, var(--phone-wall-2), transparent 70%),
+    linear-gradient(170deg, var(--phone-wall-1) 0%, var(--phone-wall-1) 45%, var(--phone-wall-5) 100%);
+}
+.ct-hs--touch[data-screen] .ct-hs__glass::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, var(--phone-scrim), transparent 22%, transparent 70%, var(--phone-glass-dark));
+  opacity: 0.6; transition: opacity var(--dur-2) var(--ease-out), backdrop-filter var(--dur-2) var(--ease-out);
+}
+.ct-hs--touch[data-screen]:not([data-screen="idle"]) .ct-hs__glass::before {
+  opacity: 1; background: var(--phone-scrim);
+  -webkit-backdrop-filter: blur(var(--phone-blur)) saturate(1.2); backdrop-filter: blur(var(--phone-blur)) saturate(1.2);
+}
+.ct-hs--touch[data-screen] .ct-hs__screen { background: transparent; color: inherit; gap: var(--space-3); }
+.ct-hs--touch[data-screen] .ct-phone__status {
+  position: absolute; z-index: 3; top: 1.05rem; left: 1.75rem; right: 1.5rem; height: 1.45rem; padding: 0;
+  color: var(--phone-text); font-size: var(--text-sm); font-weight: var(--weight-bold);
+}
+.ct-hs--touch[data-screen] .ct-phone__homebar {
+  display: block; position: absolute; z-index: 3; left: 50%; bottom: 0.5rem; transform: translateX(-50%);
+  width: 36%; height: 5px; border-radius: var(--radius-pill); background: var(--phone-text-soft);
+}
+
+/* Lock screen */
+.ct-hs--touch .ct-lock { padding-top: var(--space-2); text-shadow: 0 1px 8px var(--phone-glass-dark); }
+.ct-hs--touch .ct-lock__date { color: var(--phone-text-soft); }
+.ct-hs--touch .ct-lock__note { text-shadow: none; }
+.ct-hs--touch .ct-lock__dock { display: flex; justify-content: space-between; width: 100%; margin-top: auto; padding: var(--space-2) var(--space-2) var(--space-1); }
+.ct-lock__quick {
+  display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: var(--radius-pill);
+  background: var(--phone-glass-dark); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.ct-lock__quick svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: var(--phone-text); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+
+/* Incoming call: large caller name over the blurred wallpaper, round Answer and Decline. */
+.ct-hs--touch[data-screen="incoming"] .ct-phone__caller { justify-content: flex-start; padding-top: var(--space-7); gap: var(--space-2); }
+.ct-hs--touch[data-screen] .ct-phone__caller-name { font-size: var(--text-3xl); font-weight: var(--weight-medium); letter-spacing: -0.01em; }
+.ct-hs--touch[data-screen] .ct-phone__caller-org, .ct-hs--touch[data-screen] .ct-phone__caller-sub { color: var(--phone-text-soft); font-size: var(--text-md); }
+.ct-hs--touch[data-screen] .ct-phone__avatar { width: 4.5rem; height: 4.5rem; border-radius: var(--radius-pill); background: var(--phone-glass); color: var(--phone-text); display: grid; place-items: center; }
+.ct-hs--touch[data-screen] .ct-phone__state { color: var(--phone-text-soft); }
+.ct-hs--touch[data-screen] .ct-hs__call { padding: 0 var(--space-3) var(--space-3); }
+.ct-hs--touch[data-screen] .ct-hs__answer, .ct-hs--touch[data-screen] .ct-hs__decline { color: var(--phone-text); font-size: var(--text-sm); gap: var(--space-2); }
+.ct-hs--touch[data-screen] .ct-hs__round { width: 4.25rem; height: 4.25rem; }
+
+/* In a call: name and timer at the top, the line being said on a glass card, round controls. */
+.ct-hs--touch[data-screen="call"] .ct-phone__caller { flex-direction: column; justify-content: flex-start; align-items: center; text-align: center; gap: 0; padding-top: var(--space-3); }
+.ct-hs--touch[data-screen="call"] .ct-phone__caller-text { align-items: center; }
+.ct-hs--touch[data-screen="call"] .ct-phone__avatar { display: none; }
+.ct-hs--touch[data-screen="call"] .ct-phone__caller-name { font-size: var(--text-2xl); }
+.ct-hs--touch[data-screen="call"] .ct-phone__caller-org { display: none; }
+.ct-hs--touch[data-screen="call"] .ct-phone__now { justify-content: center; }
+.ct-hs--touch[data-screen="call"] .ct-phone__now p { padding: var(--space-3); border-radius: var(--radius-lg); background: var(--phone-glass); }
+.ct-hs--touch[data-screen="call"] .ct-phone__now-en { color: var(--phone-text-soft); }
+.ct-hs--touch[data-screen="call"] .ct-phone__live { color: var(--phone-text-soft); text-align: center; }
+.ct-hs--touch[data-screen] .ct-phone__ctl { color: var(--phone-text); }
+.ct-hs--touch[data-screen] .ct-phone__ctl-round { width: 3.4rem; height: 3.4rem; background: var(--phone-glass); color: var(--phone-text); }
+.ct-hs--touch[data-screen] .ct-phone__ctl[aria-pressed="true"] .ct-phone__ctl-round { background: var(--phone-text); color: var(--color-ink); }
+.ct-hs--touch[data-screen] .ct-phone__ctl--end .ct-phone__ctl-round { background: var(--status-urgent); }
+.ct-phone__ctl.is-asking .ct-phone__ctl-round { box-shadow: 0 0 0 3px var(--color-accent); }
+.ct-hs--touch[data-screen] .ct-hs__key { background: var(--phone-glass); color: var(--phone-text); border-radius: var(--radius-pill); }
+.ct-hs--touch[data-screen] button.ct-hs__key:hover:not(:disabled) { background: var(--phone-glass-strong); }
+.ct-hs--touch[data-screen] .ct-hs__abc { color: var(--phone-text-soft); }
+.ct-hs--touch[data-screen] .ct-hs__hint { color: var(--phone-text); }
+.ct-hs--touch[data-screen].is-keys .ct-hs__key--care:not(:disabled) { background: var(--color-primary); }
+
+/* Call ended: a card over the blurred wallpaper. Tap it to close. */
+.ct-hs[data-screen="ended"] .ct-phone__caller { display: none; }
+.ct-hs .ct-phone__summary { justify-content: center; padding-top: 0; }
+.ct-endcard {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-5) var(--space-4);
+  border: 0; border-radius: var(--radius-lg); background: var(--phone-frost); color: var(--color-ink); box-shadow: var(--shadow-2);
+  font: inherit; text-align: center; cursor: pointer;
+}
+.ct-endcard:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-ink), 0 0 0 5px var(--color-accent); }
+.ct-endcard__title { font-size: var(--text-xl); font-weight: var(--weight-bold); }
+.ct-endcard__time, .ct-endcard__hint { font-size: var(--text-sm); color: var(--color-ink-muted); }
+.ct-endcard__next { font-size: var(--text-md); }
+
+/* "Sample data" sits above the phone, never on its screen. */
+.ct-phone-page__badge { margin: 0 0 var(--space-2); text-align: center; }
+.ct-sample-badge {
+  display: inline-flex; align-items: center; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
+  background: var(--status-later-bg); color: var(--status-later); font-size: var(--text-xs); font-weight: var(--weight-bold);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .ct-hs *, .ct-hs *::before, .ct-hs *::after { animation: none !important; transition: none !important; }

@@ -64,4 +64,20 @@
   /* Layout */
   --content-max: 1120px;
   --tap-min: 48px;  /* every button and key */
+
+  /* Patient phone (handset.css): a calm wallpaper drawn in CSS, and the glass layers over it.
+     White text sits only on the darker parts or on the scrim (AA checked in the call suite). */
+  --phone-wall-1: #0C3A40;   /* deep teal */
+  --phone-wall-2: #17605C;   /* teal */
+  --phone-wall-3: #3A2D66;   /* dusk plum */
+  --phone-wall-4: #B8743A;   /* low warm glow, kept away from text */
+  --phone-wall-5: #081A24;   /* night */
+  --phone-text: #FFFFFF;
+  --phone-text-soft: rgba(255, 255, 255, 0.86);
+  --phone-scrim: rgba(5, 14, 20, 0.62);
+  --phone-frost: rgba(255, 255, 255, 0.9);
+  --phone-glass: rgba(255, 255, 255, 0.18);
+  --phone-glass-strong: rgba(255, 255, 255, 0.28);
+  --phone-glass-dark: rgba(0, 0, 0, 0.3);
+  --phone-blur: 24px;
 }
