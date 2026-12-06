@@ -16,7 +16,7 @@ import * as study from './screens/study.js';
 // Tour, the app showcase, devices and study settings stay reachable by link but are not in the top bar.
 const SCREENS = { home, tour, mobile, devices, desk, nurse, phone, family, doctor, study };
 const TITLES = {
-  home: 'Voice-first hospital after-care for India',
+  home: 'a research prototype voice agent for medication follow-up',
   tour: 'Interactive application tour',
   mobile: 'App on every device',
   desk: 'Hospital desk',
