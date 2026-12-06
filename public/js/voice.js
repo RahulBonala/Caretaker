@@ -1,9 +1,10 @@
 // Voice in and out for the patient phone and mobile app.
-// Out: recorded voiceover files in /audio/{lang}/{lineId}.(mp4|m4a|mp3|wav) first,
+// Out: a recorded /audio/{lang}/{lineId}.mp3 for a fixed line first,
 //      else Sarvam (if its key is set), else browser speechSynthesis in the line's language,
 //      else the line is shown as text only.
 // In:  webkitSpeechRecognition in the patient's language. Never listens while speaking.
 import { post } from './lib.js';
+import { rejectHeard, liveClip } from './voice-adapter.mjs';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const readingTime = (text) => Math.min(7000, 1100 + String(text || '').length * 48);
@@ -54,14 +55,6 @@ async function findVoice(speechCode) {
   return candidates[0] ? candidates[0].v : null;
 }
 
-function resolveClip(lineId, clips = []) {
-  if (!lineId || !Array.isArray(clips) || !clips.length) return null;
-  for (const ext of ['.mp4', '.m4a', '.mp3', '.wav', '.ogg']) {
-    if (clips.includes(`${lineId}${ext}`)) return `${lineId}${ext}`;
-  }
-  if (clips.includes(lineId)) return `${lineId}.mp3`;
-  return null;
-}
 
 // Describes how lines will be voiced, for the screen.
 // Prepares text so browser TTS pronounces hospital terms, meal slots, and times naturally.
@@ -86,7 +79,7 @@ export function cleanForSpeech(text, langCode) {
 
 let currentAudio = null;
 
-async function speakSynth(text, voice, langCode) {
+async function speakSynth(text, voice, langCode, slow = false) {
   if (!('speechSynthesis' in window)) return 'text';
   if (speechSynthesis.speaking || speechSynthesis.pending) {
     speechSynthesis.cancel();
@@ -97,7 +90,7 @@ async function speakSynth(text, voice, langCode) {
     const u = new SpeechSynthesisUtterance(spokenText);
     u.voice = voice;
     u.lang = voice.lang;
-    u.rate = 0.94;
+    u.rate = slow ? 0.78 : 0.9; // calm and slightly slow; slower again for a re-asked line
     u.pitch = 1.0;
     let done = false;
     const finish = () => {
@@ -154,18 +147,14 @@ function play(src) {
 export async function speakLine(line, speechCode, { sarvamKey = false, clips = [] } = {}) {
   const lineLang = (line && line.lang) || 'en';
   const targetSpeechCode = LANG_SPEECH[lineLang] || speechCode || 'en-IN';
-  const clipFile = resolveClip(line && line.lineId, clips);
-  if (clipFile) {
+  // The clip rule (see voice-adapter.mjs): a recorded .mp3 only for a fixed line, so a clip never
+  // says an old wording, a time or a medicine name. Everything else is spoken fresh.
+  const clip = liveClip(line, clips);
+  if (clip) {
     try {
-      await play(`/audio/${lineLang}/${clipFile}`);
+      await play(clip);
       return 'file';
-    } catch { /* fall through if file cannot play */ }
-  }
-  // Single-sample regional languages (ta, gu, ml, mr, or, pa) include a combined opening sample.mp4:
-  // greeting plays sample.mp4, so skip duplicate robotic TTS for progress/askTaken in the same opening turn.
-  if (resolveClip('sample', clips) && (line.lineId === 'progress' || line.lineId === 'askTaken')) {
-    await wait(navigator.webdriver ? 40 : 250);
-    return 'file';
+    } catch { /* fall through if the file cannot play */ }
   }
   if (sarvamKey) {
     try {
@@ -174,13 +163,7 @@ export async function speakLine(line, speechCode, { sarvamKey = false, clips = [
     } catch { /* fall through to browser voice */ }
   }
   const voice = await findVoice(targetSpeechCode);
-  if (voice) return await speakSynth(line.text, voice, lineLang);
-  // Final fallback if lineId.mp4 or lineId.mp3 was dropped in after config loaded
-  for (const ext of ['.mp4', '.mp3']) {
-    if (clips.includes(line.lineId)) {
-      try { await play(`/audio/${lineLang}/${line.lineId}${ext}`); return 'file'; } catch { /* ignore */ }
-    }
-  }
+  if (voice) return await speakSynth(line.text, voice, lineLang, !!line.slow);
   await wait(readingTime(line.text));
   return 'text';
 }
@@ -199,7 +182,9 @@ export const canRecognize = () => !!(window.SpeechRecognition || window.webkitSp
 let current = null;
 
 // Resolves with { text, confidence } or { silence: true } or { error } or { aborted: true }.
-export function listen({ speechCode, onInterim = () => {}, silenceMs = 8000 }) {
+// A result that echoes `prompt` (Care Taker's own last words) or is heard with low confidence is
+// not acted on: onIgnored is told, and listening goes on until the silence limit.
+export function listen({ speechCode, onInterim = () => {}, silenceMs = 8000, prompt = '', onIgnored = () => {} }) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return Promise.resolve({ error: 'unsupported' });
   stopListening();
@@ -229,7 +214,10 @@ export function listen({ speechCode, onInterim = () => {}, silenceMs = 8000 }) {
           if (res.isFinal) {
             // Chrome reports 0 when it computed no score; that is sent as "unknown", not as low.
             const c = res[0].confidence;
-            return finish({ text: res[0].transcript, confidence: c > 0 ? c : null });
+            const heard = { text: res[0].transcript, confidence: c > 0 ? c : null };
+            const why = rejectHeard(heard, prompt);
+            if (why) { onIgnored(why, heard); onInterim(''); return; }
+            return finish(heard);
           }
           interim += res[0].transcript;
         }

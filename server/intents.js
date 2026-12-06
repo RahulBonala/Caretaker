@@ -84,6 +84,25 @@ function parse(text, opts = {}) {
   return { ...base, intent: 'unclear', reason: 'no rule matched' };
 }
 
+// A clear yes, before anything moves toward "taken": heard with confidence (when the recogniser
+// gave a score), and in Latin script made only of yes, taken and filler words. "yeah talk" is not
+// a clear yes. Indic replies, where suffixes join the verb, must be short.
+const TAKEN_MIN_CONFIDENCE = 0.7;
+const FILLER = new Set(['i', 'it', 'its', 'ive', 'have', 'has', 'had', 'already', 'ji', 'sir', 'madam', 'maam', 'please', 'the', 'my', 'a',
+  'tablet', 'tablets', 'medicine', 'one', 'them', 'they', 'did', 'do', 'is', 'that', 'thats', 'just', 'now', 'well', 'oh', 'and',
+  'after', 'before', 'breakfast', 'lunch', 'dinner', 'food', 'all', 'right', 'correct', 'same', 'the', 'thank', 'you', 'thanks']);
+function clearYes(r, code, { via = 'voice' } = {}) {
+  if (!r || !r.heard) return false;
+  if (via === 'voice' && typeof r.confidence === 'number' && r.confidence < TAKEN_MIN_CONFIDENCE) return false;
+  const words = r.heard.split(' ').filter(Boolean);
+  if (!LATIN.test(r.heard)) return words.length <= 6;
+  const ok = new Set(FILLER);
+  for (const L of langsFor(code)) {
+    for (const intent of ['yes', 'taken']) for (const k of L.keywords[intent] || []) for (const w of normalize(k).split(' ')) ok.add(w);
+  }
+  return words.every((w) => ok.has(w));
+}
+
 const LABELS = {
   unwell: 'Feels unwell', doubleDose: 'Double dose', optOut: 'Stop calls', wantPerson: 'Wants a person', someoneElse: 'Someone else answered',
   stopped: 'Stopped the medicine', notEaten: 'Not eaten yet', later: 'Call later', notTaken: 'Not taken',
@@ -99,4 +118,4 @@ function saysTwo(r, code) {
   return words.some((w) => contains(m, w));
 }
 
-module.exports = { saysTwo, parse, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };
+module.exports = { clearYes, TAKEN_MIN_CONFIDENCE, saysTwo, parse, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };

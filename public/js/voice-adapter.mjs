@@ -40,6 +40,42 @@ export function looksLikeEcho(heard, lineText) {
   return words.length >= 4 && !isBargeIn(heard, lineText);
 }
 
+// ---- what the microphone hears ------------------------------------------------------------
+// Browser speech recognition also hears Care Taker's own voice and the room. A result is acted on
+// only if it is not an echo of the last prompt and the recogniser is sure enough of it.
+export const LISTEN_DELAY_MS = 400; // the microphone opens this long after Care Taker stops speaking
+export const MIN_HEARD_CONFIDENCE = 0.6;
+const SHORT_ANSWERS = new Set(['yes', 'no', 'yeah', 'yep', 'nope', 'ok', 'okay', 'haan', 'han', 'ha', 'nahi', 'nahin', 'ji', 'avunu', 'ledu', 'kaadu',
+  'aamaam', 'illai', 'houdu', 'illa', 'ho', 'nako', 'na', 'అవును', 'లేదు', 'కాదు', 'हाँ', 'हां', 'नहीं', 'ஆமாம்', 'இல்லை', 'ಹೌದು', 'ಇಲ್ಲ',
+  'അതെ', 'ഇല്ല', 'हो', 'नाही', 'হ্যাঁ', 'না', 'હા', 'ના', 'ਹਾਂ', 'ਨਹੀਂ', 'ହଁ', 'ନା']);
+// Two words are the same word said or heard a little differently ("taking" and "taken").
+const alike = (a, b) => {
+  if (a === b) return true;
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n += 1;
+  return n >= 3 && n >= 0.6 * Math.min(a.length, b.length);
+};
+
+// An echo: half or more of the words heard are in the prompt ("My speaking with" for "Am I
+// speaking with Lakshmi?"). A short answer such as "yes" is never an echo, even when the prompt
+// says "say yes".
+export function echoOfPrompt(heard, prompt) {
+  const words = norm(heard).split(' ').filter(Boolean);
+  const said = norm(prompt).split(' ').filter(Boolean);
+  if (!words.length || !said.length) return false;
+  if (words.every((w) => SHORT_ANSWERS.has(w))) return false;
+  const echoed = words.filter((w) => said.some((x) => alike(w, x))).length;
+  return words.length === 1 ? echoed === 1 : echoed / words.length >= 0.5;
+}
+
+// Why a final result is not acted on: 'echo', 'low' (confidence), or '' when it is the patient.
+export function rejectHeard({ text, confidence } = {}, prompt = '', min = MIN_HEARD_CONFIDENCE) {
+  if (!norm(text)) return 'empty';
+  if (echoOfPrompt(text, prompt)) return 'echo';
+  if (typeof confidence === 'number' && confidence > 0 && confidence < min) return 'low';
+  return '';
+}
+
 // Keeps the call going when live voice fails: the first provider, network or microphone error
 // switches the rest of the call to the simulated voice and tells the screen once.
 export function withFallback(live, simulated, onFallback = () => {}) {

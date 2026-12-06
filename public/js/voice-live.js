@@ -1,13 +1,14 @@
 // The two voices behind the VoiceAdapter interface (see voice-adapter.mjs).
 // Simulated: exactly the on-screen phone voice as before (voice.js).
 // Live (browser): Chrome listens; Care Taker answers with recorded .mp3 clips for fixed lines and
-// Sarvam's natural voice for the rest. The patient can talk over a line to answer early (barge-in).
+// Sarvam's natural voice for the rest. The browser never listens while a line plays (no barge-in
+// here: the speaker would be heard as the patient); a real phone call keeps Twilio's barge-in.
 import { post } from './lib.js';
 import * as voice from './voice.js';
-import { liveClip, isBargeIn, looksLikeEcho, withFallback } from './voice-adapter.mjs';
+import { liveClip, rejectHeard, withFallback, LISTEN_DELAY_MS } from './voice-adapter.mjs';
 
 const Recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
-const ECHO_GRACE_MS = 800; // the speaker's last words can still reach the microphone just after a line
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function simulatedVoice() {
   return {
@@ -21,32 +22,21 @@ function simulatedVoice() {
   };
 }
 
-// One listening session per turn. It opens while Care Taker speaks, so the patient can talk over
-// a line, and ignores what is only the speaker's own echo.
+// One listening session per turn. It opens only after Care Taker has finished speaking (and a
+// short gap), never during a line, so the speaker's own voice is not taken for the patient. A
+// result that echoes the last prompt, or is heard with low confidence, is ignored.
 class Hearing {
-  constructor(speechCode, { onInterim, onBarge }) {
+  constructor(speechCode, { onInterim, prompt = '', onIgnored } = {}) {
     this.code = speechCode;
     this.onInterim = onInterim || (() => {});
-    this.onBarge = onBarge || (() => {});
-    this.spoken = '';
-    this.speakingNow = false;
-    this.quietAt = 0;
+    this.onIgnored = onIgnored || (() => {});
+    this.prompt = prompt;
     this.done = false;
     this.outcome = null;
     this.waiter = null;
     this.timer = null;
     this.silenceMs = 8000;
     this.open();
-  }
-
-  speaking(text) { this.speakingNow = true; this.spoken += ` ${text}`; }
-  doneSpeaking() { if (this.speakingNow) { this.speakingNow = false; this.quietAt = Date.now(); } }
-  echoWindow() { return this.speakingNow || Date.now() - this.quietAt < ECHO_GRACE_MS; }
-
-  barge() {
-    this.speakingNow = false;
-    this.quietAt = 0;
-    this.onBarge();
   }
 
   open() {
@@ -63,19 +53,16 @@ class Hearing {
         const res = e.results[i];
         const said = res[0].transcript;
         if (res.isFinal) {
-          if (this.echoWindow() && !isBargeIn(said, this.spoken)) continue;
-          if (looksLikeEcho(said, this.spoken)) continue;
           // Chrome reports 0 when it computed no score; that is sent as "unknown", not as low.
           const c = res[0].confidence;
-          return this.settle({ text: said, confidence: c > 0 ? c : null });
+          const heard = { text: said, confidence: c > 0 ? c : null };
+          const why = rejectHeard(heard, this.prompt);
+          if (why) { this.onIgnored(why, heard); this.onInterim(''); continue; }
+          return this.settle(heard);
         }
         interim += said;
       }
       if (!interim) return;
-      if (this.echoWindow()) {
-        if (!isBargeIn(interim, this.spoken)) return;
-        this.barge();
-      }
       this.onInterim(interim);
       this.rearm();
     };
@@ -93,7 +80,6 @@ class Hearing {
 
   settle(r) {
     if (this.done) return;
-    if (r.text && this.speakingNow) this.barge();
     this.done = true;
     clearTimeout(this.timer);
     try { this.rec.abort(); } catch { /* already stopped */ }
@@ -101,7 +87,7 @@ class Hearing {
     if (this.waiter) this.waiter(r);
   }
 
-  // The silence clock starts when Care Taker stops speaking, and restarts while the patient talks.
+  // The silence clock starts when listening starts, and restarts while the patient talks.
   result(silenceMs) {
     this.silenceMs = silenceMs;
     if (this.outcome) return Promise.resolve(this.outcome);
@@ -174,15 +160,10 @@ function liveVoice() {
     async play(line, o = {}) {
       if (o.first) {
         self.interrupted = false;
-        if (hearing) hearing.abort();
-        hearing = o.expectReply
-          ? new Hearing(o.speechCode, { onInterim: o.onInterim, onBarge: () => { self.interrupted = true; stopAudio(); } })
-          : null;
+        if (hearing) { hearing.abort(); hearing = null; }
         for (const l of o.lines || []) if (!liveClip(l, o.clipsFor ? o.clipsFor(l) : o.clips)) speech(l);
       }
-      if (self.interrupted) return 'skipped';
       const clip = liveClip(line, o.clips);
-      if (hearing) hearing.speaking(line.text);
       let how = 'file';
       if (clip) {
         try { await playSrc(clip, o.onStart); } catch { how = 'sarvam'; }
@@ -191,14 +172,14 @@ function liveVoice() {
         const src = await speech(line);
         if (!self.interrupted) await playSrc(src, o.onStart);
       }
-      if (hearing) hearing.doneSpeaking();
-      return self.interrupted ? 'skipped' : how;
+      return how;
     },
+    // Opens the microphone a moment after the last line ended.
     async listen(o = {}) {
-      if (!hearing) hearing = new Hearing(o.speechCode, { onInterim: o.onInterim });
-      hearing.onInterim = o.onInterim || hearing.onInterim;
-      hearing.doneSpeaking();
-      const h = hearing;
+      await wait(navigator.webdriver ? 30 : LISTEN_DELAY_MS);
+      if (o.cancelled && o.cancelled()) return { aborted: true };
+      const h = new Hearing(o.speechCode, { onInterim: o.onInterim, prompt: o.prompt, onIgnored: o.onIgnored });
+      hearing = h;
       const r = await h.result(o.silenceMs || 8000);
       if (hearing === h) hearing = null;
       return r;

@@ -42,19 +42,23 @@ test('VOICE_MODE defaults to simulated and ignores unknown values', () => {
 });
 
 test('only fixed lines are marked for recorded clips', () => {
-  assert.equal(lang.line('en', 'confirmed').fixed, true);
+  assert.equal(lang.line('en', 'testCall').fixed, true);
   assert.equal(lang.line('te', 'nurseComing').fixed, true);
-  assert.equal(lang.line('en', 'hello').fixed, true);
+  assert.equal(lang.line('en', 'goodbye').fixed, true);
+  assert.equal(lang.line('en', 'hello', { hospital: 'City Hospital' }).fixed, false, 'the hospital name is spoken fresh');
+  assert.equal(lang.line('en', 'confirmed', { name: 'Meena', medicine: 'Cefuroxime' }).fixed, false, 'a medicine name is spoken fresh');
   assert.equal(lang.line('en', 'askIdentity', { name: 'Meena' }).fixed, false);
   assert.equal(lang.line('te', 'readback', { slot: 'breakfast', time: '08:30' }).fixed, false);
-  assert.equal(lang.line('en', 'unclear', { slot: 'lunch' }).fixed, false);
+  assert.equal(lang.line('en', 'aboutDose', { slot: 'lunch', medicine: 'Cefuroxime' }).fixed, false);
+  assert.equal(lang.line('en', 'unclear').fixed, true);
 });
 
 test('live voice plays a clip only for a fixed line with an .mp3', async () => {
   const { liveClip } = await adapter;
-  const confirmed = lang.line('te', 'confirmed');
-  assert.equal(liveClip(confirmed, ['confirmed.mp3']), '/audio/te/confirmed.mp3');
-  assert.equal(liveClip(confirmed, ['confirmed.mp4']), null, 'old .mp4 clips are for the simulated voice only');
+  const fixed = lang.line('te', 'goodbye');
+  assert.equal(liveClip(fixed, ['goodbye.mp3']), '/audio/te/goodbye.mp3');
+  assert.equal(liveClip(fixed, ['goodbye.mp4']), null, 'old .mp4 clips are for the simulated voice only');
+  assert.equal(liveClip(lang.line('te', 'confirmed', { name: 'Lakshmi', medicine: 'Amoxiclav' }), ['confirmed.mp3']), null, 'never a clip for a medicine name');
   const identity = lang.line('te', 'askIdentity', { name: 'Lakshmi' });
   assert.equal(liveClip(identity, ['askIdentity.mp3']), null, 'a line with a name is always spoken fresh');
 });
@@ -190,7 +194,8 @@ test('a double dose is never logged as taken: urgent nurse flag, in English and 
     assert.equal(db.doseLogs.length, logs, `${said}: nothing logged`);
     const f = db.flags.find((x) => x.slotId === call.slotId && x.type === 'urgent');
     assert.equal(f && f.reason, 'Wrong dose: says they took more than prescribed');
-    assert.equal(call.turn.say[0].lineId, 'nurseComing');
+    assert.equal(call.turn.say[0].lineId, 'nurseNow');
+    assert.equal(call.turn.say[0].en, 'Thank you for telling me. I am letting your nurse know now.');
   }
 });
 
@@ -212,4 +217,18 @@ test('every language understands a double dose', () => {
     assert.ok(words && words.length, `${code} has double-dose words`);
     for (const w of words) assert.equal(parse(w, { lang: code }).intent, 'doubleDose', `${code}: "${w}"`);
   }
+});
+
+test('echo rejection: the speaker\'s own words and low-confidence results are not acted on', async () => {
+  const { echoOfPrompt, rejectHeard } = await adapter;
+  const greet = 'Hello. This is Care Taker, an automated assistant from City Hospital after-care. This is a test call. Am I speaking with Lakshmi?';
+  assert.equal(echoOfPrompt('My speaking with', greet), true);
+  assert.equal(echoOfPrompt('good time', 'Is this a good time to talk for a minute?'), true);
+  assert.equal(echoOfPrompt('are you taking off', 'I am calling about your after-dinner Amoxiclav tablet. Have you taken it?'), true);
+  assert.equal(echoOfPrompt('yes', 'Is that right? Say yes or press 1.'), false, 'a short answer is never an echo');
+  assert.equal(echoOfPrompt('అవును', 'అవును అని చెప్పండి'), false);
+  assert.equal(echoOfPrompt('yes I took it', 'Have you taken it?'), false);
+  assert.equal(rejectHeard({ text: 'yes', confidence: 0.4 }), 'low');
+  assert.equal(rejectHeard({ text: 'yes', confidence: null }), '', 'no score is not a low score');
+  assert.equal(rejectHeard({ text: 'yes', confidence: 0.9 }, 'Have you taken it?'), '');
 });
