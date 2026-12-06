@@ -18,16 +18,18 @@ const rxOf = (db, call) => M.rxOf(db, M.slot(db, call.slotId).prescriptionId);
 test('D1: greeting and identity check, and the medicine is not named before it', () => {
   const db = fresh();
   const call = ring(db, 'Lakshmi');
-  assert.deepEqual(ids(call), ['hello', 'askIdentity']);
+  assert.deepEqual(ids(call), ['hello', 'testCall', 'askIdentity']);
   assert.equal(call.stage, 'identity');
-  assert.match(call.turn.say[1].text, /Lakshmi గారితో/, 'Telugu address with garu');
+  assert.match(call.turn.say[0].en, /^Hello\. This is Care Taker, an automated assistant from City Hospital after-care\.$/);
+  assert.equal(call.turn.say[1].en, 'This is a test call.');
+  assert.match(call.turn.say[2].text, /Lakshmi గారితో/, 'Telugu address with garu');
   for (const l of call.turn.say) { assert.doesNotMatch(l.text, /Amoxiclav/); assert.doesNotMatch(l.en, /Amoxiclav/); }
 });
 
 test('D1: Hindi uses ji', () => {
   const db = fresh();
   const call = ring(db, 'Arjun');
-  assert.match(call.turn.say[1].text, /Arjun जी/);
+  assert.match(call.turn.say[2].text, /Arjun जी/);
 });
 
 test('D1: wrong person ends the call and logs wrong person, nothing taken', () => {
@@ -51,8 +53,9 @@ test('D2: consent yes goes to the dose question, with the medicine', () => {
   assert.deepEqual(ids(call), ['askConsent']);
   flow.reply(db, call, { text: 'సరే' });
   assert.equal(call.stage, 'ask');
-  assert.equal(ids(call).at(-1), 'askTaken');
-  assert.match(call.turn.say.at(-1).en, /Amoxiclav/);
+  assert.deepEqual(ids(call).slice(-2), ['aboutDose', 'askTaken']);
+  assert.equal(call.turn.say.at(-2).en, 'I am calling about your after-breakfast Amoxiclav tablet.', 'one tablet: singular');
+  assert.equal(call.turn.say.at(-1).en, 'Have you taken it?');
 });
 
 test('D2: busy asks for a callback time and logs a reschedule', () => {
@@ -83,10 +86,10 @@ test('D3 and D4: taken, then the tablet check by colour, shape, strip and box', 
   const call = toDose(flow, db, ring(db, 'Lakshmi'));
   flow.reply(db, call, { text: 'వేసుకున్నాను' });
   assert.equal(call.stage, 'confirm');
-  assert.deepEqual(ids(call), ['tabletBox', 'tabletCheck']);
-  assert.match(call.turn.say[0].text, /AMOXICLAV 625/);
+  assert.deepEqual(ids(call), ['justToBeSure', 'tabletCheck']);
   assert.match(call.turn.say[1].text, /తెల్లని/);
-  assert.match(call.turn.say[1].en, /white long oval tablet, from the silver strip/);
+  assert.match(call.turn.say[1].text, /Amoxiclav 625/);
+  assert.equal(call.turn.say[1].en, 'Is it the white oblong tablet from the silver strip, Amoxiclav 625 on the box?');
   assert.equal(logsOf(db, call).length, 0, 'nothing logged before the yes');
   flow.reply(db, call, { text: 'అవును' });
   assert.equal(call.outcome, 'taken');
@@ -98,11 +101,15 @@ test('D3 and D4: taken, then the tablet check by colour, shape, strip and box', 
 test('D5: close with the next dose time', () => {
   const db = fresh();
   const call = toDose(flow, db, ring(db, 'Meena'));
+  M.rxOf(db, M.slot(db, call.slotId).prescriptionId).medicine = 'Paracetamol';
   flow.reply(db, call, { text: 'I took it' });
   assert.deepEqual(ids(call), ['readback'], 'no tablet details: the read-back');
+  assert.match(call.turn.say[0].en, /your after-breakfast tablet at/, 'one tablet: singular');
   flow.reply(db, call, { text: 'yes' });
-  assert.deepEqual(ids(call), ['confirmed', 'goodbye']);
-  assert.match(call.turn.say[1].en, /I will call again at \d\d:\d\d/);
+  assert.deepEqual(ids(call), ['confirmed', 'nextDose', 'goodbye']);
+  assert.equal(call.turn.say[0].en, 'Thank you, Meena. I have noted you took your Paracetamol.');
+  assert.match(call.turn.say[1].en, /^Your next dose is (today|tomorrow) at \d\d:\d\d\. I will call you then\.$/);
+  assert.equal(call.turn.say[2].en, 'Take care. Goodbye.');
 });
 
 test('D4: a different tablet is flagged wrong medicine, never logged', () => {
@@ -191,8 +198,8 @@ test('D3: side effects are urgent and the patient hears to call 108', () => {
   const call = toDose(flow, db, ring(db, 'Meena'));
   flow.reply(db, call, { text: 'I have a rash, side effects' });
   assert.equal(call.outcome, 'urgent');
-  assert.deepEqual(ids(call).slice(0, 2), ['nurseComing', 'call108']);
-  assert.match(call.turn.say[1].en, /108/);
+  assert.deepEqual(ids(call).slice(0, 2), ['sorryUnwell', 'call108']);
+  assert.equal(call.turn.say[1].en, 'If it feels serious, please call 108 or go to the hospital.');
 });
 
 test('D3: a health question is never answered: flagged for the nurse, then the question again', () => {
@@ -217,7 +224,7 @@ test('E: every key press is said back aloud', () => {
   let db = fresh();
   let call = toDose(flow, db, ring(db, 'Lakshmi'));
   flow.key(db, call, '1');
-  assert.deepEqual(ids(call), ['key1', 'tabletBox', 'tabletCheck']);
+  assert.deepEqual(ids(call), ['key1', 'justToBeSure', 'tabletCheck']);
   flow.key(db, call, '1');
   assert.deepEqual(ids(call).slice(0, 2), ['key1', 'confirmed']);
   assert.equal(call.outcome, 'taken');
@@ -281,8 +288,10 @@ test('G: Lakshmi\'s Amoxiclav 625 has its tablet fields', () => {
   const db = fresh();
   const rx = db.prescriptions.find((r) => r.patientId === pid(db, 'Lakshmi'));
   assert.equal(rx.tablets, 1);
-  for (const k of ['colour', 'shape', 'strip']) assert.ok(rx.tablet[k].en && rx.tablet[k].te, k);
-  assert.equal(rx.tablet.box, 'AMOXICLAV 625');
+  assert.deepEqual(rx.tablet, { colour: 'white', shape: 'oblong', strip: 'silver', box: 'Amoxiclav 625' });
+  // Every word of it is said in all 11 languages.
+  const script = require('../server/script/dose-call');
+  for (const w of ['white', 'oblong', 'silver']) for (const c of script.ORDER) assert.ok(script.words[w][c], `${w} in ${c}`);
 });
 
 test('F: where phone speech is weak (Odia, unconfirmed), the keypad is offered with the dose question', () => {
@@ -293,4 +302,80 @@ test('F: where phone speech is weak (Odia, unconfirmed), the keypad is offered w
   const db2 = fresh();
   const te = toDose(flow, db2, ring(db2, 'Lakshmi'));
   assert.ok(!ids(te).includes('keypad'), 'Telugu leads with speech');
+});
+
+test('Taken needs a clear yes: "yeah talk" or an unsure yes is asked again, never logged', () => {
+  let db = fresh();
+  let call = toDose(flow, db, ring(db, 'Meena'));
+  flow.reply(db, call, { text: 'yeah talk', confidence: 0.92 });
+  assert.equal(call.stage, 'ask', 'not moved to the tablet check');
+  assert.equal(call.pendingTaken, undefined);
+  assert.equal(call.transcript.filter((t) => t.who === 'patient').at(-1).label, 'Unclear');
+  assert.deepEqual(ids(call), ['unclear']);
+  assert.equal(call.turn.say[0].en, 'Sorry, I did not catch that. Did you take it, yes or no?');
+
+  db = fresh();
+  call = toDose(flow, db, ring(db, 'Meena'));
+  flow.reply(db, call, { text: 'yes I took it', confidence: 0.95 });
+  assert.equal(call.stage, 'confirm');
+  flow.reply(db, call, { text: 'yes', confidence: 0.55 });
+  assert.equal(call.status, 'active', 'a yes heard with low confidence is not enough');
+  assert.equal(logsOf(db, call).length, 0);
+  flow.reply(db, call, { text: 'yes', confidence: 0.93 });
+  assert.equal(call.outcome, 'taken');
+  // Typed replies have no confidence and still need the clear yes.
+  db = fresh();
+  call = toDose(flow, db, ring(db, 'Meena'));
+  flow.reply(db, call, { text: 'yes I took it', via: 'typed' });
+  assert.equal(call.stage, 'confirm');
+});
+
+test('D3: not yet, then no to the call back: missed, and a nurse flag', () => {
+  const db = fresh();
+  const call = toDose(flow, db, ring(db, 'Meena'));
+  flow.reply(db, call, { text: 'not yet' });
+  assert.equal(call.turn.say[0].en, 'That is okay. Shall I call again in 20 minutes?');
+  flow.reply(db, call, { text: 'no' });
+  assert.equal(call.outcome, 'missed');
+  assert.ok(flagsOf(db, call).some((f) => f.type === 'nurse'));
+});
+
+test('D3: unsure hears the strip check for its own slot', () => {
+  const db = fresh();
+  const call = toDose(flow, db, ring(db, 'Meena'));
+  flow.reply(db, call, { text: 'I am not sure' });
+  assert.match(call.turn.say[0].en, /^Could you check your strip\? If the after-\w+ tablet is missing, you have taken it\.$/);
+});
+
+test('a 2-tablet prescription says "tablets" and "them"; a 1-tablet one says "tablet" and "it"', () => {
+  const db = fresh();
+  const call = ring(db, 'Meena');
+  rxOf(db, call).tablets = 2;
+  toDose(flow, db, call);
+  assert.match(call.turn.say.at(-2).en, /Cefuroxime tablets\.$/);
+  assert.equal(call.turn.say.at(-1).en, 'Have you taken them?');
+  flow.reply(db, call, { text: 'I took them' });
+  assert.match(call.turn.say.at(-1).en, /^Are they the white oval tablets from the silver strip/);
+  const one = fresh();
+  const c1 = toDose(flow, one, ring(one, 'Meena'));
+  assert.match(c1.turn.say.at(-2).en, /Cefuroxime tablet\.$/);
+  assert.equal(c1.turn.say.at(-1).en, 'Have you taken it?');
+});
+
+test('E: the second silence offers the keys in the new words', () => {
+  const db = fresh();
+  const call = toDose(flow, db, ring(db, 'Meena'));
+  flow.reply(db, call, { silence: true, live: true });
+  flow.reply(db, call, { silence: true, live: true });
+  assert.equal(call.turn.say.at(-1).en, 'You can also press 1 for yes, or 2 for no.');
+  flow.key(db, call, null);
+  assert.equal(call.outcome, 'missed', 'third: no key, logged unreachable');
+});
+
+test('a prescription saved without tablet details still gets the tablet check from the sample pharmacy list', () => {
+  const db = fresh();
+  const call = toDose(flow, db, ring(db, 'Lakshmi'));
+  rxOf(db, call).tablet = null; // as in an older copy of the data
+  flow.reply(db, call, { text: 'I took it' });
+  assert.deepEqual(ids(call), ['justToBeSure', 'tabletCheck']);
 });

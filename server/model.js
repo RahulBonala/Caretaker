@@ -24,8 +24,8 @@ function generateSlots(db, rx) {
 }
 
 // A device reading outside the doctor's range sits right after urgent: a nurse should look at it soon.
-const FLAG_ORDER = { urgent: 0, reading: 1, question: 2, stoppedEarly: 3, notReachable: 4, missed: 5, checkTablet: 6 };
-const FLAG_LABELS = { urgent: 'Urgent', reading: 'Reading to review', question: 'Health question', stoppedEarly: 'Stopped early', notReachable: 'Not reachable', missed: 'Missed', checkTablet: 'Check tablet (low priority)' };
+const FLAG_ORDER = { urgent: 0, reading: 1, question: 2, stoppedEarly: 3, notReachable: 4, nurse: 5, missed: 6, checkTablet: 7 };
+const FLAG_LABELS = { urgent: 'Urgent', reading: 'Reading to review', question: 'Health question', stoppedEarly: 'Stopped early', notReachable: 'Not reachable', nurse: 'Nurse to call', missed: 'Missed', checkTablet: 'Check tablet (low priority)' };
 
 function addFlag(db, f) {
   const flag = { id: nextId(db, 'flag'), status: 'open', createdAt: db.clock, closedAt: null, words: null, ...f };

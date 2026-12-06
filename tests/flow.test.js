@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { seed } = require('../server/seed');
 const flow = require('../server/flow');
+const M = require('../server/model');
 
 const fresh = () => seed(new Date('2026-11-28T03:00:00Z'));
 const pid = (db, name) => db.patients.find((p) => p.name.startsWith(name)).id;
@@ -20,13 +21,15 @@ test('taken is logged only after yes', () => {
   flow.reply(db, call, { text: 'అవును' });
   assert.equal(db.doseLogs.length, logs + 1);
   assert.equal(call.outcome, 'taken');
-  assert.match(call.turn.say.at(-1).en, /I will call again at 13:30/);
+  assert.deepEqual(call.turn.say.slice(-2).map((l) => l.lineId), ['nextDose', 'goodbye']);
+  assert.match(call.turn.say.at(-2).en, /Your next dose is today at 13:30/);
 });
 
 test('no at the read-back asks again and logs nothing', () => {
   const db = fresh();
   const logs = db.doseLogs.length;
   const call = ringAndAnswer(db, 'Meena');
+  M.rxOf(db, M.slot(db, call.slotId).prescriptionId).medicine = 'Paracetamol'; // no tablet details: the read-back
   flow.reply(db, call, { text: 'yes' });
   flow.reply(db, call, { text: 'illai' });
   assert.equal(call.stage, 'ask');

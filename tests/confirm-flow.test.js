@@ -34,7 +34,8 @@ test('Telugu taken then yes logs one dose with voice via and confirmWords', () =
 test('taken then kaadu returns to ask stage, clears pendingTaken, and logs nothing', () => {
   const db = fresh();
   const call = ringAndAnswer(db, 'Lakshmi');
-  M.rxOf(db, M.slot(db, call.slotId).prescriptionId).tablet = null; // the plain read-back, no tablet check
+  const rx = M.rxOf(db, M.slot(db, call.slotId).prescriptionId);
+  rx.tablet = null; rx.medicine = 'Paracetamol'; // no tablet details anywhere: the plain read-back
   flow.reply(db, call, { text: 'వేసుకున్నాను' });
   assert.equal(call.stage, 'confirm');
   assert.ok(call.pendingTaken);

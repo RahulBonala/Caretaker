@@ -17,12 +17,8 @@ function seed(now = new Date()) {
         family: { name: 'Ravi', relation: 'Son', phone: '+44 7700 900001', note: 'Lives abroad' } },
       rx: { medicine: 'Amoxiclav', dose: '625 mg', slots: ['breakfast', 'lunch', 'dinner'], days: 14, day: 3, tablets: 1,
         // What the tablet looks like, so the call can check it was the right one (sample data).
-        tablet: {
-          colour: { en: 'white', te: 'తెల్లని', hi: 'सफ़ेद' },
-          shape: { en: 'long oval', te: 'పొడవాటి', hi: 'लंबी' },
-          strip: { en: 'silver strip', te: 'వెండి రంగు స్ట్రిప్', hi: 'चाँदी जैसी पट्टी' },
-          box: 'AMOXICLAV 625',
-        } },
+        // Amoxiclav 625: a white, oblong, film coated tablet in a silver foil strip.
+        tablet: { colour: 'white', shape: 'oblong', strip: 'silver', box: 'Amoxiclav 625' } },
       words: 'వేసుకున్నాను', yes: 'అవును',
     },
     {
@@ -44,7 +40,7 @@ function seed(now = new Date()) {
   for (const { p, rx, words, yes } of people) {
     const patient = { id: M.nextId(db, 'pat'), createdAt: T.at(T.addDays(today, -rx.day), '11:00'),
       verified: true, verifiedAt: T.at(T.addDays(today, -rx.day), '12:00'), verifiedBy: 'Nurse Priya',
-      consent: consent(p.lang), callsStopped: false, ...p };
+      consent: consent(p.lang), callsStopped: false, hospital: 'City Hospital', ...p };
     db.patients.push(patient);
     const pres = { id: M.nextId(db, 'rx'), patientId: patient.id, medicine: rx.medicine, dose: rx.dose,
       slots: rx.slots, days: rx.days, relation: 'after', startDate: T.addDays(today, -(rx.day - 1)),

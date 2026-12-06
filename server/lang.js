@@ -20,8 +20,13 @@ function fill(template, vars) {
   return template.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined ? m : String(vars[k])));
 }
 
-// A value that differs by language (a tablet's colour, for example): { en, te, ... } or a plain string.
-const pick = (v, code) => (v && typeof v === 'object' ? (v[code] || v.en) : v);
+// A value that differs by language (a tablet's colour, for example): { en, te, ... } or a plain
+// English word. Words the script knows ("white", "oblong", "silver") are said in the call's language.
+const known = (en) => (typeof en === 'string' ? script.words[en.toLowerCase()] : null);
+function pick(v, code) {
+  if (v && typeof v === 'object') return v[code] || (known(v.en) || {})[code] || v.en;
+  return (known(v) || {})[code] || v;
+}
 function localVars(vars, code) {
   const out = {};
   for (const [k, v] of Object.entries(vars)) out[k] = pick(v, code);
@@ -38,11 +43,13 @@ function line(code, lineId, vars = {}) {
   if (!entry) throw new Error(`No line ${lineId} in the dose call script`);
   const slotNative = vars.slot ? (L.slots[vars.slot] || en.slots[vars.slot]) : undefined;
   const slotEn = vars.slot ? en.slots[vars.slot] : undefined;
-  const native = entry[L.code] || entry.en;
+  // A dose of two or more tablets uses the plural line where the script has one.
+  const many = Number(vars.count) > 1 && entry.many ? entry.many : {};
+  const native = many[L.code] || entry[L.code] || entry.en;
   return {
     lineId,
     text: fill(native, { ...localVars(vars, L.code), slot: slotNative }),
-    en: fill(entry.en, { ...localVars(vars, 'en'), slot: slotEn }),
+    en: fill(many.en || entry.en, { ...localVars(vars, 'en'), slot: slotEn }),
     lang: L.code,
     // A fixed line never changes with the patient, the time or a number, so a recorded clip can say it.
     fixed: !/\{\w+\}/.test(native),
@@ -53,7 +60,7 @@ function publicInfo() {
   return codes().map((c) => {
     const L = langs[c];
     return { code: c, name: L.name, nativeName: L.nativeName, speechCode: L.speechCode,
-      reviewed: !!L.reviewedByNativeSpeaker, review: script.review[c] || script.REVIEW, samples: L.samples || [], ask: line(c, 'askTaken', { slot: 'breakfast', medicine: 'Amoxiclav' }).text,
+      reviewed: !!L.reviewedByNativeSpeaker, leadWithKeypad: !!L.leadWithKeypad, review: script.review[c] || script.REVIEW, samples: L.samples || [], ask: line(c, 'askTaken', { slot: 'breakfast', medicine: 'Amoxiclav' }).text,
       aliases: L.aliases || [], ui: { ...en.ui, ...(L.ui || {}) } };
   });
 }
