@@ -46,39 +46,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/te.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | నమస్కారం. నేను మీ ఆసుపత్రి నుండి కేర్ టేకర్ మాట్లాడుతున్నాను. |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | నమస్కారం. నేను {hospital} ఆఫ్టర్ కేర్ నుండి కేర్ టేకర్, ఒక ఆటోమేటెడ్ సహాయకుడిని. |  |
+| `lines.testCall` | This is a test call. | ఇది ఒక టెస్ట్ కాల్. |  |
 | `lines.askIdentity` | Am I speaking with {name}? | {name} గారితో మాట్లాడుతున్నానా? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | క్షమించండి, ఇబ్బంది పెట్టాను. నమస్కారం. |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | మీ మందుల గురించి కాల్ చేశాను. ఇప్పుడు మాట్లాడవచ్చా? |  |
-| `lines.askCallbackWhen` | When should I call back? | నేను ఎప్పుడు మళ్ళీ కాల్ చేయాలి? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | ఒక్క నిమిషం మాట్లాడటానికి ఇది సరైన సమయమేనా? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | పర్వాలేదు. నేను ఎప్పుడు మళ్ళీ కాల్ చేయాలి? ఉదాహరణకు, 30 నిమిషాల్లో. |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | సరే. నేను {minutes} నిమిషాల తర్వాత మళ్ళీ కాల్ చేస్తాను. |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | మీ {slot} {medicine} మాత్రలు వేసుకున్నారా? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ఈ రోజు మీ కోర్సులో {total} రోజులలో {n}వ రోజు. కోర్సు పూర్తి చేయమని మీ డాక్టర్ చెప్పారు. |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ఇప్పుడు వేసుకోగలరా? {minutes} నిమిషాల తర్వాత మళ్ళీ కాల్ చేయగలను. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | దయచేసి ఇప్పుడే వేసుకోండి. నేను {minutes} నిమిషాల తర్వాత మళ్ళీ కాల్ చేస్తాను. |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | మీ {slot} {medicine} మాత్ర గురించి కాల్ చేస్తున్నాను. |  |
+| `lines.askTaken` | Have you taken it? | మీరు అది వేసుకున్నారా? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | పర్వాలేదు. నేను {minutes} నిమిషాల తర్వాత మళ్ళీ కాల్ చేయనా? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ఈ మోతాదును మూడు సార్లు వాయిదా వేశాము. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | దయచేసి మీ మాత్రల స్ట్రిప్ చూడండి. నేను ఆగుతాను. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | క్షమించండి. మళ్ళీ చెప్పండి. మీ {slot} మాత్రలు వేసుకున్నారా? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | క్షమించండి, నాకు సరిగ్గా వినపడలేదు. మీ {slot} మాత్రలు వేసుకున్నారా? |  |
-| `lines.tabletBox` | Your box says {box}. | మీ డబ్బా మీద {box} అని ఉంది. |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | అది {strip}లోని {colour} {shape} మాత్రేనా? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | మీరు {time}కి మీ {slot} మాత్రలు వేసుకున్నారు. సరేనా? అవును అని చెప్పండి లేదా 1 నొక్కండి. |  |
-| `lines.confirmed` | Thank you. I have written it down. | ధన్యవాదాలు. నేను రాసుకున్నాను. |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | మీ మాత్రల స్ట్రిప్ చూడగలరా? {slot} మాత్ర లేకపోతే, మీరు వేసుకున్నట్టే. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | క్షమించండి. మళ్ళీ చెప్పండి. మీ {slot} మాత్ర వేసుకున్నారా? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | క్షమించండి, నాకు అర్థం కాలేదు. మీరు వేసుకున్నారా, అవునా కాదా? |  |
+| `lines.justToBeSure` | Just to be sure. | ఒక్కసారి నిర్ధారించుకుంటాను. |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | అది {strip} స్ట్రిప్‌లోని {colour} {shape} మాత్రేనా, డబ్బా మీద {box} అని ఉందా? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | మీరు {time}కి మీ {slot} మాత్ర వేసుకున్నారు. సరేనా? అవును అని చెప్పండి లేదా 1 నొక్కండి. |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | ధన్యవాదాలు {name} గారు. మీరు {medicine} వేసుకున్నట్టు రాసుకున్నాను. |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | మీ తదుపరి మోతాదు {day} {time}కి. అప్పుడు కాల్ చేస్తాను. |  |
+| `lines.goodbye` | Take care. Goodbye. | జాగ్రత్తగా ఉండండి. నమస్కారం. |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | ఇది మీ కోర్సులో చివరి మోతాదు. జాగ్రత్తగా ఉండండి. నమస్కారం. |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | చెప్పినందుకు ధన్యవాదాలు. ఇప్పుడే మీ నర్సుకు తెలియజేస్తున్నాను. |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | మీకు బాగాలేదని విని బాధగా ఉంది. ఇప్పుడే మీ నర్సుకు తెలియజేస్తున్నాను. |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | తీవ్రంగా అనిపిస్తే, దయచేసి 108కి కాల్ చేయండి లేదా ఆసుపత్రికి వెళ్ళండి. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | కొన్ని నిమిషాల్లో ఒక నర్సు మీకు కాల్ చేస్తారు. |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | మీకు చాలా బాగాలేకపోతే, వెంటనే 108కి కాల్ చేయండి. |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ఆరోగ్య ప్రశ్నలకు నేను జవాబు ఇవ్వలేను. ఒక నర్సు మీకు కాల్ చేస్తారు. |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | దాని గురించి నేను సలహా ఇవ్వలేను, కానీ మీ నర్సును కాల్ చేయమని చెబుతాను. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | మీరు ఎందుకు ఆపేశారో చెప్పగలరా? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | ధన్యవాదాలు. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | దయచేసి కీప్యాడ్ వాడండి. వేసుకుంటే 1 నొక్కండి. తర్వాత కాల్ కోసం 2 నొక్కండి. నర్సుతో మాట్లాడటానికి 3 నొక్కండి. |  |
-| `lines.key1` | You pressed 1. Taken. | మీరు 1 నొక్కారు. వేసుకున్నారు. |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | మీరు అవును కోసం 1, కాదు కోసం 2 కూడా నొక్కవచ్చు. |  |
+| `lines.key1` | You pressed 1. Thank you. | మీరు 1 నొక్కారు. ధన్యవాదాలు. |  |
 | `lines.key2` | You pressed 2. Call later. | మీరు 2 నొక్కారు. తర్వాత కాల్. |  |
 | `lines.key3` | You pressed 3. Nurse. | మీరు 3 నొక్కారు. నర్సు. |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | మీరు 9 నొక్కారు. అన్ని కాల్స్ ఆపాలంటే మళ్ళీ 9 నొక్కండి. |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | సరే. నేను కాల్స్ ఆపేస్తాను. మీ సంరక్షణ బృందానికి చెబుతాను. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | నాకు సమాధానం రాలేదు. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | సమయం అయిపోయింది. మీ సంరక్షణ బృందానికి చెబుతున్నాను. |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | జాగ్రత్తగా ఉండండి. నేను {time}కి మళ్ళీ కాల్ చేస్తాను. |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | జాగ్రత్తగా ఉండండి. ఇది మీ కోర్సులో చివరి మోతాదు. |  |
 
 ### Dose times
 
@@ -173,39 +177,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/hi.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | नमस्ते. मैं आपके अस्पताल से केयर टेकर बोल रहा हूँ. |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | नमस्ते. मैं {hospital} आफ्टर केयर से केयर टेकर हूँ, एक ऑटोमेटेड सहायक. |  |
+| `lines.testCall` | This is a test call. | यह एक टेस्ट कॉल है. |  |
 | `lines.askIdentity` | Am I speaking with {name}? | क्या मैं {name} जी से बात कर रहा हूँ? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | माफ़ कीजिए, परेशान किया. नमस्ते. |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | मैं आपकी दवाई के बारे में कॉल कर रहा हूँ. क्या अभी बात कर सकते हैं? |  |
-| `lines.askCallbackWhen` | When should I call back? | मैं कब फिर से कॉल करूँ? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | क्या एक मिनट बात करने का यह सही समय है? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | कोई बात नहीं. मैं कब फिर से कॉल करूँ? जैसे, 30 मिनट में. |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ठीक है. मैं {minutes} मिनट बाद फिर से कॉल करूँगा. |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | क्या आपने अपनी {slot} {medicine} दवाई ले ली? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | आज आपके कोर्स का {total} में से {n}वां दिन है. आपके डॉक्टर ने कोर्स पूरा करने को कहा है. |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | क्या आप अभी ले सकते हैं? मैं {minutes} मिनट बाद फिर कॉल कर सकता हूँ. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | कृपया अभी ले लीजिए. मैं {minutes} मिनट बाद फिर से कॉल करूँगा. |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | मैं आपकी {slot} {medicine} गोली के बारे में कॉल कर रहा हूँ. |  |
+| `lines.askTaken` | Have you taken it? | क्या आपने वह ले ली? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | कोई बात नहीं. क्या मैं {minutes} मिनट बाद फिर कॉल करूँ? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | यह खुराक तीन बार आगे बढ़ चुकी है. मैं आपकी केयर टीम को बता रहा हूँ. |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | कृपया अपनी गोलियों की पट्टी देखिए. मैं रुकता हूँ. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | माफ़ कीजिए. फिर से बताइए. क्या आपने अपनी {slot} दवाई ले ली? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | माफ़ कीजिए, मुझे ठीक से सुनाई नहीं दिया. क्या आपने अपनी {slot} दवाई ले ली? |  |
-| `lines.tabletBox` | Your box says {box}. | आपके डिब्बे पर {box} लिखा है. |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | क्या वह {strip} वाली {colour} {shape} गोली थी? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | आपने {time} बजे अपनी {slot} दवाई ली. क्या यह सही है? हाँ बोलिए या 1 दबाइए. |  |
-| `lines.confirmed` | Thank you. I have written it down. | धन्यवाद. मैंने लिख लिया है. |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | क्या आप अपनी गोलियों की पट्टी देख सकते हैं? {slot} गोली पट्टी में नहीं है, तो आपने ले ली है. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | माफ़ कीजिए. फिर से बताइए. क्या आपने अपनी {slot} दवाई ले ली? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | माफ़ कीजिए, मैं समझ नहीं पाया. आपने ली, हाँ या नहीं? |  |
+| `lines.justToBeSure` | Just to be sure. | बस पक्का करने के लिए. |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | क्या वह {strip} पट्टी वाली {colour} {shape} गोली है, डिब्बे पर {box} लिखा है? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | आपने {time} बजे अपनी {slot} दवाई ली. क्या यह सही है? हाँ बोलिए या 1 दबाइए. |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | धन्यवाद {name} जी. मैंने लिख लिया है कि आपने {medicine} ले ली. |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | आपकी अगली खुराक {day} {time} बजे है. मैं तब कॉल करूँगा. |  |
+| `lines.goodbye` | Take care. Goodbye. | अपना ध्यान रखिए. नमस्ते. |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | यह आपके कोर्स की आखिरी खुराक थी. अपना ध्यान रखिए. नमस्ते. |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | बताने के लिए धन्यवाद. मैं अभी आपकी नर्स को बता रहा हूँ. |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | आपकी तबीयत ठीक नहीं, यह सुनकर दुख हुआ. मैं अभी आपकी नर्स को बता रहा हूँ. |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | अगर गंभीर लगे, तो कृपया 108 पर कॉल कीजिए या अस्पताल जाइए. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | कुछ ही मिनटों में एक नर्स आपको कॉल करेंगी. |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | अगर तबीयत बहुत खराब है, तो अभी 108 पर कॉल कीजिए. |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | मैं सेहत के सवालों का जवाब नहीं दे सकता. एक नर्स आपको कॉल करेंगी. |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | इस पर मैं सलाह नहीं दे सकता. मैं आपकी नर्स से कॉल करने को कहूँगा. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | क्या आप बता सकते हैं कि आपने दवाई क्यों बंद की? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | धन्यवाद. मैं आपकी केयर टीम को बता रहा हूँ. |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | कृपया कीपैड का इस्तेमाल कीजिए. दवाई ले ली हो तो 1 दबाइए. बाद में कॉल के लिए 2 दबाइए. नर्स से बात करने के लिए 3 दबाइए. |  |
-| `lines.key1` | You pressed 1. Taken. | आपने 1 दबाया. दवाई ले ली. |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | आप हाँ के लिए 1, या नहीं के लिए 2 भी दबा सकते हैं. |  |
+| `lines.key1` | You pressed 1. Thank you. | आपने 1 दबाया. धन्यवाद. |  |
 | `lines.key2` | You pressed 2. Call later. | आपने 2 दबाया. बाद में कॉल. |  |
 | `lines.key3` | You pressed 3. Nurse. | आपने 3 दबाया. नर्स. |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | आपने 9 दबाया. सभी कॉल बंद करने के लिए फिर से 9 दबाइए. |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ठीक है. मैं कॉल बंद कर दूँगा. आपकी केयर टीम को बताया जाएगा. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | मुझे जवाब नहीं मिला. मैं आपकी केयर टीम को बता रहा हूँ. |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | समय पूरा हो गया. मैं आपकी केयर टीम को बता रहा हूँ. |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | अपना ध्यान रखिए. मैं {time} बजे फिर से कॉल करूँगा. |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | अपना ध्यान रखिए. यह आपके कोर्स की आखिरी खुराक थी. |  |
 
 ### Dose times
 
@@ -300,39 +308,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/ta.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | வணக்கம். நான் உங்கள் மருத்துவமனையிலிருந்து கேர் டேக்கர் பேசுகிறேன். |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | வணக்கம். நான் {hospital} ஆஃப்டர் கேர் பிரிவிலிருந்து கேர் டேக்கர், ஒரு தானியங்கி உதவியாளர். |  |
+| `lines.testCall` | This is a test call. | இது ஒரு சோதனை அழைப்பு. |  |
 | `lines.askIdentity` | Am I speaking with {name}? | {name} அவர்களிடம் பேசுகிறேனா? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | தொந்தரவுக்கு மன்னிக்கவும். வணக்கம். |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | உங்கள் மருந்து பற்றி அழைக்கிறேன். இப்போது பேசலாமா? |  |
-| `lines.askCallbackWhen` | When should I call back? | நான் எப்போது மீண்டும் அழைக்கட்டும்? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | ஒரு நிமிடம் பேச இது சரியான நேரமா? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | பரவாயில்லை. நான் எப்போது மீண்டும் அழைக்கட்டும்? உதாரணமாக, 30 நிமிடத்தில். |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | சரி. நான் {minutes} நிமிடத்தில் மீண்டும் அழைப்பேன். |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | உங்கள் {slot} {medicine} மாத்திரைகளை எடுத்துக்கொண்டீர்களா? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | இன்று உங்கள் {total} நாள் கோர்ஸில் {n}வது நாள். கோர்ஸை முடிக்கச் சொல்லி உங்கள் டாக்டர் கேட்டிருக்கிறார். |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | இப்போது எடுத்துக்கொள்ள முடியுமா? {minutes} நிமிடத்தில் மீண்டும் அழைக்கலாம். |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | தயவுசெய்து இப்போதே எடுத்துக்கொள்ளுங்கள். நான் {minutes} நிமிடத்தில் மீண்டும் அழைப்பேன். |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | உங்கள் {slot} {medicine} மாத்திரை பற்றி அழைக்கிறேன். |  |
+| `lines.askTaken` | Have you taken it? | நீங்கள் அதை எடுத்துக்கொண்டீர்களா? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | பரவாயில்லை. நான் {minutes} நிமிடத்தில் மீண்டும் அழைக்கட்டுமா? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | இந்த மாத்திரையை மூன்று முறை தள்ளிவைத்துவிட்டோம். உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | உங்கள் மாத்திரை அட்டையைப் பாருங்கள். நான் காத்திருக்கிறேன். |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | மன்னிக்கவும். மீண்டும் சொல்லுங்கள். உங்கள் {slot} மாத்திரைகளை எடுத்துக்கொண்டீர்களா? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | மன்னிக்கவும், எனக்குச் சரியாகக் கேட்கவில்லை. உங்கள் {slot} மாத்திரைகளை எடுத்துக்கொண்டீர்களா? |  |
-| `lines.tabletBox` | Your box says {box}. | உங்கள் பெட்டியில் {box} என்று இருக்கும். |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | அது {strip}இல் உள்ள {colour} {shape} மாத்திரையா? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | நீங்கள் {time} மணிக்கு உங்கள் {slot} மாத்திரைகளை எடுத்தீர்கள். சரியா? ஆமாம் என்று சொல்லுங்கள் அல்லது 1 அழுத்துங்கள். |  |
-| `lines.confirmed` | Thank you. I have written it down. | நன்றி. நான் குறித்துக்கொண்டேன். |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | உங்கள் மாத்திரை ஸ்ட்ரிப்பைப் பார்க்க முடியுமா? {slot} மாத்திரை இல்லையென்றால், நீங்கள் எடுத்துக்கொண்டீர்கள். |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | மன்னிக்கவும். மீண்டும் சொல்லுங்கள். உங்கள் {slot} மாத்திரையை எடுத்துக்கொண்டீர்களா? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | மன்னிக்கவும், எனக்குப் புரியவில்லை. நீங்கள் எடுத்துக்கொண்டீர்களா, ஆம் அல்லது இல்லை? |  |
+| `lines.justToBeSure` | Just to be sure. | ஒருமுறை உறுதி செய்துகொள்கிறேன். |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | பெட்டியில் {box} என்று உள்ள, {strip} ஸ்ட்ரிப்பில் இருக்கும் {colour} {shape} மாத்திரையா அது? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | நீங்கள் {time} மணிக்கு உங்கள் {slot} மாத்திரையை எடுத்துக்கொண்டீர்கள். சரியா? ஆம் என்று சொல்லுங்கள் அல்லது 1 அழுத்துங்கள். |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | நன்றி {name} அவர்களே. நீங்கள் {medicine} எடுத்துக்கொண்டதைக் குறித்துக்கொண்டேன். |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | உங்கள் அடுத்த மாத்திரை {day} {time} மணிக்கு. அப்போது அழைக்கிறேன். |  |
+| `lines.goodbye` | Take care. Goodbye. | கவனமாக இருங்கள். வணக்கம். |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | இது உங்கள் கோர்ஸின் கடைசி மாத்திரை. கவனமாக இருங்கள். வணக்கம். |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | சொன்னதற்கு நன்றி. இப்போதே உங்கள் நர்ஸிடம் தெரிவிக்கிறேன். |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | உங்களுக்கு உடல்நலம் சரியில்லை என்று கேட்டு வருந்துகிறேன். இப்போதே உங்கள் நர்ஸிடம் தெரிவிக்கிறேன். |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | தீவிரமாகத் தோன்றினால், தயவுசெய்து 108-ஐ அழையுங்கள் அல்லது மருத்துவமனைக்குச் செல்லுங்கள். |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | சில நிமிடங்களில் ஒரு நர்ஸ் உங்களை அழைப்பார். |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | உடல்நிலை மிகவும் மோசமாக இருந்தால், உடனே 108 அழையுங்கள். |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | உடல்நல கேள்விகளுக்கு என்னால் பதில் சொல்ல முடியாது. ஒரு நர்ஸ் உங்களை அழைப்பார். |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | அதைப் பற்றி என்னால் ஆலோசனை சொல்ல முடியாது, ஆனால் உங்களை அழைக்க உங்கள் நர்ஸிடம் சொல்கிறேன். |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | ஏன் நிறுத்தினீர்கள் என்று சொல்ல முடியுமா? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | நன்றி. உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | தயவுசெய்து கீபேடைப் பயன்படுத்துங்கள். எடுத்திருந்தால் 1 அழுத்துங்கள். பிறகு அழைக்க 2 அழுத்துங்கள். நர்ஸிடம் பேச 3 அழுத்துங்கள். |  |
-| `lines.key1` | You pressed 1. Taken. | நீங்கள் 1 அழுத்தினீர்கள். எடுத்துக்கொண்டீர்கள். |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | ஆம் என்றால் 1, இல்லை என்றால் 2 என்றும் அழுத்தலாம். |  |
+| `lines.key1` | You pressed 1. Thank you. | நீங்கள் 1 அழுத்தினீர்கள். நன்றி. |  |
 | `lines.key2` | You pressed 2. Call later. | நீங்கள் 2 அழுத்தினீர்கள். பிறகு அழைப்பு. |  |
 | `lines.key3` | You pressed 3. Nurse. | நீங்கள் 3 அழுத்தினீர்கள். நர்ஸ். |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | நீங்கள் 9 அழுத்தினீர்கள். எல்லா அழைப்புகளையும் நிறுத்த மீண்டும் 9 அழுத்துங்கள். |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | சரி. அழைப்புகளை நிறுத்துகிறேன். உங்கள் பராமரிப்புக் குழுவுக்குத் தெரிவிக்கப்படும். |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | எனக்குப் பதில் கிடைக்கவில்லை. உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | நேரம் முடிந்தது. உங்கள் பராமரிப்புக் குழுவிடம் சொல்கிறேன். |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | உடம்பைப் பார்த்துக்கொள்ளுங்கள். நான் {time} மணிக்கு மீண்டும் அழைப்பேன். |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | உடம்பைப் பார்த்துக்கொள்ளுங்கள். இது உங்கள் கோர்ஸின் கடைசி மாத்திரை. |  |
 
 ### Dose times
 
@@ -427,39 +439,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/kn.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | ನಮಸ್ಕಾರ. ನಾನು ನಿಮ್ಮ ಆಸ್ಪತ್ರೆಯಿಂದ ಕೇರ್ ಟೇಕರ್ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ. |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | ನಮಸ್ಕಾರ. ನಾನು {hospital} ಆಫ್ಟರ್ ಕೇರ್‌ನಿಂದ ಕೇರ್ ಟೇಕರ್, ಒಂದು ಸ್ವಯಂಚಾಲಿತ ಸಹಾಯಕ. |  |
+| `lines.testCall` | This is a test call. | ಇದು ಒಂದು ಪರೀಕ್ಷಾ ಕರೆ. |  |
 | `lines.askIdentity` | Am I speaking with {name}? | ನಾನು {name} ಅವರೊಂದಿಗೆ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆಯೇ? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | ತೊಂದರೆಗೆ ಕ್ಷಮಿಸಿ. ನಮಸ್ಕಾರ. |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | ನಿಮ್ಮ ಔಷಧಿಯ ಬಗ್ಗೆ ಕರೆ ಮಾಡಿದ್ದೇನೆ. ಈಗ ಮಾತನಾಡಬಹುದೇ? |  |
-| `lines.askCallbackWhen` | When should I call back? | ನಾನು ಯಾವಾಗ ಮತ್ತೆ ಕರೆ ಮಾಡಲಿ? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | ಒಂದು ನಿಮಿಷ ಮಾತನಾಡಲು ಇದು ಸರಿಯಾದ ಸಮಯವೇ? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | ಪರವಾಗಿಲ್ಲ. ನಾನು ಯಾವಾಗ ಮತ್ತೆ ಕರೆ ಮಾಡಲಿ? ಉದಾಹರಣೆಗೆ, 30 ನಿಮಿಷಗಳಲ್ಲಿ. |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ಸರಿ. ನಾನು {minutes} ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | ನಿಮ್ಮ {slot} {medicine} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ಇಂದು ನಿಮ್ಮ {total} ದಿನಗಳ ಕೋರ್ಸ್‌ನ {n}ನೇ ದಿನ. ಕೋರ್ಸ್ ಪೂರ್ಣಗೊಳಿಸಲು ವೈದ್ಯರು ಹೇಳಿದ್ದಾರೆ. |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ಈಗ ತೆಗೆದುಕೊಳ್ಳಬಹುದೇ? {minutes} ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡಬಲ್ಲೆ. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ದಯವಿಟ್ಟು ಈಗಲೇ ತೆಗೆದುಕೊಳ್ಳಿ. ನಾನು {minutes} ನಿಮಿಷಗಳ ನಂತರ ಕರೆ ಮಾಡುತ್ತೇನೆ. |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | ನಿಮ್ಮ {slot} {medicine} ಮಾತ್ರೆಯ ಬಗ್ಗೆ ಕರೆ ಮಾಡುತ್ತಿದ್ದೇನೆ. |  |
+| `lines.askTaken` | Have you taken it? | ನೀವು ಅದನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | ಪರವಾಗಿಲ್ಲ. ನಾನು {minutes} ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಕರೆ ಮಾಡಲೇ? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ಈ ಡೋಸ್ ಮೂರು ಬಾರಿ ಮುಂದೂಡಲಾಗಿದೆ. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮಾತ್ರೆ ಪಟ್ಟಿ ನೋಡಿ. ನಾನು ಕಾಯುತ್ತೇನೆ. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | ಕ್ಷಮಿಸಿ. ಮತ್ತೊಮ್ಮೆ ಹೇಳಿ. ನಿಮ್ಮ {slot} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | ಕ್ಷಮಿಸಿ, ಸರಿಯಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ನಿಮ್ಮ {slot} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
-| `lines.tabletBox` | Your box says {box}. | ನಿಮ್ಮ ಡಬ್ಬದ ಮೇಲೆ {box} ಎಂದು ಇದೆ. |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | ಅದು {strip}ನಲ್ಲಿರುವ {colour} {shape} ಮಾತ್ರೆಯೇ? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | ನೀವು {time}ಕ್ಕೆ ನಿಮ್ಮ {slot} ಮಾತ್ರೆಗಳನ್ನು ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ. ಸರಿಯೇ? ಹೌದು ಎನ್ನಿ ಅಥವಾ 1 ಒತ್ತಿ. |  |
-| `lines.confirmed` | Thank you. I have written it down. | ಧನ್ಯವಾದಗಳು. ನಾನು ಬರೆದುಕೊಂಡಿದ್ದೇನೆ. |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | ನಿಮ್ಮ ಮಾತ್ರೆಯ ಸ್ಟ್ರಿಪ್ ನೋಡಬಹುದೇ? {slot} ಮಾತ್ರೆ ಇಲ್ಲದಿದ್ದರೆ, ನೀವು ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | ಕ್ಷಮಿಸಿ. ಮತ್ತೊಮ್ಮೆ ಹೇಳಿ. ನಿಮ್ಮ {slot} ಮಾತ್ರೆಯನ್ನು ತೆಗೆದುಕೊಂಡಿರಾ? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | ಕ್ಷಮಿಸಿ, ನನಗೆ ಅರ್ಥವಾಗಲಿಲ್ಲ. ನೀವು ತೆಗೆದುಕೊಂಡಿರಾ, ಹೌದು ಅಥವಾ ಇಲ್ಲ? |  |
+| `lines.justToBeSure` | Just to be sure. | ಒಮ್ಮೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳುತ್ತೇನೆ. |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | ಡಬ್ಬದ ಮೇಲೆ {box} ಎಂದಿರುವ, {strip} ಸ್ಟ್ರಿಪ್‌ನ {colour} {shape} ಮಾತ್ರೆಯೇ ಅದು? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | ನೀವು {time}ಕ್ಕೆ ನಿಮ್ಮ {slot} ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ. ಸರಿಯೇ? ಹೌದು ಎಂದು ಹೇಳಿ ಅಥವಾ 1 ಒತ್ತಿ. |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | ಧನ್ಯವಾದಗಳು {name} ಅವರೇ. ನೀವು {medicine} ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ ಎಂದು ಬರೆದುಕೊಂಡಿದ್ದೇನೆ. |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | ನಿಮ್ಮ ಮುಂದಿನ ಡೋಸ್ {day} {time}ಕ್ಕೆ. ಆಗ ಕರೆ ಮಾಡುತ್ತೇನೆ. |  |
+| `lines.goodbye` | Take care. Goodbye. | ಜಾಗ್ರತೆಯಾಗಿರಿ. ನಮಸ್ಕಾರ. |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | ಇದು ನಿಮ್ಮ ಕೋರ್ಸ್‌ನ ಕೊನೆಯ ಡೋಸ್. ಜಾಗ್ರತೆಯಾಗಿರಿ. ನಮಸ್ಕಾರ. |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | ತಿಳಿಸಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ಈಗಲೇ ನಿಮ್ಮ ನರ್ಸ್‌ಗೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | ನಿಮಗೆ ಹುಷಾರಿಲ್ಲ ಎಂದು ಕೇಳಿ ಬೇಸರವಾಯಿತು. ಈಗಲೇ ನಿಮ್ಮ ನರ್ಸ್‌ಗೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | ಗಂಭೀರವೆನಿಸಿದರೆ, ದಯವಿಟ್ಟು 108ಕ್ಕೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿ. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | ಕೆಲವೇ ನಿಮಿಷಗಳಲ್ಲಿ ಒಬ್ಬ ನರ್ಸ್ ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ. |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | ತುಂಬಾ ಹುಷಾರಿಲ್ಲದಿದ್ದರೆ, ಈಗಲೇ 108ಕ್ಕೆ ಕರೆ ಮಾಡಿ. |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ಆರೋಗ್ಯ ಪ್ರಶ್ನೆಗಳಿಗೆ ನಾನು ಉತ್ತರಿಸಲಾರೆ. ಒಬ್ಬ ನರ್ಸ್ ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ. |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | ಅದರ ಬಗ್ಗೆ ನಾನು ಸಲಹೆ ನೀಡಲಾರೆ, ಆದರೆ ನಿಮಗೆ ಕರೆ ಮಾಡಲು ನಿಮ್ಮ ನರ್ಸ್‌ಗೆ ಹೇಳುತ್ತೇನೆ. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | ನೀವು ಯಾಕೆ ನಿಲ್ಲಿಸಿದಿರಿ ಎಂದು ಹೇಳಬಹುದೇ? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | ದಯವಿಟ್ಟು ಕೀಪ್ಯಾಡ್ ಬಳಸಿ. ತೆಗೆದುಕೊಂಡಿದ್ದರೆ 1. ನಂತರ ಕರೆಗೆ 2. ನರ್ಸ್‌ಗೆ 3. |  |
-| `lines.key1` | You pressed 1. Taken. | ನೀವು 1 ಒತ್ತಿದಿರಿ. ತೆಗೆದುಕೊಂಡಿದ್ದೀರಿ. |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | ಹೌದು ಎಂದರೆ 1, ಇಲ್ಲ ಎಂದರೆ 2 ಅನ್ನು ಸಹ ಒತ್ತಬಹುದು. |  |
+| `lines.key1` | You pressed 1. Thank you. | ನೀವು 1 ಒತ್ತಿದಿರಿ. ಧನ್ಯವಾದಗಳು. |  |
 | `lines.key2` | You pressed 2. Call later. | ನೀವು 2 ಒತ್ತಿದಿರಿ. ನಂತರ ಕರೆ. |  |
 | `lines.key3` | You pressed 3. Nurse. | ನೀವು 3 ಒತ್ತಿದಿರಿ. ನರ್ಸ್. |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | ನೀವು 9 ಒತ್ತಿದಿರಿ. ಎಲ್ಲ ಕರೆಗಳನ್ನು ನಿಲ್ಲಿಸಲು ಮತ್ತೆ 9 ಒತ್ತಿ. |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ಸರಿ. ನಾನು ಕರೆಗಳನ್ನು ನಿಲ್ಲಿಸುತ್ತೇನೆ. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸಲಾಗುವುದು. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | ನನಗೆ ಉತ್ತರ ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | ಸಮಯ ಮುಗಿಯಿತು. ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ತಿಳಿಸುತ್ತಿದ್ದೇನೆ. |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | ಆರೋಗ್ಯದಿಂದಿರಿ. ನಾನು {time}ಕ್ಕೆ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತೇನೆ. |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ಆರೋಗ್ಯದಿಂದಿರಿ. ಇದು ನಿಮ್ಮ ಕೋರ್ಸ್‌ನ ಕೊನೆಯ ಡೋಸ್. |  |
 
 ### Dose times
 
@@ -554,39 +570,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/ml.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | നമസ്കാരം. ഞാൻ നിങ്ങളുടെ ആശുപത്രിയിൽ നിന്ന് കെയർ ടേക്കർ ആണ് വിളിക്കുന്നത്. |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | നമസ്കാരം. ഞാൻ {hospital} ആഫ്റ്റർ കെയറിൽ നിന്ന് കെയർ ടേക്കർ, ഒരു ഓട്ടോമേറ്റഡ് സഹായി. |  |
+| `lines.testCall` | This is a test call. | ഇതൊരു ടെസ്റ്റ് കോൾ ആണ്. |  |
 | `lines.askIdentity` | Am I speaking with {name}? | {name} ആണോ സംസാരിക്കുന്നത്? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | ബുദ്ധിമുട്ടിച്ചതിന് ക്ഷമിക്കണം. നമസ്കാരം. |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | നിങ്ങളുടെ മരുന്നിനെക്കുറിച്ചാണ് വിളിക്കുന്നത്. ഇപ്പോൾ സംസാരിക്കാമോ? |  |
-| `lines.askCallbackWhen` | When should I call back? | ഞാൻ എപ്പോൾ വീണ്ടും വിളിക്കണം? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | ഒരു മിനിറ്റ് സംസാരിക്കാൻ ഇത് പറ്റിയ സമയമാണോ? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | കുഴപ്പമില്ല. ഞാൻ എപ്പോൾ വീണ്ടും വിളിക്കണം? ഉദാഹരണത്തിന്, 30 മിനിറ്റിനുള്ളിൽ. |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ശരി. {minutes} മിനിറ്റിന് ശേഷം ഞാൻ വീണ്ടും വിളിക്കും. |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | നിങ്ങളുടെ {slot} {medicine} ഗുളികകൾ കഴിച്ചോ? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ഇന്ന് നിങ്ങളുടെ {total} ദിവസത്തെ കോഴ്സിലെ {n}ആം ദിവസം. കോഴ്സ് പൂർത്തിയാക്കാൻ ഡോക്ടർ പറഞ്ഞിട്ടുണ്ട്. |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ഇപ്പോൾ കഴിക്കാമോ? {minutes} മിനിറ്റിന് ശേഷം ഞാൻ വീണ്ടും വിളിക്കാം. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ദയവായി ഇപ്പോൾ കഴിക്കൂ. {minutes} മിനിറ്റിന് ശേഷം ഞാൻ വിളിക്കും. |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | നിങ്ങളുടെ {slot} {medicine} ഗുളികയെക്കുറിച്ചാണ് വിളിക്കുന്നത്. |  |
+| `lines.askTaken` | Have you taken it? | നിങ്ങൾ അത് കഴിച്ചോ? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | കുഴപ്പമില്ല. {minutes} മിനിറ്റിന് ശേഷം ഞാൻ വീണ്ടും വിളിക്കട്ടെ? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ഈ ഡോസ് മൂന്ന് തവണ മാറ്റിവെച്ചു. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കുന്നു. |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | ദയവായി ഗുളിക സ്ട്രിപ്പ് നോക്കൂ. ഞാൻ കാത്തിരിക്കാം. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | ക്ഷമിക്കണം. ഒന്നുകൂടി പറയൂ. നിങ്ങളുടെ {slot} ഗുളികകൾ കഴിച്ചോ? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | ക്ഷമിക്കണം, ശരിക്ക് കേട്ടില്ല. നിങ്ങളുടെ {slot} ഗുളികകൾ കഴിച്ചോ? |  |
-| `lines.tabletBox` | Your box says {box}. | നിങ്ങളുടെ പെട്ടിയിൽ {box} എന്ന് ഉണ്ട്. |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | അത് {strip}ലെ {colour} {shape} ഗുളികയാണോ? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | നിങ്ങൾ {time}ന് {slot} ഗുളികകൾ കഴിച്ചു. ശരിയാണോ? അതെ എന്ന് പറയൂ, അല്ലെങ്കിൽ 1 അമർത്തൂ. |  |
-| `lines.confirmed` | Thank you. I have written it down. | നന്ദി. ഞാൻ എഴുതിവെച്ചു. |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | നിങ്ങളുടെ ഗുളികയുടെ സ്ട്രിപ്പ് ഒന്നു നോക്കാമോ? {slot} ഗുളിക ഇല്ലെങ്കിൽ, നിങ്ങൾ അത് കഴിച്ചു. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | ക്ഷമിക്കണം. ഒന്നുകൂടി പറയൂ. നിങ്ങളുടെ {slot} ഗുളിക കഴിച്ചോ? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | ക്ഷമിക്കണം, എനിക്ക് മനസ്സിലായില്ല. നിങ്ങൾ കഴിച്ചോ, അതെ അല്ലെങ്കിൽ ഇല്ല? |  |
+| `lines.justToBeSure` | Just to be sure. | ഒന്ന് ഉറപ്പാക്കട്ടെ. |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | പെട്ടിയിൽ {box} എന്നുള്ള, {strip} സ്ട്രിപ്പിലെ {colour} {shape} ഗുളികയാണോ അത്? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | നിങ്ങൾ {time}ന് നിങ്ങളുടെ {slot} ഗുളിക കഴിച്ചു. ശരിയാണോ? അതെ എന്ന് പറയൂ, അല്ലെങ്കിൽ 1 അമർത്തൂ. |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | നന്ദി {name}. നിങ്ങൾ {medicine} കഴിച്ചതായി ഞാൻ രേഖപ്പെടുത്തി. |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | നിങ്ങളുടെ അടുത്ത ഡോസ് {day} {time}ന് ആണ്. അപ്പോൾ ഞാൻ വിളിക്കും. |  |
+| `lines.goodbye` | Take care. Goodbye. | ശ്രദ്ധിക്കണേ. നമസ്കാരം. |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | ഇത് നിങ്ങളുടെ കോഴ്സിലെ അവസാന ഡോസ് ആയിരുന്നു. ശ്രദ്ധിക്കണേ. നമസ്കാരം. |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | പറഞ്ഞതിന് നന്ദി. ഞാൻ ഇപ്പോൾ തന്നെ നിങ്ങളുടെ നഴ്സിനെ അറിയിക്കുന്നു. |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | സുഖമില്ലെന്ന് കേട്ടതിൽ വിഷമമുണ്ട്. ഞാൻ ഇപ്പോൾ തന്നെ നിങ്ങളുടെ നഴ്സിനെ അറിയിക്കുന്നു. |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | ഗുരുതരമായി തോന്നിയാൽ, ദയവായി 108ൽ വിളിക്കൂ, അല്ലെങ്കിൽ ആശുപത്രിയിൽ പോകൂ. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | കുറച്ച് മിനിറ്റിനുള്ളിൽ ഒരു നഴ്സ് നിങ്ങളെ വിളിക്കും. |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | വളരെ സുഖമില്ലെങ്കിൽ, ഉടനെ 108ൽ വിളിക്കൂ. |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ആരോഗ്യ ചോദ്യങ്ങൾക്ക് എനിക്ക് മറുപടി പറയാനാവില്ല. ഒരു നഴ്സ് നിങ്ങളെ വിളിക്കും. |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | അതിനെക്കുറിച്ച് എനിക്ക് ഉപദേശിക്കാൻ കഴിയില്ല, പക്ഷേ നിങ്ങളെ വിളിക്കാൻ നഴ്സിനോട് പറയാം. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | എന്തുകൊണ്ടാണ് നിർത്തിയതെന്ന് പറയാമോ? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | നന്ദി. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കുന്നു. |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | ദയവായി കീപാഡ് ഉപയോഗിക്കൂ. കഴിച്ചെങ്കിൽ 1. പിന്നീട് വിളിക്കാൻ 2. നഴ്സിന് 3. |  |
-| `lines.key1` | You pressed 1. Taken. | നിങ്ങൾ 1 അമർത്തി. കഴിച്ചു. |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | അതെ എങ്കിൽ 1, ഇല്ല എങ്കിൽ 2 എന്നും അമർത്താം. |  |
+| `lines.key1` | You pressed 1. Thank you. | നിങ്ങൾ 1 അമർത്തി. നന്ദി. |  |
 | `lines.key2` | You pressed 2. Call later. | നിങ്ങൾ 2 അമർത്തി. പിന്നീട് വിളിക്കാം. |  |
 | `lines.key3` | You pressed 3. Nurse. | നിങ്ങൾ 3 അമർത്തി. നഴ്സ്. |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | നിങ്ങൾ 9 അമർത്തി. എല്ലാ വിളികളും നിർത്താൻ വീണ്ടും 9 അമർത്തൂ. |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ശരി. ഞാൻ വിളികൾ നിർത്തുന്നു. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കും. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | എനിക്ക് മറുപടി കിട്ടിയില്ല. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കുന്നു. |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | സമയം കഴിഞ്ഞു. നിങ്ങളുടെ പരിചരണ സംഘത്തെ അറിയിക്കുന്നു. |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | ശ്രദ്ധിക്കൂ. {time}ന് ഞാൻ വീണ്ടും വിളിക്കും. |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ശ്രദ്ധിക്കൂ. ഇത് നിങ്ങളുടെ കോഴ്സിലെ അവസാന ഡോസ് ആണ്. |  |
 
 ### Dose times
 
@@ -681,39 +701,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/mr.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | नमस्कार. मी तुमच्या रुग्णालयातून केअर टेकर बोलत आहे. |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | नमस्कार. मी {hospital} आफ्टर केअरकडून केअर टेकर, एक स्वयंचलित सहायक बोलत आहे. |  |
+| `lines.testCall` | This is a test call. | हा एक टेस्ट कॉल आहे. |  |
 | `lines.askIdentity` | Am I speaking with {name}? | मी {name} यांच्याशी बोलत आहे का? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | त्रास दिल्याबद्दल माफ करा. नमस्कार. |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | मी तुमच्या औषधाबद्दल फोन केला आहे. आता बोलू शकतो का? |  |
-| `lines.askCallbackWhen` | When should I call back? | मी पुन्हा कधी फोन करू? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | एक मिनिट बोलायला ही योग्य वेळ आहे का? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | काही हरकत नाही. मी पुन्हा कधी फोन करू? उदाहरणार्थ, 30 मिनिटांनी. |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ठीक आहे. मी {minutes} मिनिटांनी पुन्हा फोन करेन. |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | तुमच्या {slot} {medicine} गोळ्या घेतल्या का? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | आज तुमच्या {total} दिवसांच्या कोर्सचा {n}वा दिवस आहे. डॉक्टरांनी कोर्स पूर्ण करायला सांगितले आहे. |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | आता घेऊ शकता का? मी {minutes} मिनिटांनी पुन्हा फोन करू शकतो. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | कृपया आताच घ्या. मी {minutes} मिनिटांनी फोन करेन. |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | तुमच्या {slot} {medicine} गोळीबद्दल फोन करत आहे. |  |
+| `lines.askTaken` | Have you taken it? | तुम्ही ती घेतली का? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | काही हरकत नाही. मी {minutes} मिनिटांनी पुन्हा फोन करू का? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | हा डोस तीन वेळा पुढे ढकलला आहे. मी तुमच्या काळजी टीमला सांगत आहे. |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | कृपया तुमच्या गोळ्यांची पट्टी पाहा. मी थांबतो. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | माफ करा. पुन्हा सांगा. तुमच्या {slot} गोळ्या घेतल्या का? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | माफ करा, नीट ऐकू आले नाही. तुमच्या {slot} गोळ्या घेतल्या का? |  |
-| `lines.tabletBox` | Your box says {box}. | तुमच्या डब्यावर {box} लिहिले आहे. |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | ती {strip}मधली {colour} {shape} गोळी होती का? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | तुम्ही {time} वाजता तुमच्या {slot} गोळ्या घेतल्या. बरोबर आहे का? हो म्हणा किंवा 1 दाबा. |  |
-| `lines.confirmed` | Thank you. I have written it down. | धन्यवाद. मी लिहून घेतले आहे. |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | तुमची गोळ्यांची पट्टी बघाल का? पट्टीत {slot} गोळीची जागा रिकामी असेल, तर तुम्ही ती घेतली आहे. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | माफ करा. पुन्हा सांगा. तुमची {slot} गोळी घेतली का? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | माफ करा, मला समजले नाही. तुम्ही घेतली, हो की नाही? |  |
+| `lines.justToBeSure` | Just to be sure. | फक्त खात्री करून घेतो. |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | डब्यावर {box} असलेली, {strip} पट्टीतली {colour} {shape} गोळी आहे का ती? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | तुम्ही {time} वाजता तुमची {slot} गोळी घेतली. बरोबर आहे का? हो म्हणा किंवा 1 दाबा. |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | धन्यवाद {name}. तुम्ही {medicine} घेतल्याची मी नोंद केली आहे. |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | तुमचा पुढचा डोस {day} {time} वाजता आहे. मी तेव्हा फोन करेन. |  |
+| `lines.goodbye` | Take care. Goodbye. | काळजी घ्या. नमस्कार. |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | हा तुमच्या कोर्सचा शेवटचा डोस होता. काळजी घ्या. नमस्कार. |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | सांगितल्याबद्दल धन्यवाद. मी आत्ताच तुमच्या नर्सला कळवत आहे. |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | तुमची तब्येत बरी नाही हे ऐकून वाईट वाटले. मी आत्ताच तुमच्या नर्सला कळवत आहे. |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | गंभीर वाटल्यास, कृपया 108 वर फोन करा किंवा रुग्णालयात जा. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | काही मिनिटांत एक नर्स तुम्हाला फोन करेल. |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | खूप बरे वाटत नसेल, तर आत्ताच 108 वर फोन करा. |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | मी आरोग्याच्या प्रश्नांची उत्तरे देऊ शकत नाही. एक नर्स तुम्हाला फोन करेल. |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | त्याबद्दल मी सल्ला देऊ शकत नाही, पण तुमच्या नर्सला तुम्हाला फोन करायला सांगतो. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | तुम्ही का थांबवले ते सांगाल का? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | धन्यवाद. मी तुमच्या काळजी टीमला सांगत आहे. |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | कृपया कीपॅड वापरा. घेतल्या असतील तर 1. नंतर फोनसाठी 2. नर्ससाठी 3. |  |
-| `lines.key1` | You pressed 1. Taken. | तुम्ही 1 दाबले. घेतले. |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | तुम्ही हो साठी 1, किंवा नाही साठी 2 सुद्धा दाबू शकता. |  |
+| `lines.key1` | You pressed 1. Thank you. | तुम्ही 1 दाबले. धन्यवाद. |  |
 | `lines.key2` | You pressed 2. Call later. | तुम्ही 2 दाबले. नंतर फोन. |  |
 | `lines.key3` | You pressed 3. Nurse. | तुम्ही 3 दाबले. नर्स. |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | तुम्ही 9 दाबले. सर्व फोन बंद करण्यासाठी पुन्हा 9 दाबा. |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ठीक आहे. मी फोन बंद करतो. तुमच्या काळजी टीमला कळवले जाईल. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | मला उत्तर मिळाले नाही. मी तुमच्या काळजी टीमला सांगत आहे. |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | वेळ संपली. मी तुमच्या काळजी टीमला सांगत आहे. |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | काळजी घ्या. मी {time} वाजता पुन्हा फोन करेन. |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | काळजी घ्या. हा तुमच्या कोर्सचा शेवटचा डोस होता. |  |
 
 ### Dose times
 
@@ -808,39 +832,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/bn.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | নমস্কার। আমি আপনার হাসপাতাল থেকে কেয়ার টেকার বলছি। |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | নমস্কার। আমি {hospital} আফটার কেয়ার থেকে কেয়ার টেকার, একটি স্বয়ংক্রিয় সহকারী। |  |
+| `lines.testCall` | This is a test call. | এটি একটি টেস্ট কল। |  |
 | `lines.askIdentity` | Am I speaking with {name}? | আমি কি {name}-এর সঙ্গে কথা বলছি? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | বিরক্ত করার জন্য দুঃখিত। নমস্কার। |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | আপনার ওষুধের ব্যাপারে ফোন করেছি। এখন কথা বলা যাবে? |  |
-| `lines.askCallbackWhen` | When should I call back? | আমি কখন আবার ফোন করব? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | এক মিনিট কথা বলার জন্য এটা কি ঠিক সময়? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | কোনো অসুবিধা নেই। আমি কখন আবার ফোন করব? যেমন, 30 মিনিট পরে। |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ঠিক আছে। আমি {minutes} মিনিট পরে আবার ফোন করব। |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | আপনার {slot} {medicine} ওষুধ খেয়েছেন? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | আজ আপনার {total} দিনের কোর্সের {n} নম্বর দিন। ডাক্তার কোর্স শেষ করতে বলেছেন। |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | এখন খেতে পারবেন? আমি {minutes} মিনিট পরে আবার ফোন করতে পারি। |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | দয়া করে এখনই খেয়ে নিন। আমি {minutes} মিনিট পরে ফোন করব। |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | আপনার {slot} {medicine} ট্যাবলেটের ব্যাপারে ফোন করছি। |  |
+| `lines.askTaken` | Have you taken it? | আপনি কি সেটা খেয়েছেন? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | ঠিক আছে। আমি কি {minutes} মিনিট পরে আবার ফোন করব? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | এই ডোজ তিনবার পিছিয়েছে। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | দয়া করে আপনার ওষুধের পাতা দেখুন। আমি অপেক্ষা করছি। |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | দুঃখিত। আবার বলুন। আপনার {slot} ওষুধ খেয়েছেন? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | দুঃখিত, ঠিক শুনতে পাইনি। আপনার {slot} ওষুধ খেয়েছেন? |  |
-| `lines.tabletBox` | Your box says {box}. | আপনার বাক্সে {box} লেখা আছে। |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | সেটা কি {strip}-এর {colour} {shape} ওষুধ ছিল? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | আপনি {time}টায় আপনার {slot} ওষুধ খেয়েছেন। ঠিক তো? হ্যাঁ বলুন বা 1 টিপুন। |  |
-| `lines.confirmed` | Thank you. I have written it down. | ধন্যবাদ। আমি লিখে রাখলাম। |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | আপনার ওষুধের পাতাটা একটু দেখবেন? {slot} ট্যাবলেটটি না থাকলে, আপনি সেটা খেয়েছেন। |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | দুঃখিত। আবার বলুন। আপনার {slot} ওষুধ খেয়েছেন? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | দুঃখিত, আমি বুঝতে পারিনি। আপনি খেয়েছেন, হ্যাঁ নাকি না? |  |
+| `lines.justToBeSure` | Just to be sure. | শুধু নিশ্চিত হওয়ার জন্য। |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | এটা কি {strip} পাতার {colour} {shape} ট্যাবলেট, বাক্সে {box} লেখা? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | আপনি {time}-এ আপনার {slot} ট্যাবলেট খেয়েছেন। ঠিক তো? হ্যাঁ বলুন অথবা 1 টিপুন। |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | ধন্যবাদ {name}। আপনি {medicine} খেয়েছেন, আমি লিখে রাখলাম। |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | আপনার পরের ডোজ {day} {time}-এ। তখন আমি ফোন করব। |  |
+| `lines.goodbye` | Take care. Goodbye. | ভালো থাকবেন। নমস্কার। |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | এটাই ছিল আপনার কোর্সের শেষ ডোজ। ভালো থাকবেন। নমস্কার। |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | জানানোর জন্য ধন্যবাদ। আমি এখনই আপনার নার্সকে জানাচ্ছি। |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | আপনি অসুস্থ শুনে খারাপ লাগছে। আমি এখনই আপনার নার্সকে জানাচ্ছি। |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | গুরুতর মনে হলে, দয়া করে 108-এ ফোন করুন বা হাসপাতালে যান। |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | কয়েক মিনিটের মধ্যে একজন নার্স আপনাকে ফোন করবেন। |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | খুব অসুস্থ লাগলে, এখনই 108-এ ফোন করুন। |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | স্বাস্থ্যের প্রশ্নের উত্তর আমি দিতে পারি না। একজন নার্স আপনাকে ফোন করবেন। |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | এ বিষয়ে আমি পরামর্শ দিতে পারি না, তবে আপনার নার্সকে ফোন করতে বলব। |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | কেন বন্ধ করলেন, বলবেন? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | ধন্যবাদ। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | দয়া করে কীপ্যাড ব্যবহার করুন। খেয়ে থাকলে 1। পরে ফোনের জন্য 2। নার্সের জন্য 3। |  |
-| `lines.key1` | You pressed 1. Taken. | আপনি 1 টিপেছেন। খেয়েছেন। |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | আপনি হ্যাঁ-এর জন্য 1, অথবা না-এর জন্য 2-ও টিপতে পারেন। |  |
+| `lines.key1` | You pressed 1. Thank you. | আপনি 1 টিপেছেন। ধন্যবাদ। |  |
 | `lines.key2` | You pressed 2. Call later. | আপনি 2 টিপেছেন। পরে ফোন। |  |
 | `lines.key3` | You pressed 3. Nurse. | আপনি 3 টিপেছেন। নার্স। |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | আপনি 9 টিপেছেন। সব ফোন বন্ধ করতে আবার 9 টিপুন। |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ঠিক আছে। আমি ফোন বন্ধ করছি। আপনার চিকিৎসা দলকে জানানো হবে। |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | আমি উত্তর পাইনি। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | সময় শেষ। আপনার চিকিৎসা দলকে জানাচ্ছি। |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | ভালো থাকবেন। আমি {time}টায় আবার ফোন করব। |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ভালো থাকবেন। এটাই আপনার কোর্সের শেষ ডোজ। |  |
 
 ### Dose times
 
@@ -935,39 +963,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/gu.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | નમસ્તે. હું તમારી હોસ્પિટલમાંથી કેર ટેકર બોલું છું. |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | નમસ્તે. હું {hospital} આફ્ટર કેરથી કેર ટેકર, એક ઓટોમેટેડ સહાયક છું. |  |
+| `lines.testCall` | This is a test call. | આ એક ટેસ્ટ કૉલ છે. |  |
 | `lines.askIdentity` | Am I speaking with {name}? | શું હું {name} સાથે વાત કરું છું? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | તકલીફ બદલ માફ કરશો. આવજો. |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | હું તમારી દવા વિશે ફોન કરું છું. અત્યારે વાત થઈ શકે? |  |
-| `lines.askCallbackWhen` | When should I call back? | હું ફરી ક્યારે ફોન કરું? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | શું એક મિનિટ વાત કરવા માટે આ યોગ્ય સમય છે? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | કોઈ વાંધો નહીં. હું ફરી ક્યારે ફોન કરું? જેમ કે, 30 મિનિટમાં. |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | સારું. હું {minutes} મિનિટ પછી ફરી ફોન કરીશ. |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | તમારી {slot} {medicine} ગોળીઓ લીધી? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | આજે તમારા {total} દિવસના કોર્સનો {n}મો દિવસ છે. ડૉક્ટરે કોર્સ પૂરો કરવા કહ્યું છે. |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | હમણાં લઈ શકશો? હું {minutes} મિનિટ પછી ફરી ફોન કરી શકું. |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | કૃપા કરીને હમણાં જ લઈ લો. હું {minutes} મિનિટ પછી ફોન કરીશ. |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | તમારી {slot} {medicine} ગોળી વિશે ફોન કરું છું. |  |
+| `lines.askTaken` | Have you taken it? | શું તમે તે લીધી? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | કોઈ વાંધો નહીં. શું હું {minutes} મિનિટ પછી ફરી ફોન કરું? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | આ ડોઝ ત્રણ વાર પાછળ ગયો છે. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | કૃપા કરીને ગોળીની પટ્ટી જુઓ. હું રાહ જોઉં છું. |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | માફ કરશો. ફરી કહો. તમારી {slot} ગોળીઓ લીધી? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | માફ કરશો, બરાબર સંભળાયું નહીં. તમારી {slot} ગોળીઓ લીધી? |  |
-| `lines.tabletBox` | Your box says {box}. | તમારા ડબ્બા પર {box} લખેલું છે. |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | શું તે {strip}માંની {colour} {shape} ગોળી હતી? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | તમે {time} વાગ્યે તમારી {slot} ગોળીઓ લીધી. બરાબર છે? હા કહો અથવા 1 દબાવો. |  |
-| `lines.confirmed` | Thank you. I have written it down. | આભાર. મેં લખી લીધું છે. |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | શું તમે ગોળીની પટ્ટી જોઈ શકો? {slot} ગોળી ન હોય, તો તમે તે લઈ લીધી છે. |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | માફ કરશો. ફરી કહો. તમારી {slot} ગોળી લીધી? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | માફ કરશો, મને સમજાયું નહીં. તમે લીધી, હા કે ના? |  |
+| `lines.justToBeSure` | Just to be sure. | ફક્ત ખાતરી કરવા માટે. |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | શું તે {strip} પટ્ટીમાંની {colour} {shape} ગોળી છે, જેના ડબ્બા પર {box} લખ્યું છે? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | તમે {time} વાગ્યે તમારી {slot} ગોળી લીધી. બરાબર છે? હા કહો અથવા 1 દબાવો. |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | આભાર {name}. તમે {medicine} લીધી છે, એ મેં નોંધી લીધું છે. |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | તમારો આગલો ડોઝ {day} {time} વાગ્યે છે. ત્યારે હું ફોન કરીશ. |  |
+| `lines.goodbye` | Take care. Goodbye. | ધ્યાન રાખજો. આવજો. |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | આ તમારા કોર્સનો છેલ્લો ડોઝ હતો. ધ્યાન રાખજો. આવજો. |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | જણાવવા બદલ આભાર. હું હમણાં જ તમારી નર્સને જણાવું છું. |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | તમારી તબિયત સારી નથી એ સાંભળીને દુઃખ થયું. હું હમણાં જ તમારી નર્સને જણાવું છું. |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | ગંભીર લાગે, તો કૃપા કરીને 108 પર ફોન કરો અથવા હોસ્પિટલ જાઓ. |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | થોડી મિનિટોમાં એક નર્સ તમને ફોન કરશે. |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | બહુ તકલીફ હોય તો, હમણાં જ 108 પર ફોન કરો. |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | હું આરોગ્યના પ્રશ્નોના જવાબ આપી શકતો નથી. એક નર્સ તમને ફોન કરશે. |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | એ વિશે હું સલાહ આપી શકતો નથી, પણ તમારી નર્સને તમને ફોન કરવા કહીશ. |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | તમે કેમ બંધ કર્યું તે કહેશો? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | આભાર. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | કૃપા કરીને કીપેડ વાપરો. લીધી હોય તો 1. પછી ફોન માટે 2. નર્સ માટે 3. |  |
-| `lines.key1` | You pressed 1. Taken. | તમે 1 દબાવ્યું. લીધી. |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | તમે હા માટે 1, અથવા ના માટે 2 પણ દબાવી શકો છો. |  |
+| `lines.key1` | You pressed 1. Thank you. | તમે 1 દબાવ્યું. આભાર. |  |
 | `lines.key2` | You pressed 2. Call later. | તમે 2 દબાવ્યું. પછી ફોન. |  |
 | `lines.key3` | You pressed 3. Nurse. | તમે 3 દબાવ્યું. નર્સ. |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | તમે 9 દબાવ્યું. બધા ફોન બંધ કરવા ફરી 9 દબાવો. |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | સારું. હું ફોન બંધ કરું છું. તમારી સંભાળ ટીમને જણાવવામાં આવશે. |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | મને જવાબ મળ્યો નહીં. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | સમય પૂરો થયો. હું તમારી સંભાળ ટીમને જણાવું છું. |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | ધ્યાન રાખજો. હું {time} વાગ્યે ફરી ફોન કરીશ. |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ધ્યાન રાખજો. આ તમારા કોર્સનો છેલ્લો ડોઝ હતો. |  |
 
 ### Dose times
 
@@ -1062,39 +1094,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/pa.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | ਸਤ ਸ੍ਰੀ ਅਕਾਲ। ਮੈਂ ਤੁਹਾਡੇ ਹਸਪਤਾਲ ਤੋਂ ਕੇਅਰ ਟੇਕਰ ਬੋਲ ਰਿਹਾ ਹਾਂ। |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | ਸਤ ਸ੍ਰੀ ਅਕਾਲ। ਮੈਂ {hospital} ਆਫ਼ਟਰ ਕੇਅਰ ਤੋਂ ਕੇਅਰ ਟੇਕਰ ਹਾਂ, ਇੱਕ ਆਟੋਮੇਟਿਡ ਸਹਾਇਕ। |  |
+| `lines.testCall` | This is a test call. | ਇਹ ਇੱਕ ਟੈਸਟ ਕਾਲ ਹੈ। |  |
 | `lines.askIdentity` | Am I speaking with {name}? | ਕੀ ਮੈਂ {name} ਜੀ ਨਾਲ ਗੱਲ ਕਰ ਰਿਹਾ ਹਾਂ? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | ਤਕਲੀਫ਼ ਲਈ ਮਾਫ਼ ਕਰਨਾ। ਸਤ ਸ੍ਰੀ ਅਕਾਲ। |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | ਮੈਂ ਤੁਹਾਡੀ ਦਵਾਈ ਬਾਰੇ ਫ਼ੋਨ ਕੀਤਾ ਹੈ। ਕੀ ਹੁਣ ਗੱਲ ਹੋ ਸਕਦੀ ਹੈ? |  |
-| `lines.askCallbackWhen` | When should I call back? | ਮੈਂ ਦੁਬਾਰਾ ਕਦੋਂ ਫ਼ੋਨ ਕਰਾਂ? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | ਕੀ ਇੱਕ ਮਿੰਟ ਗੱਲ ਕਰਨ ਲਈ ਇਹ ਠੀਕ ਸਮਾਂ ਹੈ? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | ਕੋਈ ਗੱਲ ਨਹੀਂ। ਮੈਂ ਦੁਬਾਰਾ ਕਦੋਂ ਫ਼ੋਨ ਕਰਾਂ? ਜਿਵੇਂ, 30 ਮਿੰਟ ਵਿੱਚ। |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ਠੀਕ ਹੈ। ਮੈਂ {minutes} ਮਿੰਟ ਬਾਅਦ ਦੁਬਾਰਾ ਫ਼ੋਨ ਕਰਾਂਗਾ। |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | ਕੀ ਤੁਸੀਂ ਆਪਣੀਆਂ {slot} {medicine} ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ਅੱਜ ਤੁਹਾਡੇ {total} ਦਿਨਾਂ ਦੇ ਕੋਰਸ ਦਾ {n}ਵਾਂ ਦਿਨ ਹੈ। ਡਾਕਟਰ ਨੇ ਕੋਰਸ ਪੂਰਾ ਕਰਨ ਲਈ ਕਿਹਾ ਹੈ। |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ਕੀ ਤੁਸੀਂ ਹੁਣ ਲੈ ਸਕਦੇ ਹੋ? ਮੈਂ {minutes} ਮਿੰਟ ਬਾਅਦ ਦੁਬਾਰਾ ਫ਼ੋਨ ਕਰ ਸਕਦਾ ਹਾਂ। |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ਕਿਰਪਾ ਕਰਕੇ ਹੁਣੇ ਲੈ ਲਓ। ਮੈਂ {minutes} ਮਿੰਟ ਬਾਅਦ ਫ਼ੋਨ ਕਰਾਂਗਾ। |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | ਮੈਂ ਤੁਹਾਡੀ {slot} {medicine} ਗੋਲੀ ਬਾਰੇ ਫ਼ੋਨ ਕਰ ਰਿਹਾ ਹਾਂ। |  |
+| `lines.askTaken` | Have you taken it? | ਕੀ ਤੁਸੀਂ ਉਹ ਲੈ ਲਈ? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | ਕੋਈ ਗੱਲ ਨਹੀਂ। ਕੀ ਮੈਂ {minutes} ਮਿੰਟ ਬਾਅਦ ਦੁਬਾਰਾ ਫ਼ੋਨ ਕਰਾਂ? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ਇਹ ਖੁਰਾਕ ਤਿੰਨ ਵਾਰ ਅੱਗੇ ਪਾਈ ਗਈ ਹੈ। ਮੈਂ ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | ਕਿਰਪਾ ਕਰਕੇ ਗੋਲੀਆਂ ਦੀ ਪੱਤੀ ਵੇਖੋ। ਮੈਂ ਉਡੀਕ ਕਰਦਾ ਹਾਂ। |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | ਮਾਫ਼ ਕਰਨਾ। ਦੁਬਾਰਾ ਦੱਸੋ। ਕੀ ਤੁਸੀਂ ਆਪਣੀਆਂ {slot} ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | ਮਾਫ਼ ਕਰਨਾ, ਠੀਕ ਸੁਣਾਈ ਨਹੀਂ ਦਿੱਤਾ। ਕੀ ਤੁਸੀਂ ਆਪਣੀਆਂ {slot} ਗੋਲੀਆਂ ਲੈ ਲਈਆਂ? |  |
-| `lines.tabletBox` | Your box says {box}. | ਤੁਹਾਡੇ ਡੱਬੇ ਉੱਤੇ {box} ਲਿਖਿਆ ਹੈ। |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | ਕੀ ਉਹ {strip} ਵਾਲੀ {colour} {shape} ਗੋਲੀ ਸੀ? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | ਤੁਸੀਂ {time} ਵਜੇ ਆਪਣੀਆਂ {slot} ਗੋਲੀਆਂ ਲਈਆਂ। ਕੀ ਇਹ ਠੀਕ ਹੈ? ਹਾਂ ਕਹੋ ਜਾਂ 1 ਦਬਾਓ। |  |
-| `lines.confirmed` | Thank you. I have written it down. | ਧੰਨਵਾਦ। ਮੈਂ ਲਿਖ ਲਿਆ ਹੈ। |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | ਕੀ ਤੁਸੀਂ ਆਪਣੀ ਗੋਲੀਆਂ ਦੀ ਪੱਟੀ ਦੇਖ ਸਕਦੇ ਹੋ? ਜੇ {slot} ਗੋਲੀ ਨਹੀਂ ਹੈ, ਤਾਂ ਤੁਸੀਂ ਲੈ ਲਈ ਹੈ। |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | ਮਾਫ਼ ਕਰਨਾ। ਦੁਬਾਰਾ ਦੱਸੋ। ਕੀ ਤੁਸੀਂ ਆਪਣੀ {slot} ਗੋਲੀ ਲੈ ਲਈ? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | ਮਾਫ਼ ਕਰਨਾ, ਮੈਨੂੰ ਸਮਝ ਨਹੀਂ ਆਇਆ। ਤੁਸੀਂ ਲੈ ਲਈ, ਹਾਂ ਜਾਂ ਨਹੀਂ? |  |
+| `lines.justToBeSure` | Just to be sure. | ਬੱਸ ਪੱਕਾ ਕਰਨ ਲਈ। |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | ਕੀ ਉਹ {strip} ਪੱਟੀ ਵਾਲੀ {colour} {shape} ਗੋਲੀ ਹੈ, ਡੱਬੇ ਉੱਤੇ {box} ਲਿਖਿਆ? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | ਤੁਸੀਂ {time} ਵਜੇ ਆਪਣੀ {slot} ਗੋਲੀ ਲਈ। ਕੀ ਇਹ ਠੀਕ ਹੈ? ਹਾਂ ਕਹੋ ਜਾਂ 1 ਦਬਾਓ। |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | ਧੰਨਵਾਦ {name} ਜੀ। ਮੈਂ ਨੋਟ ਕਰ ਲਿਆ ਹੈ ਕਿ ਤੁਸੀਂ {medicine} ਲੈ ਲਈ ਹੈ। |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | ਤੁਹਾਡੀ ਅਗਲੀ ਖੁਰਾਕ {day} {time} ਵਜੇ ਹੈ। ਮੈਂ ਉਦੋਂ ਫ਼ੋਨ ਕਰਾਂਗਾ। |  |
+| `lines.goodbye` | Take care. Goodbye. | ਆਪਣਾ ਧਿਆਨ ਰੱਖਣਾ। ਸਤ ਸ੍ਰੀ ਅਕਾਲ। |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | ਇਹ ਤੁਹਾਡੇ ਕੋਰਸ ਦੀ ਆਖਰੀ ਖੁਰਾਕ ਸੀ। ਆਪਣਾ ਧਿਆਨ ਰੱਖਣਾ। ਸਤ ਸ੍ਰੀ ਅਕਾਲ। |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | ਦੱਸਣ ਲਈ ਧੰਨਵਾਦ। ਮੈਂ ਹੁਣੇ ਤੁਹਾਡੀ ਨਰਸ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | ਤੁਹਾਡੀ ਤਬੀਅਤ ਠੀਕ ਨਹੀਂ, ਇਹ ਸੁਣ ਕੇ ਦੁੱਖ ਹੋਇਆ। ਮੈਂ ਹੁਣੇ ਤੁਹਾਡੀ ਨਰਸ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | ਜੇ ਗੰਭੀਰ ਲੱਗੇ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ 108 ਤੇ ਫ਼ੋਨ ਕਰੋ ਜਾਂ ਹਸਪਤਾਲ ਜਾਓ। |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | ਕੁਝ ਹੀ ਮਿੰਟਾਂ ਵਿੱਚ ਇੱਕ ਨਰਸ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਕਰੇਗੀ। |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | ਜੇ ਤਬੀਅਤ ਬਹੁਤ ਖ਼ਰਾਬ ਹੈ, ਤਾਂ ਹੁਣੇ 108 ਤੇ ਫ਼ੋਨ ਕਰੋ। |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ਮੈਂ ਸਿਹਤ ਦੇ ਸਵਾਲਾਂ ਦਾ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦਾ। ਇੱਕ ਨਰਸ ਤੁਹਾਨੂੰ ਫ਼ੋਨ ਕਰੇਗੀ। |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | ਇਸ ਬਾਰੇ ਮੈਂ ਸਲਾਹ ਨਹੀਂ ਦੇ ਸਕਦਾ। ਮੈਂ ਤੁਹਾਡੀ ਨਰਸ ਨੂੰ ਫ਼ੋਨ ਕਰਨ ਲਈ ਕਹਾਂਗਾ। |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | ਕੀ ਤੁਸੀਂ ਦੱਸ ਸਕਦੇ ਹੋ ਕਿ ਤੁਸੀਂ ਕਿਉਂ ਬੰਦ ਕੀਤੀ? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | ਧੰਨਵਾਦ। ਮੈਂ ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | ਕਿਰਪਾ ਕਰਕੇ ਕੀਪੈਡ ਵਰਤੋ। ਲੈ ਲਈ ਤਾਂ 1। ਬਾਅਦ ਵਿੱਚ ਫ਼ੋਨ ਲਈ 2। ਨਰਸ ਲਈ 3। |  |
-| `lines.key1` | You pressed 1. Taken. | ਤੁਸੀਂ 1 ਦਬਾਇਆ। ਲੈ ਲਈ। |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | ਤੁਸੀਂ ਹਾਂ ਲਈ 1, ਜਾਂ ਨਹੀਂ ਲਈ 2 ਵੀ ਦਬਾ ਸਕਦੇ ਹੋ। |  |
+| `lines.key1` | You pressed 1. Thank you. | ਤੁਸੀਂ 1 ਦਬਾਇਆ। ਧੰਨਵਾਦ। |  |
 | `lines.key2` | You pressed 2. Call later. | ਤੁਸੀਂ 2 ਦਬਾਇਆ। ਬਾਅਦ ਵਿੱਚ ਫ਼ੋਨ। |  |
 | `lines.key3` | You pressed 3. Nurse. | ਤੁਸੀਂ 3 ਦਬਾਇਆ। ਨਰਸ। |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | ਤੁਸੀਂ 9 ਦਬਾਇਆ। ਸਾਰੇ ਫ਼ੋਨ ਬੰਦ ਕਰਨ ਲਈ ਦੁਬਾਰਾ 9 ਦਬਾਓ। |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ਠੀਕ ਹੈ। ਮੈਂ ਫ਼ੋਨ ਬੰਦ ਕਰ ਰਿਹਾ ਹਾਂ। ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸਿਆ ਜਾਵੇਗਾ। |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | ਮੈਨੂੰ ਜਵਾਬ ਨਹੀਂ ਮਿਲਿਆ। ਮੈਂ ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | ਸਮਾਂ ਖ਼ਤਮ ਹੋ ਗਿਆ। ਮੈਂ ਤੁਹਾਡੀ ਦੇਖਭਾਲ ਟੀਮ ਨੂੰ ਦੱਸ ਰਿਹਾ ਹਾਂ। |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | ਆਪਣਾ ਖ਼ਿਆਲ ਰੱਖਣਾ। ਮੈਂ {time} ਵਜੇ ਦੁਬਾਰਾ ਫ਼ੋਨ ਕਰਾਂਗਾ। |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ਆਪਣਾ ਖ਼ਿਆਲ ਰੱਖਣਾ। ਇਹ ਤੁਹਾਡੇ ਕੋਰਸ ਦੀ ਆਖ਼ਰੀ ਖੁਰਾਕ ਸੀ। |  |
 
 ### Dose times
 
@@ -1189,39 +1225,43 @@ Files: call lines in `server/script/dose-call.js`, the rest in `server/lang/or.j
 
 | Key | English | Current text | OK? |
 | --- | --- | --- | --- |
-| `lines.hello` | Hello. This is Care Taker, calling from your hospital. | ନମସ୍କାର। ମୁଁ ଆପଣଙ୍କ ହସ୍ପିଟାଲରୁ କେୟାର ଟେକର କହୁଛି। |  |
+| `lines.hello` | Hello. This is Care Taker, an automated assistant from {hospital} after-care. | ନମସ୍କାର। ମୁଁ {hospital} ଆଫ୍ଟର କେୟାରରୁ କେୟାର ଟେକର, ଜଣେ ସ୍ୱୟଂଚାଳିତ ସହାୟକ। |  |
+| `lines.testCall` | This is a test call. | ଏହା ଏକ ଟେଷ୍ଟ କଲ। |  |
 | `lines.askIdentity` | Am I speaking with {name}? | ମୁଁ କଣ {name}ଙ୍କ ସହ କଥା ହେଉଛି? |  |
 | `lines.wrongPerson` | Sorry to trouble you. Goodbye. | ଅସୁବିଧା ପାଇଁ କ୍ଷମା କରିବେ। ନମସ୍କାର। |  |
-| `lines.askConsent` | I am calling about your medicine. Is this a good time? | ମୁଁ ଆପଣଙ୍କ ଔଷଧ ବିଷୟରେ ଫୋନ କରିଛି। ଏବେ କଥା ହୋଇପାରିବ କି? |  |
-| `lines.askCallbackWhen` | When should I call back? | ମୁଁ ପୁଣି କେବେ ଫୋନ କରିବି? |  |
+| `lines.askConsent` | Is this a good time to talk for a minute? | ଏକ ମିନିଟ କଥା ହେବା ପାଇଁ ଏହା ଠିକ ସମୟ କି? |  |
+| `lines.askCallbackWhen` | No problem. When should I call back? For example, in 30 minutes. | କିଛି ଅସୁବିଧା ନାହିଁ। ମୁଁ ପୁଣି କେବେ ଫୋନ କରିବି? ଯେମିତି, 30 ମିନିଟ ପରେ। |  |
 | `lines.postponeOk` | Okay. I will call you again in {minutes} minutes. | ଠିକ ଅଛି। ମୁଁ {minutes} ମିନିଟ ପରେ ପୁଣି ଫୋନ କରିବି। |  |
-| `lines.askTaken` | Have you taken your {slot} {medicine} tablets? | ଆପଣଙ୍କ {slot} {medicine} ଔଷଧ ଖାଇଲେଣି କି? |  |
 | `lines.progress` | You are on day {n} of {total}. Your doctor asked you to complete the course. | ଆଜି ଆପଣଙ୍କ {total} ଦିନର କୋର୍ସର {n} ନମ୍ବର ଦିନ। ଡାକ୍ତର କୋର୍ସ ଶେଷ କରିବାକୁ କହିଛନ୍ତି। |  |
-| `lines.offerLater` | Can you take it now? I can call back in {minutes} minutes. | ଏବେ ଖାଇପାରିବେ କି? ମୁଁ {minutes} ମିନିଟ ପରେ ପୁଣି ଫୋନ କରିପାରେ। |  |
-| `lines.takeNow` | Please take it now. I will call back in {minutes} minutes to check. | ଦୟାକରି ଏବେ ହିଁ ଖାଇଦିଅନ୍ତୁ। ମୁଁ {minutes} ମିନିଟ ପରେ ଫୋନ କରିବି। |  |
+| `lines.aboutDose` | I am calling about your {slot} {medicine} tablet. | ମୁଁ ଆପଣଙ୍କ {slot} {medicine} ଟାବଲେଟ ବିଷୟରେ ଫୋନ କରୁଛି। |  |
+| `lines.askTaken` | Have you taken it? | ଆପଣ ତାହା ଖାଇଲେଣି କି? |  |
+| `lines.offerLater` | That is okay. Shall I call again in {minutes} minutes? | ଠିକ ଅଛି। ମୁଁ {minutes} ମିନିଟ ପରେ ପୁଣି ଫୋନ କରିବି କି? |  |
 | `lines.postponeLimit` | We have moved this dose three times. I am telling your care team. | ଏହି ଡୋଜ ତିନି ଥର ଘୁଞ୍ଚିଲାଣି। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
-| `lines.checkStrip` | Please look at your tablet strip. I will wait. | ଦୟାକରି ଆପଣଙ୍କ ଔଷଧ ପତା ଦେଖନ୍ତୁ। ମୁଁ ଅପେକ୍ଷା କରୁଛି। |  |
-| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablets? | କ୍ଷମା କରିବେ। ପୁଣି କୁହନ୍ତୁ। ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେଣି କି? |  |
-| `lines.unclear` | Sorry, I did not hear that clearly. Have you taken your {slot} tablets? | କ୍ଷମା କରିବେ, ଠିକ ଶୁଣିପାରିଲି ନାହିଁ। ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେଣି କି? |  |
-| `lines.tabletBox` | Your box says {box}. | ଆପଣଙ୍କ ବାକ୍ସରେ {box} ଲେଖାଅଛି। |  |
-| `lines.tabletCheck` | Was it the {colour} {shape} tablet, from the {strip}? | ତାହା କଣ {strip}ର {colour} {shape} ଔଷଧ ଥିଲା? |  |
-| `lines.readback` | You took your {slot} tablets at {time}. Is that right? Say yes or press 1. | ଆପଣ {time}ରେ ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେ। ଠିକ୍ ତ? ହଁ କୁହନ୍ତୁ କିମ୍ବା 1 ଦବାନ୍ତୁ। |  |
-| `lines.confirmed` | Thank you. I have written it down. | ଧନ୍ୟବାଦ। ମୁଁ ଲେଖି ରଖିଲି। |  |
+| `lines.checkStrip` | Could you check your strip? If the {slot} tablet is missing, you have taken it. | ଆପଣ ଟାବଲେଟ ଷ୍ଟ୍ରିପଟି ଦେଖିପାରିବେ କି? {slot} ଟାବଲେଟ ନଥିଲେ, ଆପଣ ତାହା ଖାଇସାରିଛନ୍ତି। |  |
+| `lines.askAgain` | Sorry. Please tell me again. Have you taken your {slot} tablet? | କ୍ଷମା କରିବେ। ପୁଣି କୁହନ୍ତୁ। ଆପଣଙ୍କ {slot} ଔଷଧ ଖାଇଲେଣି କି? |  |
+| `lines.unclear` | Sorry, I did not catch that. Did you take it, yes or no? | କ୍ଷମା କରିବେ, ମୁଁ ବୁଝିପାରିଲି ନାହିଁ। ଆପଣ ଖାଇଲେଣି, ହଁ ନା ନାହିଁ? |  |
+| `lines.justToBeSure` | Just to be sure. | କେବଳ ନିଶ୍ଚିତ ହେବା ପାଇଁ। |  |
+| `lines.tabletCheck` | Is it the {colour} {shape} tablet from the {strip} strip, {box} on the box? | ତାହା କଣ {strip} ଷ୍ଟ୍ରିପର {colour} {shape} ଟାବଲେଟ, ଯାହାର ବାକ୍ସରେ {box} ଲେଖାଅଛି? |  |
+| `lines.readback` | You took your {slot} tablet at {time}. Is that right? Say yes or press 1. | ଆପଣ {time}ରେ ଆପଣଙ୍କ {slot} ଟାବଲେଟ ଖାଇଲେ। ଏହା ଠିକ କି? ହଁ କୁହନ୍ତୁ କିମ୍ବା 1 ଦବାନ୍ତୁ। |  |
+| `lines.confirmed` | Thank you, {name}. I have noted you took your {medicine}. | ଧନ୍ୟବାଦ {name}। ଆପଣ {medicine} ଖାଇଛନ୍ତି ବୋଲି ମୁଁ ଲେଖି ରଖିଲି। |  |
+| `lines.nextDose` | Your next dose is {day} at {time}. I will call you then. | ଆପଣଙ୍କ ପରବର୍ତ୍ତୀ ଡୋଜ {day} {time}ରେ। ମୁଁ ସେତେବେଳେ ଫୋନ କରିବି। |  |
+| `lines.goodbye` | Take care. Goodbye. | ନିଜର ଯତ୍ନ ନେବେ। ନମସ୍କାର। |  |
+| `lines.goodbyeDone` | That was the last dose of your course. Take care. Goodbye. | ଏହା ଆପଣଙ୍କ କୋର୍ସର ଶେଷ ଡୋଜ ଥିଲା। ନିଜର ଯତ୍ନ ନେବେ। ନମସ୍କାର। |  |
+| `lines.nurseNow` | Thank you for telling me. I am letting your nurse know now. | ଜଣାଇଥିବାରୁ ଧନ୍ୟବାଦ। ମୁଁ ଏବେ ଆପଣଙ୍କ ନର୍ସଙ୍କୁ ଜଣାଉଛି। |  |
+| `lines.sorryUnwell` | I am sorry you are unwell. I am letting your nurse know now. | ଆପଣଙ୍କ ଦେହ ଭଲ ନାହିଁ ଶୁଣି ଦୁଃଖ ଲାଗିଲା। ମୁଁ ଏବେ ଆପଣଙ୍କ ନର୍ସଙ୍କୁ ଜଣାଉଛି। |  |
+| `lines.call108` | If it feels serious, please call 108 or go to the hospital. | ଗୁରୁତର ଲାଗିଲେ, ଦୟାକରି 108କୁ ଫୋନ କରନ୍ତୁ କିମ୍ବା ହସ୍ପିଟାଲ ଯାଆନ୍ତୁ। |  |
 | `lines.nurseComing` | A nurse will call you in a few minutes. | କିଛି ମିନିଟ ମଧ୍ୟରେ ଜଣେ ନର୍ସ ଆପଣଙ୍କୁ ଫୋନ କରିବେ। |  |
-| `lines.call108` | If you feel very unwell, please call 108 now. | ବହୁତ ଅସୁସ୍ଥ ଲାଗିଲେ, ଏବେ 108କୁ ଫୋନ କରନ୍ତୁ। |  |
-| `lines.askNurse` | I cannot answer health questions. A nurse will call you. | ମୁଁ ସ୍ୱାସ୍ଥ୍ୟ ପ୍ରଶ୍ନର ଉତ୍ତର ଦେଇପାରିବି ନାହିଁ। ଜଣେ ନର୍ସ ଆପଣଙ୍କୁ ଫୋନ କରିବେ। |  |
+| `lines.askNurse` | I cannot advise on that, but I will ask your nurse to call you. | ସେ ବିଷୟରେ ମୁଁ ପରାମର୍ଶ ଦେଇପାରିବି ନାହିଁ, କିନ୍ତୁ ଆପଣଙ୍କ ନର୍ସଙ୍କୁ ଫୋନ କରିବାକୁ କହିବି। |  |
 | `lines.askWhyStopped` | Can you tell me why you stopped? | ଆପଣ କାହିଁକି ବନ୍ଦ କଲେ କହିବେ କି? |  |
 | `lines.tellingTeam` | Thank you. I am telling your care team. | ଧନ୍ୟବାଦ। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
-| `lines.keypad` | Please use the keypad. Press 1 if you have taken it. Press 2 to call later. Press 3 to talk to a nurse. | ଦୟାକରି କୀପ୍ୟାଡ ବ୍ୟବହାର କରନ୍ତୁ। ଖାଇଥିଲେ 1। ପରେ ଫୋନ ପାଇଁ 2। ନର୍ସ ପାଇଁ 3। |  |
-| `lines.key1` | You pressed 1. Taken. | ଆପଣ 1 ଦବାଇଲେ। ଖାଇଛନ୍ତି। |  |
+| `lines.keypad` | You can also press 1 for yes, or 2 for no. | ଆପଣ ହଁ ପାଇଁ 1, କିମ୍ବା ନାହିଁ ପାଇଁ 2 ମଧ୍ୟ ଦବାଇପାରିବେ। |  |
+| `lines.key1` | You pressed 1. Thank you. | ଆପଣ 1 ଦବାଇଲେ। ଧନ୍ୟବାଦ। |  |
 | `lines.key2` | You pressed 2. Call later. | ଆପଣ 2 ଦବାଇଲେ। ପରେ ଫୋନ। |  |
 | `lines.key3` | You pressed 3. Nurse. | ଆପଣ 3 ଦବାଇଲେ। ନର୍ସ। |  |
 | `lines.keyStopAsk` | You pressed 9. Press 9 again to stop all calls. | ଆପଣ 9 ଦବାଇଲେ। ସବୁ ଫୋନ ବନ୍ଦ କରିବାକୁ ପୁଣି 9 ଦବାନ୍ତୁ। |  |
 | `lines.optOut` | All right. I will stop the calls. Your care team will be told. | ଠିକ ଅଛି। ମୁଁ ଫୋନ ବନ୍ଦ କରୁଛି। ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଯିବ। |  |
 | `lines.noKey` | I did not get an answer. I am telling your care team. | ମୁଁ ଉତ୍ତର ପାଇଲି ନାହିଁ। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
 | `lines.timeUp` | We are out of time. I am telling your care team. | ସମୟ ସରିଗଲା। ମୁଁ ଆପଣଙ୍କ ଯତ୍ନ ଦଳକୁ ଜଣାଉଛି। |  |
-| `lines.goodbye` | Take care. I will call again at {time}. | ଭଲରେ ରୁହନ୍ତୁ। ମୁଁ {time}ରେ ପୁଣି ଫୋନ କରିବି। |  |
-| `lines.goodbyeDone` | Take care. This was the last dose of your course. | ଭଲରେ ରୁହନ୍ତୁ। ଏହା ଆପଣଙ୍କ କୋର୍ସର ଶେଷ ଡୋଜ। |  |
 
 ### Dose times
 

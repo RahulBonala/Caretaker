@@ -83,13 +83,21 @@ async function fullCall(pg, label, replies) {
       await pickPatient(pg, 'Lakshmi', 'te');
       check(await screen(pg) === 'idle', `${w}: idle lock screen`);
       const lock = await pg.textContent('#ph-notes');
-      check(/Next dose \d\d:\d\d, Amoxiclav 625/.test(lock), `${w}: lock screen card "Next dose HH:MM, Amoxiclav 625"`);
+      check(/Care Taker/.test(lock) && /Next dose/.test(lock) && /(Today|Tomorrow) \d\d:\d\d \u00b7 Amoxiclav 625 mg/.test(lock), `${w}: lock screen notification "Next dose", "Today HH:MM · Amoxiclav 625 mg"`);
+      const oneLine = await pg.$eval('.ct-lock__note:not(.ct-lock__note--missed) .ct-lock__note-body', (n) => n.scrollWidth <= n.clientWidth + 1 && n.getClientRects().length === 1);
+      check(oneLine, `${w}: next dose body fits on one line`);
+      const sb = await pg.$$eval('.ct-hs .ct-sb svg', (n) => n.length);
+      check(sb === 3, `${w}: status bar with signal, wifi and battery`);
+      check(!/Sample data/.test(await pg.textContent('.ct-hs__screen')) && /Sample data/.test(await pg.textContent('.ct-phone-page__badge')), `${w}: "Sample data" is a badge above the phone, not on its screen`);
+      const bleed = await pg.evaluate(() => { const g = document.querySelector('.ct-hs__glass'); const bg = getComputedStyle(g).backgroundImage; return /gradient/.test(bg) && getComputedStyle(document.querySelector('.ct-hs__screen')).backgroundColor === 'rgba(0, 0, 0, 0)'; });
+      check(bleed, `${w}: wallpaper drawn on the whole glass (no white bands)`);
       check(!(await pg.isVisible('.ct-hs--touch .ct-hs__pad')), `${w}: no keypad on the lock screen`);
       await fullCall(pg, `${w} Telugu`, ['అవును', 'సరే', 'వేసుకున్నాను', 'అవును']);
       const teEn = await pg.$$eval('#ph-captions .ct-caption--bot .ct-caption__en', (n) => n.length);
       check(teEn > 0, `${w} Telugu: grey English translation under each Care Taker line`);
       const conf = await pg.textContent('#ph-captions');
-      check(/Care Taker understood: Taken/.test(conf), `${w} Telugu: "Care Taker understood: Taken"`);
+      check(/Understood: Taken/.test(conf), `${w} Telugu: "Understood: Taken"`);
+      check(/ఆటోమేటెడ్/.test(conf) && /This is a test call\./.test(conf), `${w} Telugu: greeting says automated assistant and test call`);
 
       // Caption auto-scroll: the newest bubble is in view.
       const gap = await pg.$eval('#ph-captions', (l) => l.scrollHeight - l.scrollTop - l.clientHeight);
@@ -108,7 +116,7 @@ async function fullCall(pg, label, replies) {
       check(ms < 1000, `${w}: decline stops the ring in under 1 s (${ms} ms)`);
       await pg.waitForFunction(() => /Missed call/.test(document.querySelector('#ph-notes').textContent), null, { timeout: 3000 }).catch(() => {});
       const note = await pg.textContent('#ph-notes');
-      check(/Missed call from Care Taker/.test(note) && /We'll try again at \d\d:\d\d \(ring 2 of 3\)/.test(note), `${w}: missed call notification with the next try`);
+      check(/Missed call: Care Taker/.test(note) && /We'll try again at \d\d:\d\d \(ring 2 of 3\)/.test(note), `${w}: missed call notification with the next try`);
       const lockClip = [...await outsideGlass(pg), ...await clippedInPhone(pg)];
       check(lockClip.length === 0, `${w}: lock screen, no clipped text ${lockClip.join(' | ')}`);
 
@@ -127,12 +135,105 @@ async function fullCall(pg, label, replies) {
       await waitScreen(pg, 'ended');
       check(/Taken \(self reported\)/.test(await pg.textContent('#ph-summary')), `${w} English: ended card says Taken (self reported)`);
       const enCaps = await pg.textContent('#ph-captions');
-      check(/Am I speaking with Lakshmi\?/.test(enCaps) && /Is this a good time\?/.test(enCaps) && /white long oval tablet/.test(enCaps), `${w} English: identity, consent and tablet check in the captions`);
+      check(/an automated assistant/.test(enCaps) && /This is a test call\./.test(enCaps) && /Am I speaking with Lakshmi\?/.test(enCaps), `${w} English: greeting with automated assistant, test call, identity`);
+      check(/Is this a good time to talk for a minute\?/.test(enCaps) && /white oblong tablet from the silver strip/.test(enCaps), `${w} English: consent and the tablet check in the captions`);
+      check(/your after-\w+ Amoxiclav tablet\./.test(enCaps), `${w} English: singular "tablet" for a one-tablet dose`);
+      // The ended card closes when tapped.
+      if (await screen(pg) === 'ended') { await pg.click('#ph-endcard'); check(await screen(pg) === 'idle', `${w}: tapping the ended card closes it`); }
       await pg.waitForFunction(() => document.querySelector('.ct-hs').dataset.screen === 'idle', null, { timeout: 8000 });
       check(true, `${w}: after the ended card, back to the lock screen`);
       check(errs.length === 0, `${w}: no page errors ${errs.join('; ')}`);
       await ctx.close();
     }
+
+    // The microphone, with a fake speech recogniser that the suite speaks into.
+    const mc = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await mc.addInitScript(() => {
+      const log = (window.__sr = { starts: [], phases: [], live: null });
+      class FakeRecognition {
+        start() { log.starts.push(Date.now()); log.phases.push((document.querySelector('#ph-state') || { dataset: {} }).dataset.phase || ''); log.live = this; }
+        abort() { if (log.live === this) log.live = null; setTimeout(() => this.onend && this.onend(), 0); }
+        stop() { this.abort(); }
+      }
+      window.SpeechRecognition = FakeRecognition;
+      window.webkitSpeechRecognition = FakeRecognition;
+      // Speak into the open microphone. False when the microphone is off.
+      window.__say = (text, confidence = 0.92) => {
+        const r = log.live;
+        if (!r) return false;
+        const res = [{ transcript: text, confidence }];
+        res.isFinal = true;
+        r.onresult({ resultIndex: 0, results: [res] });
+        return true;
+      };
+    });
+    const mp = await mc.newPage();
+    const micErrs = [];
+    mp.on('pageerror', (e) => micErrs.push(e.message));
+    const micOn = () => mp.waitForFunction(() => !!window.__sr.live && document.querySelector('#ph-state').dataset.phase.startsWith('listening'), null, { timeout: 20000 });
+    const patientLines = () => mp.$$eval('#ph-captions .ct-caption--patient p:first-of-type', (n) => n.map((x) => x.textContent));
+    await pickPatient(mp, 'Meena', 'en');
+    await mp.click('#ph-next');
+    await mp.waitForSelector('#ph-answer:not([disabled])');
+    await mp.click('#ph-answer');
+    await micOn();
+    // Care Taker's own words, heard back, are ignored; so is a reply heard with low confidence.
+    await mp.evaluate(() => window.__say('My speaking with', 0.95));
+    await mp.evaluate(() => window.__say('yeah talk', 0.4));
+    await mp.waitForTimeout(300);
+    const ignored = await mp.evaluate(() => window.ctHeardLog.map((x) => x.why));
+    check(ignored.includes('echo'), `mic: "My speaking with" ignored as Care Taker's own voice (${ignored.join(',')})`);
+    check(ignored.includes('low'), 'mic: a low-confidence reply is not acted on');
+    check(!(await patientLines()).some((t) => /speaking with|yeah talk/.test(t)), 'mic: nothing ignored reaches the call');
+    await mp.evaluate(() => window.__say('yes', 0.95));
+    await micOn();
+    await mp.evaluate(() => window.__say('yes', 0.95));
+    await micOn();
+    const phases = await mp.evaluate(() => window.__sr.phases);
+    check(phases.length > 0 && phases.every((p) => p.startsWith('listening')), `mic: never listening while Care Taker speaks (${[...new Set(phases)].join(',')})`);
+    // Typing pauses the microphone and its silence clock: the typed reply is the one sent.
+    await mp.focus('#ph-text');
+    const offWhileTyping = await mp.evaluate(() => window.__sr.live === null && window.__say('yes') === false);
+    check(offWhileTyping, 'mic: off while the reply box has focus');
+    await mp.waitForTimeout(9000);
+    check((await mp.$eval('#ph-state', (n) => n.dataset.phase)).startsWith('typing'), 'mic: no silence timeout while typing (9 s)');
+    await mp.fill('#ph-text', 'no');
+    await mp.click('#ph-send');
+    await mp.waitForFunction(() => [...document.querySelectorAll('#ph-captions .ct-caption--patient p:first-of-type')].some((p) => p.textContent === 'no'), null, { timeout: 10000 });
+    check((await patientLines()).at(-1) === 'no', 'mic: the typed "no" is sent, never overwritten');
+    // Mute stops recognition fully; unmute listens again.
+    await micOn();
+    await mp.click('#ph-mute');
+    const mutedOff = await mp.evaluate(() => window.__sr.live === null && window.__say('yes') === false);
+    check(mutedOff && /Muted/.test(await mp.textContent('#ph-state')), 'mic: Mute fully stops recognition');
+    await mp.click('#ph-mute');
+    await micOn();
+    check(true, 'mic: Unmute listens again');
+    await mp.click('#ph-end');
+    await mp.waitForFunction(() => document.querySelector('.ct-hs').dataset.screen !== 'call', null, { timeout: 8000 });
+
+    // The chosen call language stays with the patient across slots and reloads, even when the
+    // saved record is changed behind the page.
+    await mp.waitForSelector('#ph-next:not([disabled])', { timeout: 15000 });
+    await mp.selectOption('#ph-lang', 'te');
+    await mp.waitForTimeout(800);
+    await mp.evaluate(async () => {
+      const list = await (await fetch('/api/patients')).json();
+      const meena = list.find((p) => p.name.startsWith('Meena'));
+      await fetch(`/api/patients/${meena.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'en' }) });
+    });
+    await mp.click('#ph-next');
+    await mp.waitForSelector('#ph-answer:not([disabled])');
+    check(await mp.$eval('#ph-lang', (s) => s.value) === 'te', 'language: still Telugu after Next slot');
+    await mp.click('#ph-answer');
+    await mp.waitForFunction(() => /నమస్కారం/.test(document.querySelector('#ph-captions').textContent), null, { timeout: 15000 }).then(() => check(true, 'language: the call after Next slot is in Telugu'), () => check(false, 'language: the call after Next slot is in Telugu'));
+    await mp.click('#ph-end').catch(() => {});
+    await mp.reload();
+    await mp.waitForSelector('#ph-lang option', { state: 'attached' });
+    await mp.waitForTimeout(800);
+    check(await mp.$eval('#ph-lang', (s) => s.value) === 'te', 'language: still Telugu after a reload');
+    check(micErrs.length === 0, `mic: no page errors ${micErrs.join('; ')}`);
+    await mc.close();
 
     // Reduced motion: captions jump instead of gliding.
     const rm = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
