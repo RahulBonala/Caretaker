@@ -491,7 +491,7 @@ test('declining a real call on the page ends it through the Calls API', async ()
     assert.equal(res.status, 200);
     assert.ok(Date.now() - t0 < 1000, 'under a second');
     assert.equal(tw.sent.length, 1);
-    assert.equal(tw.sent[0].Status, 'completed');
+    assert.equal(tw.sent[0].Status, 'canceled', 'a ringing call is canceled, not completed');
     assert.match(tw.urls[0], /\/Calls\/CA[0-9a-f]{32}\.json$/);
     const after = await callOf(id);
     assert.equal(after.status, 'ended');

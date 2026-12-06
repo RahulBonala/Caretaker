@@ -127,13 +127,20 @@ async function recentCalls(limit = 5) {
 }
 
 // Ends a real call now (Calls API, Status=completed): a decline on the page stops the ring at once.
-async function hangupCall(sid) {
+// Ends a real call at once. A call still ringing is "canceled"; one in progress is "completed".
+// If Twilio refuses the first (the call moved on meanwhile), the other is tried.
+async function hangupCall(sid, { answered = false } = {}) {
   if (!has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN')) throw new KeyNotSet('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN');
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Calls/${encodeURIComponent(sid)}.json`, {
+  const url = `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Calls/${encodeURIComponent(sid)}.json`;
+  const send = (status) => fetch(url, {
     method: 'POST',
     headers: { authorization: auth(), 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams([['Status', 'completed']]),
+    body: new URLSearchParams([['Status', status]]),
+    signal: AbortSignal.timeout(5000),
   });
+  const order = answered ? ['completed', 'canceled'] : ['canceled', 'completed'];
+  let res = await send(order[0]);
+  if (!res.ok) res = await send(order[1]);
   if (!res.ok) throw Object.assign(new Error(`Twilio could not end the call (${res.status})`), { userError: true });
   return res.json();
 }

@@ -141,6 +141,11 @@ function createApp() {
           total: rx ? rx.days : 5,
           time: timeMatch ? timeMatch[1] : baseTime,
           minutes: minMatch ? Number(minMatch[1]) : 30,
+          medicine: rx ? rx.medicine : '',
+          hospital: p.hospital || lang.script.hospital,
+          day: item.en && /tomorrow/.test(item.en) ? lang.script.days.tomorrow : lang.script.days.today,
+          ...(flow.tabletVars(rx) || {}),
+          count: rx ? Number(rx.tablets) || 1 : 1,
         };
         const fresh = lang.line(newLang, item.lineId, vars);
         item.text = fresh.text;
@@ -266,12 +271,21 @@ function createApp() {
   }));
   app.post('/api/calls/:id/key', act((req, d) => flow.key(d, call(d, req.params.id), (req.body || {}).key ?? null)));
   // End on the page's phone: a simulated call hangs up here; a real call is ended through Twilio.
-  app.post('/api/calls/:id/hangup', act(async (req, d) => {
+  // A real call is ended through Twilio first, outside the store's save, so a busy store never
+  // delays or repeats it: Decline on the page stops the real phone at once.
+  const endRealCall = async (req, res, next) => {
+    const c = db().calls.find((x) => x.id === req.params.id);
+    if (!c || c.via !== 'twilio' || c.status === 'ended') return next();
+    if (!c.phone || !c.phone.sid) return res.status(400).json({ error: 'Twilio has not given this call an id yet' });
+    try { await twilio.hangupCall(c.phone.sid, { answered: !!c.answered }); } catch (err) {
+      return res.status(err.status || (err.userError ? 400 : 502)).json({ error: err.message });
+    }
+    return next();
+  };
+  app.post('/api/calls/:id/hangup', endRealCall, act(async (req, d) => {
     const c = call(d, req.params.id);
     if (c.via === 'twilio') {
       if (c.status === 'ended') return c;
-      if (!c.phone || !c.phone.sid) throw bad('Twilio has not given this call an id yet');
-      await twilio.hangupCall(c.phone.sid);
       console.log(`twilio hangup call=${c.id} sid=${twilio.shortSid(c.phone.sid)} from=page`);
       c.phone.hungUpFromPage = new Date().toISOString();
       flow.phoneEnded(d, c, { status: c.answered ? 'completed' : 'canceled' });
