@@ -11,6 +11,8 @@ function status() {
     twilioPublicUrl: has('PUBLIC_URL'),
     demoCallTo: has('DEMO_CALL_TO'),
     llm: has('LLM_API_KEY'),
+    openai: has('OPENAI_API_KEY'),
+    gemini: has('GEMINI_API_KEY'),
   };
 }
 // How a call is voiced: simulated (default, the on-screen phone as before), browser (live voice in the
