@@ -1,5 +1,5 @@
 'use strict';
-// The simulated clock runs in India Standard Time (UTC+5:30), whatever the host timezone is.
+// The app clock runs in India Standard Time (UTC+5:30), whatever the host timezone is.
 const IST_MS = 330 * 60000;
 
 function shift(iso) { return new Date(new Date(iso).getTime() + IST_MS); }
@@ -37,4 +37,9 @@ function daysBetween(a, b) {
 const SLOT_TIMES = { breakfast: '09:00', lunch: '13:30', dinner: '20:30', night: '22:00' };
 const SLOT_ORDER = ['breakfast', 'lunch', 'dinner', 'night'];
 
-module.exports = { dateOf, timeOf, twelve, at, addDays, addMinutes, daysBetween, SLOT_TIMES, SLOT_ORDER };
+// The clock follows real time (the time on this computer, shown in India Standard Time) unless
+// CLOCK_MODE=simulated, where it moves only when a call or "Next slot" moves it.
+function realTimeMode() { return String(process.env.CLOCK_MODE || 'real').trim().toLowerCase() !== 'simulated'; }
+function nowIso() { return new Date().toISOString(); }
+
+module.exports = { dateOf, timeOf, twelve, at, addDays, addMinutes, daysBetween, realTimeMode, nowIso, SLOT_TIMES, SLOT_ORDER };

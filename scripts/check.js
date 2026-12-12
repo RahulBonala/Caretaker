@@ -151,7 +151,7 @@ const testFiles = fs.readdirSync(path.join(ROOT, 'tests'))
   .filter((f) => f.endsWith('.test.js'))
   .sort()
   .map((f) => path.join(ROOT, 'tests', f));
-const testRun = spawnSync(process.execPath, ['--test', ...testFiles], { stdio: 'inherit', cwd: ROOT });
+const testRun = spawnSync(process.execPath, ['--import', './tests/support/sim-clock.js', '--test', ...testFiles], { stdio: 'inherit', cwd: ROOT });
 if (testRun.status !== 0) fail('npm test failed');
 else pass('All unit and API tests passed');
 

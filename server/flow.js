@@ -33,7 +33,8 @@ function activeCall(db, patientId) {
 
 function note(call, db, text) { call.transcript.push({ who: 'system', text, at: db.clock }); }
 
-// "Next slot": move the clock to this patient's next dose and ring the phone.
+// "Next slot": ring the phone for this patient's next dose. On the simulated clock the clock moves
+// to that dose's time; on the real-time clock the call is made now.
 function startNext(db, patientId) {
   const p = M.patient(db, patientId);
   if (!p) throw new FlowError('Patient not found');
@@ -43,15 +44,50 @@ function startNext(db, patientId) {
   if (open) return open;
   const s = nextSlotFor(db, patientId);
   if (!s) throw new FlowError('No doses left in this course');
-  if (s.due > db.clock) db.clock = s.due;
+  if (s.due > db.clock && !db.realTime) db.clock = s.due;
+  return ring(db, p, s);
+}
+
+function ring(db, p, s, why = '') {
   s.status = 'calling';
+  delete s.callBack; // a call for this dose now: any call-back asked for earlier is this one
   const call = {
-    id: M.nextId(db, 'call'), patientId, slotId: s.id, status: 'ringing', rings: 1, answered: false,
+    id: M.nextId(db, 'call'), patientId: p.id, slotId: s.id, status: 'ringing', rings: 1, answered: false,
     startedAt: db.clock, endedAt: null, outcome: null, stage: null, unclear: 0, keypadMode: false, lang: p.lang,
     seq: 0, turn: null, transcript: [], via: 'browser',
   };
-  note(call, db, `Ringing at ${T.twelve(db.clock)} for the ${s.slot} dose, day ${s.day}`);
+  note(call, db, `${why}Ringing at ${T.twelve(db.clock)} for the ${s.slot} dose, day ${s.day}`);
   db.calls.push(call);
+  return call;
+}
+
+// On the real-time clock, a call the patient asked to have later rings by itself when it is due.
+// Only those: a dose's own time never rings by itself, so nobody gets a call they did not ask for.
+function dueCallbacks(db) {
+  if (!db.realTime) return [];
+  return db.slots.filter((s) => {
+    if (s.status !== 'postponed' || !s.callBack || s.due > db.clock) return false;
+    const p = M.patient(db, s.patientId);
+    return p && p.verified && !p.callsStopped && !activeCall(db, p.id);
+  });
+}
+
+// A call-back whose real call could not be placed: it never rang, so it is taken back, and the dose
+// waits for the next call ("Next slot" or "Call real phone"). It is not tried again by itself.
+function callBackNotPlaced(db, callId) {
+  const i = db.calls.findIndex((c) => c.id === callId);
+  if (i < 0) return;
+  const s = M.slot(db, db.calls[i].slotId);
+  db.calls.splice(i, 1);
+  if (s && s.status === 'calling') s.status = 'postponed';
+}
+
+// Rings for a due call-back. The call is a real phone call again if the patient asked on one.
+function startCallBack(db, s) {
+  const p = M.patient(db, s.patientId);
+  const asked = s.callBack;
+  const call = ring(db, p, s, 'Calling back as asked. ');
+  call.callBack = { via: asked.via, at: asked.at };
   return call;
 }
 
@@ -60,7 +96,7 @@ function decline(db, call, why = 'Declined') {
   note(call, db, `${why} (ring ${call.rings} of ${MAX_RINGS})`);
   if (call.rings < MAX_RINGS) {
     call.rings += 1;
-    db.clock = T.addMinutes(db.clock, RETRY_MINUTES);
+    if (!db.realTime) db.clock = T.addMinutes(db.clock, RETRY_MINUTES);
     note(call, db, `Ringing again at ${T.twelve(db.clock)}`);
     return call;
   }
@@ -253,6 +289,8 @@ function postpone(db, call, minutes, { count = true, lineId = 'postponeOk', pref
   if (count) s.postpones += 1;
   s.status = 'postponed';
   s.due = T.addMinutes(db.clock, minutes);
+  // Remembered so the call-back rings by itself when due, on a real phone if this call was one.
+  s.callBack = { at: s.due, via: call.via === 'twilio' ? 'twilio' : 'browser' };
   note(call, db, `Rescheduled to ${T.twelve(s.due)}`);
   return finish(db, call, 'postponed', [...prefix, lang.line(code, lineId, { minutes })]);
 }
@@ -549,4 +587,4 @@ function key(db, call, k) {
   throw new FlowError(`Key ${k} does nothing here`);
 }
 
-module.exports = { tabletVars, startNext, decline, phoneEnded, answer, reply, key, timeUp, hangUp, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES, OFFER_MINUTES, MAX_CALL_SECONDS };
+module.exports = { tabletVars, startNext, dueCallbacks, startCallBack, callBackNotPlaced, decline, phoneEnded, answer, reply, key, timeUp, hangUp, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES, OFFER_MINUTES, MAX_CALL_SECONDS };

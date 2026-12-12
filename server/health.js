@@ -142,7 +142,7 @@ function profile(p) {
     : { steps: [5200, 9800], hr: [58, 76], sys: [108, 124], dia: [68, 80], fasting: [80, 98], meal: [100, 138], sleep: [360, 480] };
 }
 
-// Fills a sample device's readings from 7 days ago (or its last sync) up to the simulated clock.
+// Fills a sample device's readings from 7 days ago (or its last sync) up to the app clock.
 function syncSample(db, device) {
   if (device.via !== 'sample') throw new HealthError('Bluetooth devices send readings when they take one');
   const p = M.patient(db, device.patientId);

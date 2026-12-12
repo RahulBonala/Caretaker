@@ -16,6 +16,10 @@ const fs = require('fs');
 const path = require('path');
 const { AsyncLocalStorage } = require('async_hooks');
 const { seed } = require('./seed');
+const T = require('./time');
+
+// A fresh copy of the sample data, on the real-time clock unless CLOCK_MODE=simulated.
+const fresh = () => seed(new Date(T.nowIso()), { realTime: T.realTimeMode() });
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const FILE = path.join(DATA_DIR, 'db.json');
@@ -65,15 +69,24 @@ function load() {
     console.warn('data/db.json could not be read, seeding again:', err.message);
     db = null;
   }
-  if (!db) { db = seed(); save(); }
+  if (!db) { db = fresh(); save(); }
   migrate(db);
   return db;
 }
 
-// Files saved before health devices existed get empty lists.
+// Files saved before health devices existed get empty lists. State saved on the simulated clock
+// moves to real time once (its clock jumps to now), and back when CLOCK_MODE=simulated.
 function migrate(d) {
   d.devices = d.devices || [];
   d.readings = d.readings || [];
+  if (T.realTimeMode() && !d.realTime) { d.realTime = true; d.clock = T.nowIso(); }
+  else if (!T.realTimeMode() && d.realTime) delete d.realTime;
+  return d;
+}
+
+// On the real-time clock, every read sees the time now. The clock never goes back.
+function sync(d) {
+  if (d && d.realTime) { const now = T.nowIso(); if (!d.clock || now > d.clock) d.clock = now; }
   return d;
 }
 
@@ -91,14 +104,14 @@ function get() {
   if (SHARED) {
     const ctx = als.getStore();
     if (!ctx || !ctx.db) throw new Error('Shared store used outside a request');
-    return ctx.db;
+    return sync(ctx.db);
   }
-  return db || load();
+  return sync(db || load());
 }
 
 function reset() {
-  if (SHARED) { const ctx = als.getStore(); ctx.db = seed(); return ctx.db; }
-  db = seed();
+  if (SHARED) { const ctx = als.getStore(); ctx.db = fresh(); return ctx.db; }
+  db = fresh();
   save();
   return db;
 }
@@ -115,8 +128,8 @@ async function refresh() {
   const [json, v] = await redis(['MGET', KEY_DB, KEY_VER]);
   if (json === null) {
     // First use: seed once. If another instance seeds at the same moment, its copy wins.
-    const fresh = JSON.stringify(seed());
-    await redis(['EVAL', CAS, '2', KEY_DB, KEY_VER, '0', fresh]);
+    const first = JSON.stringify(fresh());
+    await redis(['EVAL', CAS, '2', KEY_DB, KEY_VER, '0', first]);
     const [j2, v2] = await redis(['MGET', KEY_DB, KEY_VER]);
     cache = { version: v2, json: j2 };
     ctx.db = migrate(JSON.parse(j2));
