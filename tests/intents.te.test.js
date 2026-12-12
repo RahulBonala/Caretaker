@@ -14,4 +14,6 @@ require('./helpers').intentSuite('te', [
   // Found by the accuracy set: these hid behind taken or no.
   ['vesukunna kani kallu tirugutunnai', 'unwell'], ['ఒంట్లో బాలేదు', 'unwell'],
   ['రెండు సార్లు వేసుకున్నాను', 'doubleDose'], ['rendu sarlu vesukunna', 'doubleDose'],
+  // Twice a day is a schedule, not a double dose.
+  ['rojuki rendu sarlu veskovali', 'unclear'], ['రోజుకి రెండు సార్లు వేసుకోవాలి', 'unclear'],
 ]);

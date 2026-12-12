@@ -13,4 +13,6 @@ require('./helpers').intentSuite('hi', [
   ['haan', 'yes'], ['ji theek hai', 'yes'],
   // Found by the accuracy set: this hid behind taken.
   ['galti se do baar le li', 'doubleDose'], ['दो बार ले ली', 'doubleDose'],
+  // Twice a day is a schedule, not a double dose.
+  ['din mein do baar leni hai', 'unclear'], ['दिन में दो बार लेनी है', 'unclear'],
 ]);
