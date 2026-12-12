@@ -58,7 +58,12 @@
       "do goliyan le li",
       "दो गोली ले ली",
       "दो गोलियां ले ली",
-      "दो गोलियाँ ले ली"
+      "दो गोलियाँ ले ली",
+      "do baar le li",
+      "do baar kha li",
+      "2 baar le li",
+      "दो बार ले ली",
+      "दो बार खा ली"
     ],
     "optOut": [
       "calls band karo",
@@ -314,6 +319,12 @@
   "two": [
     "दो",
     "do"
+  ],
+  "times": [
+    "baar",
+    "बार",
+    "dobara",
+    "दोबारा"
   ],
   "leadWithKeypad": false
 }

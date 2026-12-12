@@ -124,3 +124,24 @@ test('stop calls cancels future slots and blocks new calls', () => {
   assert.equal(db.slots.filter((s) => s.patientId === id && s.status === 'pending').length, 0);
   assert.throws(() => flow.startNext(db, id), /stop calls/);
 });
+
+// "Twice" or "again" is never the tablet count: on a two-tablet dose it still goes to the nurse.
+test('two tablets prescribed: took two is the dose, took it twice or again is a double dose', () => {
+  const cases = [
+    ['Arjun', 'do goliyan le li', 'confirm'], ['Arjun', 'galti se do baar le li', 'urgent'], ['Arjun', 'दोबारा ले ली', 'urgent'],
+    ['Lakshmi', 'రెండు మాత్రలు వేసుకున్న', 'confirm'], ['Lakshmi', 'రెండు సార్లు వేసుకున్నాను', 'urgent'],
+  ];
+  for (const [name, text, want] of cases) {
+    const db = fresh();
+    const call = ringAndAnswer(db, name);
+    M.rxOf(db, M.slot(db, call.slotId).prescriptionId).tablets = 2;
+    const logs = db.doseLogs.length;
+    flow.reply(db, call, { text });
+    if (want === 'confirm') assert.equal(call.stage, 'confirm', `${text}: the right count goes to the read-back`);
+    else {
+      assert.equal(call.outcome, 'urgent', `${text}: a double dose goes to the nurse`);
+      assert.ok(db.flags.some((f) => f.callId === call.id || (f.slotId === call.slotId && f.intent === 'doubleDose')), `${text}: double dose flag raised`);
+    }
+    assert.equal(db.doseLogs.length, logs, `${text}: nothing logged`);
+  }
+});

@@ -42,6 +42,10 @@
     "doubleDose": [
       "double dose",
       "took it again",
+      "took it twice",
+      "taken it twice",
+      "took them twice",
+      "taken them twice",
       "took again",
       "extra tablet",
       "extra dose",
@@ -175,7 +179,10 @@
       "is it safe",
       "what if",
       "how many",
-      "how long"
+      "how long",
+      "what is this medicine",
+      "what is it for",
+      "why should i"
     ]
   },
   "numbers": {
@@ -278,6 +285,10 @@
   "two": [
     "two",
     "2"
+  ],
+  "times": [
+    "twice",
+    "times"
   ],
   "leadWithKeypad": false
 }

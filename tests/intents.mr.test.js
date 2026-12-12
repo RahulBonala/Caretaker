@@ -22,4 +22,6 @@ require('./helpers').intentSuite('mr', [
   ["nako", "no"],
   ["हो", "yes"],
   ["barobar", "yes"],
+  // Found by the accuracy set: spoken short form.
+  ["चक्कर येतंय", "unwell"],
 ]);

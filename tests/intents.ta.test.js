@@ -11,4 +11,6 @@ require('./helpers').intentSuite('ta', [
   ['எடுத்துட்டேன்', 'taken'], ['tablet pottuten', 'taken'],
   ['இல்லை', 'no'], ['illa', 'no'],
   ['ஆமாம்', 'yes'], ['sari', 'yes'],
+  // Found by the accuracy set: spoken short form.
+  ['தலை சுத்துது', 'unwell'],
 ]);

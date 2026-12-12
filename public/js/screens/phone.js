@@ -179,6 +179,7 @@ export function mount(root) {
             </div>
             <p class="ct-field__error" id="ph-real-err"></p>
             <p class="muted small" id="ph-real-facts" role="status" hidden></p>
+            <button class="ct-btn ct-btn--ghost" id="ph-reset" type="button">${icon('refresh')}Reset for next language</button>
           </div>
         </section>
         <section class="ct-card ct-captions-card">
@@ -221,6 +222,7 @@ export function mount(root) {
   el.querySelector('#ph-lang').addEventListener('change', (e) => changeLanguage(e.target.value));
   el.querySelector('#ph-next').addEventListener('click', (e) => nextSlot(e.currentTarget));
   el.querySelector('#ph-real').addEventListener('click', (e) => realCall(e.currentTarget));
+  el.querySelector('#ph-reset').addEventListener('click', (e) => resetForLanguage(e.currentTarget));
   el.querySelector('#ph-answer').addEventListener('click', answer);
   // The red key declines a ringing call and ends one in progress, as on a real phone.
   el.querySelector('#ph-decline').addEventListener('click', () => (call && call.status === 'active' ? endCall() : decline('Declined')));
@@ -518,6 +520,7 @@ function renderPhone() {
   el.querySelector('#ph-text').disabled = !canType;
   el.querySelector('#ph-send').disabled = !canType;
   el.querySelector('#ph-next').disabled = !p || !p.verified || p.callsStopped || !(phase === 'idle' || phase === 'ended');
+  el.querySelector('#ph-reset').disabled = !!call && call.status !== 'ended';
   // The poll re-renders every two seconds: rebuild a part only when it changed, so chips keep
   // their hover and focus and nothing flickers.
   const samples = el.querySelector('#ph-samples');
@@ -737,6 +740,21 @@ async function realCall(btn) {
   } catch (err) {
     errEl.innerHTML = `${icon('alert')}${esc(err.status === 503 ? `${err.message}. Add the Twilio keys, DEMO_CALL_TO and PUBLIC_URL to place a real call.` : err.message)}`;
   }
+}
+
+// After a test call: fresh sample data (clock, doses, flags, stopped calls), the same patient,
+// then the language picker, so the next call can be tried in another language.
+async function resetForLanguage(btn) {
+  if (call && call.status !== 'ended') return;
+  try { await busy(btn, () => post('/api/reset')); } catch (err) { toast(err.message, 'error'); return; }
+  token += 1;
+  cleanup();
+  patients = await api('/api/patients');
+  const first = patients.find((p) => p.verified) || patients[0];
+  await selectPatient(patients.some((p) => p.id === pid) ? pid : first && first.id);
+  window.dispatchEvent(new Event('ct:refresh'));
+  el.querySelector('#ph-lang').focus();
+  toast('Sample data reset. Pick the next language, then call.');
 }
 
 function onRinging() {
