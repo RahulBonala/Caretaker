@@ -26,6 +26,7 @@ const TITLES = {
   devices: 'Health devices',
 };
 const POLL_MS = 2000;
+const LIVE_POLL_MS = 700; // a screen with a live phone call (captions) asks for this
 const ROLE_SCREENS = ['desk', 'nurse', 'phone', 'family', 'doctor', 'devices'];
 let current = null;
 let timer = null;
@@ -105,7 +106,7 @@ async function tick() {
   } catch (err) {
     console.warn('poll failed', err.message);
   }
-  timer = setTimeout(tick, POLL_MS);
+  timer = setTimeout(tick, current && current.pollFast && current.pollFast() ? LIVE_POLL_MS : POLL_MS);
 }
 
 // ---- top bar menus --------------------------------------------------------------

@@ -375,6 +375,10 @@ async function keepLanguage() {
   L = cfg.langs.find((l) => l.code === (now && now.lang)) || L;
 }
 
+// While a real phone call is live, the page follows it faster, so captions keep up with the call.
+let lastTwilioPoll = 0;
+export const pollFast = () => !!call && call.via === 'twilio' && call.status !== 'ended';
+
 export async function refresh() {
   if (!el || !pid) return;
   const t = token;
@@ -388,8 +392,9 @@ export async function refresh() {
   }
   if (!el.querySelector('#ph-patient').matches(':focus')) renderSelect();
   let latest = (await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
-  // A real call placed without Twilio status reports: ask the server to check with Twilio.
-  if (latest && latest.via === 'twilio' && latest.status !== 'ended' && latest.phone && latest.phone.poll) {
+  // A real call placed without Twilio status reports: ask the server to check with Twilio (every 2 s at most).
+  if (latest && latest.via === 'twilio' && latest.status !== 'ended' && latest.phone && latest.phone.poll && Date.now() - lastTwilioPoll >= 2000) {
+    lastTwilioPoll = Date.now();
     try { latest = await post(`/api/twilio/calls/${encodeURIComponent(latest.id)}/poll`); } catch { /* the next refresh tries again */ }
   }
   if (t !== token) return;
@@ -582,13 +587,13 @@ function showSummary() {
 const medLabel = (rx) => (rx ? `${rx.medicine} ${rx.dose || ''}`.trim() : '');
 // As the call says it: "Tonight, 8:30 pm", "Tomorrow morning, 9:00 am" or "Mon, 9:00 am".
 const dayKey = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const TODAY_PART = { morning: 'This morning', afternoon: 'This afternoon', evening: 'This evening', night: 'Tonight' };
 export function whenLabel(iso, nowIso) {
   if (!iso) return '';
   const days = Math.round((Date.parse(`${dayKey(iso)}T00:00:00Z`) - Date.parse(`${dayKey(nowIso || iso)}T00:00:00Z`)) / 86400000);
   const part = partOfDay(iso);
   const day = days === 0 ? TODAY_PART[part] : days === 1 ? `Tomorrow ${part}` : new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Kolkata' });
   return `${day}, ${hm(iso)}`;
-const TODAY_PART = { morning: 'This morning', afternoon: 'This afternoon', evening: 'This evening', night: 'Tonight' };
 }
 
 // A lock screen notification, as a phone shows it: app icon, app name and time, a bold title,
@@ -602,12 +607,12 @@ const notice = (kind, ic, app, title, body) => `<div class="ct-lock__note${kind}
 const URGENT_NOTE = ['Urgent: a nurse will call you soon', 'If it feels serious, call 108 or go to the hospital.'];
 function lockNotes(p) {
   const notes = [];
+  if (call && call.status === 'ended' && call.outcome === 'urgent' && call.patientId === pid) notes.push(notice(' ct-lock__note--urgent', icon('alert'), 'Care Taker', ...URGENT_NOTE));
   if (missedNote) notes.push(notice(' ct-lock__note--missed', icon('missed'), 'Phone', 'Missed call: Care Taker', missedNote));
   if (p) {
     const rx = p.prescriptions && p.prescriptions[0];
     if (p.callsStopped) notes.push(notice('', icon('mark'), 'Care Taker', 'Calls stopped', 'Stopped at your request'));
     else if (p.nextDue) notes.push(notice('', icon('mark'), 'Care Taker', medLabel(rx) ? `Next dose: ${medLabel(rx)}` : 'Next dose', whenLabel(p.nextDue, clockIso())));
-  if (call && call.status === 'ended' && call.outcome === 'urgent' && call.patientId === pid) notes.push(notice(' ct-lock__note--urgent', icon('alert'), 'Care Taker', ...URGENT_NOTE));
     else notes.push(notice('', icon('mark'), 'Care Taker', 'Course complete', 'No doses left in this course'));
   }
   return notes.join('');
@@ -739,8 +744,9 @@ async function realCall(btn) {
   const errEl = el.querySelector('#ph-real-err');
   errEl.textContent = '';
   try {
-    const c = await busy(btn, () => post(`/api/twilio/call/${encodeURIComponent(pid)}`));
-    toast('Calling the real phone');
+    // The call uses the language picked on this page, the same as a ring on the screen.
+    const c = await busy(btn, async () => { await keepLanguage(); return post(`/api/twilio/call/${encodeURIComponent(pid)}`); });
+    toast(`Calling the real phone in ${L ? L.name : 'the patient\'s language'}`);
     call = c; heard = null; lastTranscriptLen = -1; missedNote = null; answeredAt = 0; summaryUntil = 0;
     onRinging();
   } catch (err) {
