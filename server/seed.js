@@ -3,6 +3,7 @@
 const T = require('./time');
 const M = require('./model');
 const H = require('./health');
+const { deskPhone } = require('./adapters/keys');
 
 // With realTime, the clock starts at `now` and keeps following real time (see store.js); otherwise
 // it starts at 8:55 am and moves only with the calls.
@@ -40,7 +41,10 @@ function seed(now = new Date(), { realTime = false } = {}) {
     },
   ];
 
+  // The sample patients get the DESK_PHONE number when it is set, like every new patient.
+  const phone = deskPhone();
   for (const { p, rx, words, yes } of people) {
+    if (phone) p.phone = phone;
     const patient = { id: M.nextId(db, 'pat'), createdAt: T.at(T.addDays(today, -rx.day), '11:00'),
       verified: true, verifiedAt: T.at(T.addDays(today, -rx.day), '12:00'), verifiedBy: 'Nurse Priya',
       consent: consent(p.lang), callsStopped: false, hospital: 'City Hospital', ...p };

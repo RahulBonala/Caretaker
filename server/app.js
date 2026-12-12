@@ -93,7 +93,7 @@ function createApp() {
     return out;
   };
   app.get('/api/config', (req, res) => res.json({ keys: keys.status(), langs: lang.publicInfo(), audio: audioClips(), slots: VALID_SLOTS, slotTimes: T.SLOT_TIMES,
-    maxRings: flow.MAX_RINGS, retryMinutes: flow.RETRY_MINUTES, voice: { mode: keys.voiceMode() } }));
+    maxRings: flow.MAX_RINGS, retryMinutes: flow.RETRY_MINUTES, voice: { mode: keys.voiceMode() }, deskPhone: keys.deskPhone() }));
   app.get('/api/clock', (req, res) => res.json({ clock: db().clock, date: T.dateOf(db().clock), time: T.timeOf(db().clock), realTime: !!db().realTime }));
 
   // ---- patients and prescriptions

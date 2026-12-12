@@ -4,6 +4,7 @@ import * as voice from '../voice.js';
 
 // Patients here are sample data: a made-up number is filled in, and a real call only ever rings
 // the demo phone verified in Twilio (DEMO_CALL_TO), never this number.
+// Filled in for a new patient: DESK_PHONE from the host's settings, or this sample number.
 const SAMPLE_PHONE = '+91 90000 00099';
 
 let el;
@@ -30,7 +31,7 @@ export async function mount(root) {
               <select class="ct-select" id="f-lang" name="lang" aria-describedby="f-lang-help"></select>
               <span class="ct-field__help" id="f-lang-help">The language the patient speaks. Calls also switch if they answer in another one.</span>
             </div>
-            ${field('phone', 'Phone number', `<input class="ct-input" id="f-phone" name="phone" type="tel" autocomplete="off" value="${SAMPLE_PHONE}">`, 'Sample number, filled in for you. Real calls in this demo ring the one phone verified in Twilio.')}
+            ${field('phone', 'Phone number', `<input class="ct-input" id="f-phone" name="phone" type="tel" autocomplete="off" value="${SAMPLE_PHONE}">`, 'Filled in for you. Real calls in this demo ring the one phone verified in Twilio.')}
             <fieldset class="ct-fieldset ct-span-2"><legend>Phone type</legend>
               <div class="ct-choices">
                 <label class="ct-choice"><input type="radio" name="phoneType" value="keypad" checked><span>Keypad phone</span></label>
@@ -117,6 +118,8 @@ export async function mount(root) {
 
   cfg = await config();
   if (!el) return;
+  const phone = el.querySelector('#f-phone');
+  if (cfg.deskPhone && phone.value === SAMPLE_PHONE) { phone.defaultValue = cfg.deskPhone; phone.value = cfg.deskPhone; }
   el.querySelector('#f-lang').innerHTML = cfg.langs.map((l) => `<option value="${esc(l.code)}">${esc(l.name)} (${esc(l.nativeName)})${l.reviewed ? '' : ', under review'}</option>`).join('');
   el.querySelector('#f-slots').innerHTML = cfg.slots.map((s) => `<label class="ct-choice"><input type="checkbox" name="slots" value="${esc(s)}"><span>${esc(SLOT_LABEL[s])}, ${esc(twelve(cfg.slotTimes[s]))}</span></label>`).join('');
   updateConsent();

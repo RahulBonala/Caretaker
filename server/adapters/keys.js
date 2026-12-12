@@ -21,4 +21,11 @@ function voiceMode() {
   return VOICE_MODES.includes(v) ? v : 'simulated';
 }
 class KeyNotSet extends Error { constructor(what) { super(`key not set: ${what}`); this.status = 503; } }
-module.exports = { has, status, KeyNotSet, voiceMode, VOICE_MODES };
+// The phone number every patient gets by default: set in the host's settings (DESK_PHONE), never in
+// the code. Only a plain phone number is passed on.
+function deskPhone() {
+  const n = String(process.env.DESK_PHONE || '').trim();
+  return /^\+?[\d\s()-]{6,20}$/.test(n) ? n : null;
+}
+
+module.exports = { has, status, KeyNotSet, voiceMode, VOICE_MODES, deskPhone };
