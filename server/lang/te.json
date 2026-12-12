@@ -167,7 +167,21 @@
       "avnu",
       "aunu",
       "sare",
-      "avunandi"
+      "avunandi",
+      "ఆ",
+      "హా",
+      "హాఁ",
+      "ఆఁ",
+      "ఆ చెప్పండి",
+      "ఓకే",
+      "ha",
+      "haa",
+      "aa",
+      "sare cheppandi",
+      "okay andi",
+      "ok andi",
+      "haa andi",
+      "ha andi"
     ],
     "unsure": [
       "తెలియదు",
@@ -189,6 +203,27 @@
       "చేయవచ్చా",
       "vesukovacha",
       "tinavacha"
+    ],
+    "goAhead": [
+      "చెప్పండి",
+      "చెప్పు",
+      "నేనే",
+      "నేనే మాట్లాడుతున్నా",
+      "ఉన్నాను",
+      "మాట్లాడండి",
+      "టైమ్ ఉంది",
+      "ఖాళీగా ఉన్నా",
+      "cheppandi",
+      "chepandi",
+      "cheppu",
+      "nene",
+      "nene matladutunna",
+      "unnanu",
+      "unna",
+      "matladandi",
+      "time undi",
+      "khaali ga unna",
+      "free ga unna"
     ]
   },
   "numbers": {

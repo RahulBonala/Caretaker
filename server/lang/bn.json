@@ -3,7 +3,10 @@
   "name": "Bengali",
   "nativeName": "বাংলা",
   "speechCode": "bn-IN",
-  "gather": { "speechModel": "deepgram_nova-3", "language": "bn" },
+  "gather": {
+    "speechModel": "deepgram_nova-3",
+    "language": "bn"
+  },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.bn-IN-Standard-A",
   "aliases": [
@@ -112,7 +115,12 @@
       "হাঁ",
       "ঠিক আছে",
       "hya",
-      "thik ache"
+      "thik ache",
+      "ha",
+      "haa",
+      "hyan",
+      "হ্যা",
+      "হাঁ বলুন"
     ],
     "unsure": [
       "জানি না",
@@ -128,6 +136,13 @@
     "question": [
       "খেতে পারি",
       "খাওয়া যাবে"
+    ],
+    "goAhead": [
+      "bolun",
+      "বলুন",
+      "ami",
+      "আমি বলছি",
+      "ami bolchi"
     ]
   },
   "numbers": {

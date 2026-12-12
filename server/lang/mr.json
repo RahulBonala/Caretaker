@@ -3,7 +3,10 @@
   "name": "Marathi",
   "nativeName": "मराठी",
   "speechCode": "mr-IN",
-  "gather": { "speechModel": "deepgram_nova-3", "language": "mr" },
+  "gather": {
+    "speechModel": "deepgram_nova-3",
+    "language": "mr"
+  },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.mr-IN-Standard-A",
   "aliases": [
@@ -123,7 +126,14 @@
       "होय",
       "बरोबर",
       "hoy",
-      "barobar"
+      "barobar",
+      "ho",
+      "haa",
+      "ho na",
+      "हो ना",
+      "haan",
+      "हां",
+      "हा"
     ],
     "unsure": [
       "माहीत नाही",
@@ -140,6 +150,16 @@
       "घेऊ शकतो का",
       "घेऊ शकते का",
       "खाऊ शकतो का"
+    ],
+    "goAhead": [
+      "bola",
+      "बोला",
+      "mi ahe",
+      "मी आहे",
+      "mich ahe",
+      "मीच आहे",
+      "chalel",
+      "चालेल"
     ]
   },
   "numbers": {

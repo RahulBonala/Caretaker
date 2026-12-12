@@ -3,7 +3,10 @@
   "name": "Gujarati",
   "nativeName": "ગુજરાતી",
   "speechCode": "gu-IN",
-  "gather": { "speechModel": "deepgram_nova-3", "language": "gu" },
+  "gather": {
+    "speechModel": "deepgram_nova-3",
+    "language": "gu"
+  },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.gu-IN-Standard-A",
   "aliases": [
@@ -112,7 +115,10 @@
       "હાજી",
       "બરાબર",
       "haji",
-      "barabar"
+      "barabar",
+      "ha",
+      "haa",
+      "હા જી"
     ],
     "unsure": [
       "ખબર નથી",
@@ -127,6 +133,10 @@
     "question": [
       "લઈ શકું",
       "ખાઈ શકું"
+    ],
+    "goAhead": [
+      "bolo",
+      "બોલો"
     ]
   },
   "numbers": {

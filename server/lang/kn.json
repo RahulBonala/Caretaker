@@ -3,7 +3,10 @@
   "name": "Kannada",
   "nativeName": "ಕನ್ನಡ",
   "speechCode": "kn-IN",
-  "gather": { "speechModel": "deepgram_nova-3", "language": "kn" },
+  "gather": {
+    "speechModel": "deepgram_nova-3",
+    "language": "kn"
+  },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.kn-IN-Standard-A",
   "aliases": [
@@ -125,7 +128,16 @@
       "ಸರಿ",
       "houdu",
       "haudu",
-      "sari"
+      "sari",
+      "howdu",
+      "haudhu",
+      "houdhu",
+      "hoon",
+      "hu",
+      "ಹೂಂ",
+      "ಹೂ",
+      "ಹಾ",
+      "sari heli"
     ],
     "unsure": [
       "ಗೊತ್ತಿಲ್ಲ",
@@ -140,6 +152,16 @@
     "question": [
       "ತೆಗೆದುಕೊಳ್ಳಬಹುದಾ",
       "ತಿನ್ನಬಹುದಾ"
+    ],
+    "goAhead": [
+      "heli",
+      "helri",
+      "ಹೇಳಿ",
+      "ಹೇಳ್ರಿ",
+      "naane",
+      "ನಾನೇ",
+      "maatadi",
+      "ಮಾತಾಡಿ"
     ]
   },
   "numbers": {

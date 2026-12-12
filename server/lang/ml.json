@@ -3,7 +3,10 @@
   "name": "Malayalam",
   "nativeName": "മലയാളം",
   "speechCode": "ml-IN",
-  "gather": { "speechModel": "deepgram_nova-3", "language": "ml" },
+  "gather": {
+    "speechModel": "deepgram_nova-3",
+    "language": "ml"
+  },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.ml-IN-Standard-A",
   "aliases": [
@@ -116,7 +119,10 @@
       "athe",
       "shari",
       "sheri",
-      "uvvu"
+      "uvvu",
+      "aa",
+      "ha",
+      "ഉം"
     ],
     "unsure": [
       "അറിയില്ല",
@@ -131,6 +137,15 @@
     "question": [
       "കഴിക്കാമോ",
       "kazhikkamo"
+    ],
+    "goAhead": [
+      "parayu",
+      "parayoo",
+      "പറയൂ",
+      "njan aanu",
+      "njan anu",
+      "ഞാൻ ആണ്",
+      "ഞാനാണ്"
     ]
   },
   "numbers": {

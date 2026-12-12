@@ -3,7 +3,10 @@
   "name": "Punjabi",
   "nativeName": "ਪੰਜਾਬੀ",
   "speechCode": "pa-IN",
-  "gather": { "speechModel": "deepgram_nova-3", "language": "pa" },
+  "gather": {
+    "speechModel": "deepgram_nova-3",
+    "language": "pa"
+  },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.pa-IN-Standard-A",
   "aliases": [
@@ -114,7 +117,13 @@
       "ਹਾਂ",
       "ਹਾਂਜੀ",
       "ਠੀਕ ਹੈ",
-      "haanji"
+      "haanji",
+      "ha",
+      "haan",
+      "haa",
+      "ਹਾਂ ਜੀ",
+      "ji",
+      "ਜੀ"
     ],
     "unsure": [
       "ਪਤਾ ਨਹੀਂ",
@@ -129,6 +138,10 @@
       "ਲੈ ਸਕਦਾ ਹਾਂ",
       "ਲੈ ਸਕਦੀ ਹਾਂ",
       "ਖਾ ਸਕਦਾ"
+    ],
+    "goAhead": [
+      "bolo",
+      "ਬੋਲੋ"
     ]
   },
   "numbers": {

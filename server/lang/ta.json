@@ -3,7 +3,10 @@
   "name": "Tamil",
   "nativeName": "தமிழ்",
   "speechCode": "ta-IN",
-  "gather": { "speechModel": "deepgram_nova-3", "language": "ta" },
+  "gather": {
+    "speechModel": "deepgram_nova-3",
+    "language": "ta"
+  },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.ta-IN-Standard-A",
   "slots": {
@@ -145,7 +148,15 @@
       "aama",
       "aamam",
       "sari",
-      "amam"
+      "amam",
+      "aamanga",
+      "aamaanga",
+      "ஆமாங்க",
+      "aa",
+      "ha",
+      "seri",
+      "சரிங்க",
+      "saringa"
     ],
     "unsure": [
       "தெரியாது",
@@ -164,6 +175,17 @@
       "சாப்பிடலாமா",
       "edukkalama",
       "sapidalama"
+    ],
+    "goAhead": [
+      "sollunga",
+      "solunga",
+      "சொல்லுங்க",
+      "naan thaan",
+      "naan dhaan",
+      "நான் தான்",
+      "நான்தான்",
+      "pesunga",
+      "பேசுங்க"
     ]
   },
   "numbers": {

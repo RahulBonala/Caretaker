@@ -4,7 +4,7 @@
 // There is deliberately no fallback that turns an uncertain reply into "taken".
 const langs = require('./lang');
 
-const PRIORITY = ['unwell', 'doubleDose', 'optOut', 'wrongPerson', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'question', 'unsure', 'notTaken', 'taken', 'no', 'yes'];
+const PRIORITY = ['unwell', 'doubleDose', 'optOut', 'wrongPerson', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'question', 'unsure', 'notTaken', 'taken', 'no', 'yes', 'goAhead'];
 const MIN_CONFIDENCE = 0.5;
 const DEFAULT_MINUTES = 30;
 
@@ -24,6 +24,8 @@ function contains(text, keyword) {
   if (!k) return false;
   // Latin keywords match whole words. Indic keywords match inside words, because suffixes attach to the verb.
   if (LATIN.test(k)) return (' ' + text + ' ').includes(' ' + k + ' ');
+  // A one- or two-letter Indic word ("ఆ", "హా", "ಹೂ") is a whole reply, never part of a longer word.
+  if ([...k].length <= 2) return (' ' + text + ' ').includes(' ' + k + ' ');
   return text.includes(k);
 }
 
@@ -111,7 +113,7 @@ function clearYes(r, code, { via = 'voice' } = {}) {
 const LABELS = {
   unwell: 'Feels unwell', doubleDose: 'Double dose', optOut: 'Stop calls', wantPerson: 'Wants a person', someoneElse: 'Someone else answered',
   stopped: 'Stopped the medicine', notEaten: 'Not eaten yet', later: 'Call later', notTaken: 'Not taken',
-  taken: 'Taken', no: 'No', yes: 'Yes', unclear: 'Unclear',
+  taken: 'Taken', no: 'No', yes: 'Yes', goAhead: 'Yes, go ahead', unclear: 'Unclear',
   wrongPerson: 'Wrong person', question: 'Health question', unsure: 'Not sure',
 };
 

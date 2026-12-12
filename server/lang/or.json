@@ -3,7 +3,10 @@
   "name": "Odia",
   "nativeName": "ଓଡ଼ିଆ",
   "speechCode": "or-IN",
-  "gather": { "speechModel": "deepgram_nova-3", "language": "or" },
+  "gather": {
+    "speechModel": "deepgram_nova-3",
+    "language": "or"
+  },
   "reviewedByNativeSpeaker": false,
   "aliases": [
     "odia",
@@ -108,7 +111,10 @@
     "yes": [
       "ହଁ",
       "ଠିକ ଅଛି",
-      "thik achhi"
+      "thik achhi",
+      "ha",
+      "haa",
+      "han"
     ],
     "unsure": [
       "ଜାଣିନି",
@@ -122,6 +128,10 @@
     ],
     "question": [
       "ଖାଇପାରିବି"
+    ],
+    "goAhead": [
+      "kuhantu",
+      "କୁହନ୍ତୁ"
     ]
   },
   "numbers": {

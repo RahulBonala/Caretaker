@@ -438,6 +438,12 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
     default: break;
   }
 
+  // "Go ahead", "it's me", "tell me", "nene", "bolo": a yes to who is speaking and to a good time,
+  // never a yes to a dose.
+  if (r.intent === 'goAhead') {
+    if (call.stage === 'identity' || call.stage === 'consent') r.intent = 'yes';
+    else { r.intent = 'unclear'; r.reason = 'go ahead is not an answer to this question'; }
+  }
   // D1: is this the patient?
   if (call.stage === 'identity') {
     if (r.intent === 'no') return wrongPerson(db, call, r);

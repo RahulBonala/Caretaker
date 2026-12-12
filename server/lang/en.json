@@ -118,7 +118,11 @@
       "busy",
       "not now",
       "driving",
-      "in a meeting"
+      "in a meeting",
+      "not a good time",
+      "not free",
+      "no time",
+      "not a good time now"
     ],
     "notTaken": [
       "not taken",
@@ -154,7 +158,26 @@
       "ok",
       "okay",
       "thats right",
-      "sure"
+      "sure",
+      "ya",
+      "yaa",
+      "yah",
+      "yea",
+      "yup",
+      "ha",
+      "haa",
+      "haan",
+      "han",
+      "aa",
+      "haan ji",
+      "ha ji",
+      "yes speaking",
+      "yes its fine",
+      "fine",
+      "alright",
+      "all right",
+      "of course",
+      "sure go ahead"
     ],
     "unsure": [
       "dont know",
@@ -183,6 +206,24 @@
       "what is this medicine",
       "what is it for",
       "why should i"
+    ],
+    "goAhead": [
+      "go ahead",
+      "tell me",
+      "speaking",
+      "its me",
+      "it is me",
+      "this is me",
+      "thats me",
+      "that is me",
+      "good time",
+      "its a good time",
+      "it is a good time",
+      "i am free",
+      "im free",
+      "you can talk",
+      "carry on",
+      "continue"
     ]
   },
   "numbers": {
