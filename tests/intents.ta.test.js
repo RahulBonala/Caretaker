@@ -13,4 +13,7 @@ require('./helpers').intentSuite('ta', [
   ['ஆமாம்', 'yes'], ['sari', 'yes'],
   // Found by the accuracy set: spoken short form.
   ['தலை சுத்துது', 'unwell'],
+  // Fresh-eyes check, 12 Dec: the test scripts ask testers to type these in Latin letters.
+  ['thalai suthuthu', 'unwell'], ['thala suthuthu', 'unwell'], ['aamaam', 'yes'],
+  ['maathirai pottuten aana thalai suthuthu', 'unwell'],
 ]);

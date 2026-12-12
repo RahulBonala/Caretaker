@@ -58,3 +58,41 @@ test('go ahead at the tablet read-back never logs a dose', () => {
   assert.equal(db.doseLogs.length, before);
   assert.notEqual(call.outcome, 'taken');
 });
+
+// Fresh-eyes check, 12 Dec: a taken reply that names the tablet in the patient's own words
+// ("goli kha li", "maatre tagonde") was understood as taken but then treated as unclear, because
+// only English tablet words counted as filler. Naming the medicine is still a clear taken reply.
+const { clearYes } = require('../server/intents');
+const NAMED = [
+  ['hi', 'dawai le li'], ['hi', 'goli kha li'], ['hi', 'dava le li'], ['hi', 'goliyan le li'], ['hi', 'haan dawai le li'],
+  ['mr', 'goli ghetli'], ['mr', 'aushadh ghetla'], ['ta', 'maathirai pottuten'], ['kn', 'maatre tagonde'], ['kn', 'gulige tagonde'],
+  ['te', 'mandu vesukunnanu'], ['te', 'mandulu vesukunnanu'], ['ml', 'gulika kazhichu'], ['ml', 'marunnu kazhichu'],
+  ['bn', 'oshudh kheyechi'], ['gu', 'dava lidhi'], ['en', 'I took the pill'], ['en', 'took my pills'],
+];
+for (const [lang, text] of NAMED) {
+  test(`naming the medicine is still a clear taken reply in ${lang}: "${text}"`, () => {
+    const r = parse(text, { lang });
+    assert.equal(r.intent, 'taken');
+    assert.equal(clearYes(r, lang, { via: 'typed' }), true);
+  });
+}
+
+const NAMED_NOT = [['hi', 'goli nahi li', 'notTaken'], ['hi', 'dawai nahi li', 'notTaken'], ['te', 'mandu vesukoledu', 'notTaken'], ['hi', 'goli kha li par chakkar aa raha hai', 'unwell']];
+for (const [lang, text, want] of NAMED_NOT) {
+  test(`naming the medicine never makes a no a yes in ${lang}: "${text}" is ${want}`, () => assert.equal(parse(text, { lang }).intent, want));
+}
+
+test('"goli kha li" moves to the read-back, and only the yes there logs the dose', () => {
+  const db = fresh();
+  const call = ring(db, 'Lakshmi');
+  call.lang = 'hi';
+  flow.reply(db, call, { text: 'haan' });
+  flow.reply(db, call, { text: 'haan' });
+  assert.equal(call.stage, 'ask');
+  const before = db.doseLogs.length;
+  flow.reply(db, call, { text: 'goli kha li' });
+  assert.equal(call.stage, 'confirm', 'read back, not asked again');
+  assert.equal(db.doseLogs.length, before, 'nothing logged before the yes');
+  flow.reply(db, call, { text: 'haan' });
+  assert.equal(db.doseLogs.length, before + 1);
+});

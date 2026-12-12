@@ -16,4 +16,7 @@ require('./helpers').intentSuite('te', [
   ['రెండు సార్లు వేసుకున్నాను', 'doubleDose'], ['rendu sarlu vesukunna', 'doubleDose'],
   // Twice a day is a schedule, not a double dose.
   ['rojuki rendu sarlu veskovali', 'unclear'], ['రోజుకి రెండు సార్లు వేసుకోవాలి', 'unclear'],
+  // The one miss in the accuracy set: "wait a while and call". A while ago is still taken.
+  ['konchem sepu aagi call cheyandi', 'later'], ['కొంచెం సేపు ఆగి కాల్ చేయండి', 'later'],
+  ['konchem sepu mundu vesukunnanu', 'taken'],
 ]);
