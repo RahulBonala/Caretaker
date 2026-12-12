@@ -1,5 +1,5 @@
 // Family: read-only record and weekly report, built from the patient's own words. Only shown when shared.
-import { api, esc, icon, toast, config, empty, skeleton, errorBox, progress, slotStatus, intentStatus, when, hm, dayName, SLOT_LABEL, flagStatus, store } from '../lib.js';
+import { api, fillSelect, esc, icon, toast, config, empty, skeleton, errorBox, progress, slotStatus, intentStatus, when, hm, dayName, SLOT_LABEL, flagStatus, store } from '../lib.js';
 
 let el;
 let cfg;
@@ -57,7 +57,7 @@ export async function refresh() {
     if (!pid) pid = store('ct.family.pid');
     if (!patients.some((p) => p.id === pid)) pid = patients[0] && patients[0].id;
     const sel = el.querySelector('#fa-patient');
-    if (!sel.matches(':focus')) sel.innerHTML = patients.map((p) => `<option value="${esc(p.id)}" ${p.id === pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    fillSelect(sel, patients.map((p) => ({ value: p.id, label: p.name })), pid);
     if (!pid) {
       body.removeAttribute('aria-busy');
       body.innerHTML = empty('No patients yet.', 'user');

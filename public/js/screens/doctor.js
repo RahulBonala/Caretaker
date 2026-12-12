@@ -1,5 +1,5 @@
 // Doctor: course completion for every patient and every flag with the patient's own words.
-import { api, esc, toast, icon, config, empty, skeleton, errorBox, progress, flagStatus, when, langTag } from '../lib.js';
+import { api, fillSelect, esc, toast, icon, config, empty, skeleton, errorBox, progress, flagStatus, when, langTag } from '../lib.js';
 
 let el;
 let cfg;
@@ -76,7 +76,7 @@ async function loadRanges(patientId) {
 
 function setupRanges(patients, initialHealth) {
   const sel = el.querySelector('#dr-r-patient');
-  sel.innerHTML = patients.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  fillSelect(sel, patients.map((p) => ({ value: p.id, label: p.name })));
   sel.addEventListener('change', () => loadRanges(sel.value));
   el.querySelector('#dr-ranges').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -150,6 +150,7 @@ export async function refresh() {
     prevCourses = nextCourses;
     const verified = patients.filter((x) => x.verified);
     if (!rangesReady) setupRanges(verified, health[0]);
+    else fillSelect(el.querySelector('#dr-r-patient'), verified.map((p) => ({ value: p.id, label: p.name })));
     const nextVitals = new Map();
     el.querySelector('#dr-vitals').innerHTML = health.map((h) => {
       const steps = h.week.filter((d) => d.steps !== null);

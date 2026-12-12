@@ -1183,7 +1183,7 @@ async function onSubmit(e) {
     try {
       const slots = (rxParsed && rxParsed.slots && rxParsed.slots.length) ? rxParsed.slots : ['breakfast', 'dinner'];
       const p = await post('/api/patients', {
-        name, lang, phoneType: 'smart', phone: '+91 90000 00099',
+        name, lang, phoneType: 'smart', phone: (cfg && cfg.deskPhone) || '+91 90000 00099',
         shareWithFamily: true, consent: { calls: true, stopInfo: true, recordedBy: clinicianRole },
       });
       await post('/api/prescriptions', { patientId: p.id, medicine, dose, slots, days });

@@ -164,3 +164,32 @@ test('the phone type chosen at the desk is kept, and can be changed', async () =
   assert.equal(list.find((p) => p.id === smart.id).phoneType, 'keypad');
   assert.equal((await patch({ phoneType: 'flip' })).status, 400);
 });
+
+test('the desk phone number comes from DESK_PHONE, never from the code', async () => {
+  const had = process.env.DESK_PHONE;
+  try {
+    delete process.env.DESK_PHONE;
+    assert.equal((await (await fetch(base + '/api/config')).json()).deskPhone, null);
+    process.env.DESK_PHONE = ' +91 90000 00011 ';
+    assert.equal((await (await fetch(base + '/api/config')).json()).deskPhone, '+91 90000 00011');
+    process.env.DESK_PHONE = '<script>alert(1)</script>';
+    assert.equal((await (await fetch(base + '/api/config')).json()).deskPhone, null);
+  } finally {
+    if (had === undefined) delete process.env.DESK_PHONE; else process.env.DESK_PHONE = had;
+  }
+  const desk = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'screens', 'desk.js'), 'utf8');
+  assert.match(desk, /cfg\.deskPhone/);
+});
+
+test('with DESK_PHONE set, the sample patients get that number too', () => {
+  const { seed } = require('../server/seed');
+  const had = process.env.DESK_PHONE;
+  try {
+    process.env.DESK_PHONE = '+91 90000 00011';
+    assert.deepEqual([...new Set(seed().patients.map((p) => p.phone))], ['+91 90000 00011']);
+    delete process.env.DESK_PHONE;
+    assert.ok(seed().patients.every((p) => /^\+91 90000 0000\d$/.test(p.phone)));
+  } finally {
+    if (had === undefined) delete process.env.DESK_PHONE; else process.env.DESK_PHONE = had;
+  }
+});
