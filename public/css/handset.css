@@ -189,6 +189,9 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
 /* One line, as on a real phone: "Tonight, 8:30 pm". */
 .ct-lock__note-body { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-lock__note--missed .ct-lock__note-body, .ct-lock__note--urgent .ct-lock__note-body { white-space: normal; }
+/* Routine reminders (notification only, never a call). A hot or high-UV day gets an amber edge. */
+.ct-lock__note--routine .ct-lock__note-body { white-space: normal; }
+.ct-lock__note--hot { box-shadow: inset 4px 0 0 var(--status-later), var(--shadow-2); }
 .ct-lock__dock { display: none; }
 
 /* In-call controls: Mute, Keypad, Speaker, End. */

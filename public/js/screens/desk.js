@@ -1,6 +1,7 @@
 // Hospital desk: register a patient, record consent, enter the prescription (typed or dictated).
 import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, SLOT_LABEL, twelve } from '../lib.js';
 import * as voice from '../voice.js';
+import { mountIntake, unmountIntake } from './intake.js';
 
 let el;
 let cfg;
@@ -15,7 +16,9 @@ export async function mount(root) {
   <div class="ct-stack--lg">
     <div><h1>Hospital desk</h1><p class="muted">Register a patient going home with medicines. A nurse verifies before any call is made.</p></div>
     <div class="ct-grid">
-      <form class="ct-col-8 ct-stack--lg" id="desk-form" novalidate>
+      <div class="ct-col-8 ct-stack--lg">
+      <div id="desk-upload"></div>
+      <form class="ct-stack--lg" id="desk-form" novalidate>
         <section class="ct-card">
           <div class="ct-card__head"><h2 class="ct-section-title">${icon('user')}Patient</h2></div>
           <div class="ct-form-grid">
@@ -85,6 +88,7 @@ export async function mount(root) {
           <span class="small muted" id="f-save-help">Tick both consent boxes to save</span>
         </div>
       </form>
+      </div>
 
       <aside class="ct-col-4">
         <section class="ct-card">
@@ -128,6 +132,7 @@ export async function mount(root) {
   el.querySelector('#f-lang').innerHTML = cfg.langs.map((l) => `<option value="${esc(l.code)}">${esc(l.name)} (${esc(l.nativeName)})${l.reviewed ? '' : ', under review'}</option>`).join('');
   el.querySelector('#f-slots').innerHTML = cfg.slots.map((s) => `<label class="ct-choice"><input type="checkbox" name="slots" value="${esc(s)}"><span>${esc(SLOT_LABEL[s])}, ${esc(twelve(cfg.slotTimes[s]))}</span></label>`).join('');
   updateConsent();
+  mountIntake(el.querySelector('#desk-upload'), cfg, refresh);
   refresh();
 }
 
@@ -167,7 +172,7 @@ export async function refresh() {
   }
 }
 
-export function unmount() { voice.stopListening(); el = null; }
+export function unmount() { voice.stopListening(); unmountIntake(); el = null; }
 
 async function fillFrom(text) {
   const note = el.querySelector('#f-dictate-note');

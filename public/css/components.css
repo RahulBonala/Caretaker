@@ -1328,3 +1328,10 @@ html.lenis, html.lenis body { height: auto; }
   .ct-device--laptop .ct-device__nav .ct-device__tab { flex-direction: column; padding: var(--space-1); font-size: var(--text-xs); }
   .ct-device--laptop .ct-device__body { grid-column: 1; }
 }
+
+/* Prescription upload: a tall text box and one editable card per medicine or care task. */
+.ct-input--area { min-height: calc(var(--space-8) * 2); resize: vertical; line-height: var(--leading-body); }
+.ct-rx-item { border: 1px solid var(--color-border); margin: 0; min-width: 0; }
+.ct-rx-item > * + * { margin-top: var(--space-3); }
+.ct-rx-item__legend { padding: 0 var(--space-2); font-weight: var(--weight-bold); }
+.ct-rx-item__blank { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; color: var(--status-urgent); }

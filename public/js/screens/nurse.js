@@ -1,5 +1,5 @@
 // Nurse board: verify patients, work through flags (most urgent first), watch the measures, review misheard replies.
-import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, flagStatus, when, hm, progress, store, setClock, clockIso, waitLabel } from '../lib.js';
+import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, flagStatus, when, hm, progress, store, setClock, clockIso, waitLabel, twelve } from '../lib.js';
 
 let el;
 let cfg;
@@ -211,8 +211,9 @@ function verifyItem(p) {
   const consentOk = p.consent && p.consent.calls && p.consent.stopInfo;
   return `<li><div class="ct-stack">
       <div><strong>${esc(p.name)}</strong>${p.age ? `, ${esc(p.age)}` : ''}, ${esc(l ? l.name : p.lang)} ${langTag(l)}</div>
-      <div class="small">${rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, ${esc(rx.slots.join(', '))}, ${rx.days} days` : 'No prescription'}</div>
+      <div class="small">${rx ? p.prescriptions.map((r) => `${esc(r.medicine)} ${esc(r.dose)}, ${esc(r.slots.map((s) => (r.times && r.times[s] ? twelve(r.times[s]) : s)).join(', '))}, ${r.days} days`).join('<br>') : 'No prescription'}</div>
+      ${p.routines && p.routines.length ? `<div class="small">${icon('clock')} Phone reminders, no call: ${esc(p.routines.map((r) => r.title).join(', '))}</div>` : ''}
       <div class="small muted">${consentOk ? `${icon('shield')} Consent recorded by ${esc(p.consent.recordedBy)}, ${when(p.consent.at)}` : 'Consent missing'}</div>
     </div>
-    <button class="ct-btn ct-btn--primary" type="button" data-act="verify" data-id="${esc(p.id)}" ${consentOk && rx ? '' : 'disabled'}>Verify</button></li>`;
+    <button class="ct-btn ct-btn--primary" type="button" data-act="verify" data-id="${esc(p.id)}" ${consentOk && (rx || (p.routines && p.routines.length)) ? '' : 'disabled'}>Verify</button></li>`;
 }

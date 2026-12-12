@@ -42,6 +42,8 @@ let tick = null;            // the in-call timer
 let padOpen = false;        // the smartphone keypad is hidden until tapped
 let muted = false;
 let speaker = false;
+let routineNotes = [];      // personal routine reminders (notification only, never a call)
+let routineKey = '';
 let missedNote = null;      // { at, text }: the lock screen's missed call notification
 let summaryUntil = 0;       // the ended card shows until then
 let summaryTimer = 0;
@@ -391,6 +393,13 @@ export async function refresh() {
     lastTranscriptLen = -1;
   }
   if (!el.querySelector('#ph-patient').matches(':focus')) renderSelect();
+  // Routine reminders change only with the patient or the simulated clock.
+  const rk = `${pid}|${clockIso()}`;
+  if (rk !== routineKey) {
+    routineKey = rk;
+    try { routineNotes = await api(`/api/routines/${encodeURIComponent(pid)}/notes`); } catch { routineNotes = []; }
+    if (t !== token) return;
+  }
   let latest = (await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
   // A real call placed without Twilio status reports: ask the server to check with Twilio (every 2 s at most).
   if (latest && latest.via === 'twilio' && latest.status !== 'ended' && latest.phone && latest.phone.poll && Date.now() - lastTwilioPoll >= 2000) {
@@ -614,6 +623,11 @@ function lockNotes(p) {
     if (p.callsStopped) notes.push(notice('', icon('mark'), 'Care Taker', 'Calls stopped', 'Stopped at your request'));
     else if (p.nextDue) notes.push(notice('', icon('mark'), 'Care Taker', medLabel(rx) ? `Next dose: ${medLabel(rx)}` : 'Next dose', whenLabel(p.nextDue, clockIso())));
     else notes.push(notice('', icon('mark'), 'Care Taker', 'Course complete', 'No doses left in this course'));
+    // Personal routines: a notification at the time, never a call. Sunscreen follows the weather.
+    for (const r of routineNotes) {
+      notes.push(notice(` ct-lock__note--routine${r.hot ? ' ct-lock__note--hot' : ''}`, icon(r.hot ? 'alert' : 'clock'), 'Care Taker',
+        `${r.title}, ${whenLabel(r.at, clockIso())}`, r.weather && r.weather.source === 'open-meteo' ? `${r.body} Weather: Open-Meteo.` : r.body));
+    }
   }
   return notes.join('');
 }
