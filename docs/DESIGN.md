@@ -155,6 +155,12 @@ One realistic phone for the Patient phone screen and the tour (`js/handset.js`, 
 ### Phone screens: `ct-lock`, `ct-phone__ctl`, `ct-phone__now`, `ct-phone__summary`
 On the Patient phone screen the handset shows one screen at a time, set by `data-screen` on `.ct-hs`: `idle` is the lock screen (`ct-lock`: time, date, soft wallpaper, a missed call and a "Next dose HH:MM, Medicine" notification, no keys), `incoming` shows the caller ("Care Taker, Hospital after-care", ring N of 3) with Answer and Decline only, `call` shows the caller in one row with a timer, the line being said now (`ct-phone__now`, English below in grey) and the controls Mute, Keypad, Speaker, End (`ct-phone__ctl`, 48 px rounds, `aria-pressed` on toggles), and `ended` shows the `ct-phone__summary` card for five seconds. The smartphone keypad is hidden until Keypad is tapped (`is-padopen`) or a key is asked for. Nothing scrolls inside the phone, so no line is ever clipped under the status bar.
 
+### `ct-course` (Course preview, hospital desk)
+Under the prescription fields: how much to take each time (dose and medicine), the meal times and how many doses in all, then one `ct-course__day` chip per day (dots for each meal time), with `--last` marked in marigold and a line naming the last dose's date. It restates the prescription only, never advice. The chips appear one after another (`--stagger`); reduced motion shows them at once. Courses longer than ten days show the first seven, a gap and the last day.
+
+### `ct-listen` (Listening bars)
+Four small bars inside a dictation button, shown only while it listens (`.is-listening`, `aria-pressed="true"`, label "Stop"). Hidden from screen readers; the button label and the note under it say what is happening.
+
 ### `ct-captions` (Live captions with English translation)
 A list beside the phone, one `ct-caption` bubble per turn: `--bot` (Care Taker, left, teal soft) and `--patient` (right, marigold soft), each with a small `ct-caption__who` label, the original words and a smaller grey `ct-caption__en` line. For the patient that line says what Care Taker understood, with Twilio's confidence on a real call: "Care Taker understood: Taken (confidence 0.86)". System notes are `--note`. On a real call, `--partial` (right, grey, italic, labelled "Patient, speaking") shows the patient's words while they are still speaking and is replaced by the final `--patient` bubble; it is hidden from screen readers, which read the final line. It follows the newest bubble unless the reader scrolled up, and jumps instead of gliding under reduced motion.
 
@@ -250,7 +256,7 @@ Dark band. `ct-story--4` and `ct-story--6` set the scroll length. Left: `ct-stor
 Small product pieces used inside the story screens: `ct-ui__row` (a labelled line), `ct-ui__bubble` (a line of the call, bot or patient) and `ct-ui__week` (the seven-day strip).
 
 ### `ct-langpick`, `ct-every`, `ct-simclock`
-The patient app language picker (`aria-pressed` marks the current one), the four-device row, and the simulated time chip on role screens.
+The patient app language picker (`aria-pressed` marks the current one), the four-device row, and the clock chip on role screens ("Time now", or "Simulated time" with CLOCK_MODE=simulated).
 
 ### `ct-sig` (footer signature loop)
 A dotted line loops without stop on the left, carrying "I took my tablet at 1:00 pm" in several languages. Each loop (9.6 s): the "Care Taker" letters shrink into dots, fly left past the phone and fill the gap after "1:00 pm"; the dots ride the line into the phone; the phone shows a tick, then the heart, then a check-in badge, while "Checked in" replaces the wordmark; then the wordmark returns. The moving line is the clock. Styles in `sig.css`. Only transform, opacity, clip-path and SVG stroke animate, with `--ease-out` and `--ease-in-out`. Paused off screen and in hidden tabs; reduced motion shows the static logo and wordmark. Brand files and rules: `docs/BRAND.md`.

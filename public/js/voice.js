@@ -241,6 +241,65 @@ export function listen({ speechCode, onInterim = () => {}, silenceMs = 8000, pro
 
 export function stopListening() { if (current) current.abort(); }
 
+// Dictation (the hospital desk): the words show while the person speaks, it keeps listening through
+// short pauses, and it stops by itself once they have stopped speaking for pauseMs (or on stop()).
+// Gives back everything said, including words still being recognised when it stopped.
+export function dictate({ speechCode = 'en-IN', onText = () => {}, pauseMs = 2500, startMs = 8000, maxMs = 60000 } = {}) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return { done: Promise.resolve({ error: 'unsupported' }), stop: () => {} };
+  stopListening();
+  let finals = '';
+  let interim = '';
+  let lastWords = 0;
+  let ended = false;
+  let rec = null;
+  let finish = () => {};
+  const text = () => `${finals} ${interim}`.replace(/\s+/g, ' ').trim();
+  const done = new Promise((resolve) => {
+    const started = Date.now();
+    finish = (r = {}) => {
+      if (ended) return;
+      ended = true;
+      clearInterval(timer);
+      if (current && current.dictation) current = null;
+      try { rec && rec.abort(); } catch { /* already stopped */ }
+      resolve({ text: text(), ...r });
+    };
+    const timer = setInterval(() => {
+      const now = Date.now();
+      if (!lastWords && now - started > startMs) finish({ silence: true });
+      else if (lastWords && now - lastWords > pauseMs) finish();
+      else if (now - started > maxMs) finish();
+    }, 200);
+    const start = () => {
+      rec = new SR();
+      rec.lang = speechCode;
+      rec.interimResults = true;
+      rec.continuous = true;
+      rec.maxAlternatives = 1;
+      rec.onresult = (e) => {
+        interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finals += ` ${e.results[i][0].transcript}`;
+          else interim += e.results[i][0].transcript;
+        }
+        lastWords = Date.now();
+        onText(text());
+      };
+      rec.onerror = (e) => {
+        if (e.error === 'no-speech' || e.error === 'aborted') return;
+        finish({ error: e.error });
+      };
+      // The engine can stop on its own in a pause: listen again until the person has finished.
+      rec.onend = () => { if (!ended) { try { start(); } catch { finish(); } } };
+      rec.start();
+    };
+    current = { dictation: true, abort: () => finish({ stopped: true }) };
+    try { start(); } catch (err) { finish({ error: err.message }); }
+  });
+  return { done, stop: () => finish({ stopped: true }) };
+}
+
 // Sarvam speech to text: records a few seconds and sends it to the server adapter.
 export async function recordAndTranscribe(lang, ms = 6000) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });

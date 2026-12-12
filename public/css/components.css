@@ -1328,3 +1328,47 @@ html.lenis, html.lenis body { height: auto; }
   .ct-device--laptop .ct-device__nav .ct-device__tab { flex-direction: column; padding: var(--space-1); font-size: var(--text-xs); }
   .ct-device--laptop .ct-device__body { grid-column: 1; }
 }
+
+/* Listening bars inside a dictation button (hospital desk): shown only while it listens. */
+.ct-listen { display: none; align-items: center; gap: calc(var(--space-1) / 2); height: var(--space-4); }
+.ct-listen i { display: block; width: calc(var(--space-1) * 0.75); height: 100%; border-radius: var(--radius-pill); background: currentColor; transform-origin: center; animation: ct-bar 900ms var(--ease-in-out) infinite; }
+.ct-listen i:nth-child(2) { animation-delay: 150ms; }
+.ct-listen i:nth-child(3) { animation-delay: 300ms; }
+.ct-listen i:nth-child(4) { animation-delay: 450ms; }
+.is-listening .ct-listen { display: inline-flex; }
+.ct-btn.is-listening { border-color: var(--color-primary); background: var(--color-primary-soft); }
+
+/* Course preview (hospital desk): how much to take each time and when the course ends, restated
+   from the prescription. The days appear one after another; the last day is marked. */
+.ct-course { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-sunken); border: 1px solid var(--color-border); }
+.ct-course:empty { display: none; }
+.ct-course p { margin: 0; }
+.ct-course__amount { font-size: var(--text-lg); font-weight: var(--weight-bold); }
+.ct-course__when, .ct-course__end { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--color-ink-muted); }
+.ct-course__when .ct-icon, .ct-course__end .ct-icon { margin-top: 0.15em; color: var(--color-primary); }
+.ct-course__day--last .ct-icon { color: var(--color-accent); }
+.ct-course__end { color: var(--color-ink); font-weight: var(--weight-medium); animation: ct-course-in var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--stagger) * 10); }
+.ct-course__days { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ct-course__day { display: grid; justify-items: center; gap: var(--space-1); min-width: var(--space-8); padding: var(--space-2); border-radius: var(--radius-sm); background: var(--color-surface); border: 1px solid var(--color-border); font-size: var(--text-xs); animation: ct-course-in var(--dur-3) var(--ease-out) both; }
+.ct-course__label { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: var(--weight-bold); white-space: nowrap; }
+.ct-course__date { color: var(--color-ink-muted); white-space: nowrap; }
+.ct-course__dots { display: flex; gap: var(--space-1); }
+.ct-course__dot { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--color-primary); }
+.ct-course__day--last { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.ct-course__day--last .ct-course__dot { background: var(--color-accent); }
+.ct-course__gap { align-self: center; padding: 0 var(--space-1); font-size: var(--text-xs); color: var(--color-ink-muted); animation: ct-course-in var(--dur-3) var(--ease-out) both; }
+.ct-course__days > :nth-child(2) { animation-delay: var(--stagger); }
+.ct-course__days > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.ct-course__days > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.ct-course__days > :nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.ct-course__days > :nth-child(6) { animation-delay: calc(var(--stagger) * 5); }
+.ct-course__days > :nth-child(7) { animation-delay: calc(var(--stagger) * 6); }
+.ct-course__days > :nth-child(8) { animation-delay: calc(var(--stagger) * 7); }
+.ct-course__days > :nth-child(9) { animation-delay: calc(var(--stagger) * 8); }
+.ct-course__days > :nth-child(10) { animation-delay: calc(var(--stagger) * 9); }
+.ct-course__day--last { animation-name: ct-course-last; animation-duration: calc(var(--dur-3) * 2); }
+@keyframes ct-course-in { from { opacity: 0; transform: translateY(var(--space-2)) scale(0.96); } }
+@keyframes ct-course-last { 0% { opacity: 0; transform: translateY(var(--space-2)) scale(0.96); } 50% { opacity: 1; transform: scale(1.06); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ct-listen i, .ct-course__day, .ct-course__gap, .ct-course__end { animation: none; }
+}
