@@ -13,6 +13,11 @@ function timeOf(iso) {
   const d = shift(iso);
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
+// For screens and care team notes: "8:30 pm", "9:00 am". Calls say times through lang.clock.
+function twelve(iso) {
+  const [h, m] = timeOf(iso).split(':').map(Number);
+  return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'am' : 'pm'}`;
+}
 function at(dateStr, hhmm) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const [h, mi] = hhmm.split(':').map(Number);
@@ -32,4 +37,4 @@ function daysBetween(a, b) {
 const SLOT_TIMES = { breakfast: '09:00', lunch: '13:30', dinner: '20:30', night: '22:00' };
 const SLOT_ORDER = ['breakfast', 'lunch', 'dinner', 'night'];
 
-module.exports = { dateOf, timeOf, at, addDays, addMinutes, daysBetween, SLOT_TIMES, SLOT_ORDER };
+module.exports = { dateOf, timeOf, twelve, at, addDays, addMinutes, daysBetween, SLOT_TIMES, SLOT_ORDER };

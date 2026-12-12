@@ -631,6 +631,22 @@ const days = {
 
 // Sample data: what each sample medicine looks like, for a prescription saved without tablet
 // details. A real hospital takes these from its pharmacy list.
+// Times are said as people say them: a part of the day and a 12-hour clock, never "20:30".
+// Hours (India time): morning 4 to 11, afternoon 12 to 15, evening 16 to 18, night 19 to 3.
+// English puts the part of the day with the day ("tonight at 8:30 pm"); the other languages
+// put it before the clock ("aaj raat 8:30 baje", "ఈ రోజు రాత్రి 8:30కి").
+const partOfDay = {
+  morning: { te: "ఉదయం", en: "morning", hi: "सुबह", ta: "காலை", kn: "ಬೆಳಿಗ್ಗೆ", ml: "രാവിലെ", mr: "सकाळी", bn: "সকাল", gu: "સવારે", pa: "ਸਵੇਰੇ", 'or': "ସକାଳ" },
+  afternoon: { te: "మధ్యాహ్నం", en: "afternoon", hi: "दोपहर", ta: "மதியம்", kn: "ಮಧ್ಯಾಹ್ನ", ml: "ഉച്ചയ്ക്ക്", mr: "दुपारी", bn: "দুপুর", gu: "બપોરે", pa: "ਦੁਪਹਿਰ", 'or': "ମଧ୍ୟାହ୍ନ" },
+  evening: { te: "సాయంత్రం", en: "evening", hi: "शाम", ta: "மாலை", kn: "ಸಂಜೆ", ml: "വൈകുന്നേരം", mr: "संध्याकाळी", bn: "সন্ধ্যা", gu: "સાંજે", pa: "ਸ਼ਾਮ", 'or': "ସନ୍ଧ୍ୟା" },
+  night: { te: "రాత్రి", en: "night", hi: "रात", ta: "இரவு", kn: "ರಾತ್ರಿ", ml: "രാത്രി", mr: "रात्री", bn: "রাত", gu: "રાત્રે", pa: "ਰਾਤ", 'or': "ରାତି" },
+};
+// English only: the day and the part of the day said together.
+const enDayPart = {
+  today: { morning: "this morning", afternoon: "this afternoon", evening: "this evening", night: "tonight" },
+  tomorrow: { morning: "tomorrow morning", afternoon: "tomorrow afternoon", evening: "tomorrow evening", night: "tomorrow night" },
+};
+
 const sampleTablets = {
   amoxiclav: { colour: 'white', shape: 'oblong', strip: 'silver', box: 'Amoxiclav 625' },
   cefuroxime: { colour: 'white', shape: 'oval', strip: 'silver', box: 'Cefuroxime 500' },
@@ -640,4 +656,4 @@ const sampleTablets = {
 // Sample data: the hospital named in the greeting when a patient record has none.
 const DEFAULT_HOSPITAL = 'City Hospital';
 
-module.exports = { lines, words, days, sampleTablets, hospital: DEFAULT_HOSPITAL, ORDER, review, style, REVIEW };
+module.exports = { lines, words, days, partOfDay, enDayPart, sampleTablets, hospital: DEFAULT_HOSPITAL, ORDER, review, style, REVIEW };

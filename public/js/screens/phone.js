@@ -1,5 +1,5 @@
 // Patient phone: a keypad phone that rings at each dose time and talks in the patient's language.
-import { api, post, esc, icon, hm, toast, busy, config, intentStatus, paint, SLOT_LABEL, store, clockTime, clockDay, clockIso } from '../lib.js';
+import { api, post, esc, icon, hm, partOfDay, toast, busy, config, intentStatus, paint, SLOT_LABEL, store, clockTime, clockDay, clockIso } from '../lib.js';
 import * as voice from '../voice.js';
 import { createVoice } from '../voice-live.js';
 import { resolveMode, LISTEN_DELAY_MS } from '../voice-adapter.mjs';
@@ -442,7 +442,8 @@ function renderPhone() {
     });
   }
   el.querySelector('#ph-time').textContent = clockTime();
-  el.querySelector('#ph-lock-time').textContent = clockTime();
+  const [lockClock, ampm = ''] = clockTime().split(' ');
+  el.querySelector('#ph-lock-time').innerHTML = `${esc(lockClock)}<span class="ct-lock__ampm">${esc(ampm)}</span>`;
   el.querySelector('#ph-lock-date').textContent = clockDay();
   paint(el.querySelector('#ph-notes'), lockNotes(p));
 
@@ -579,13 +580,15 @@ function showSummary() {
 }
 
 const medLabel = (rx) => (rx ? `${rx.medicine} ${rx.dose || ''}`.trim() : '');
-// "Today 13:30", "Tomorrow 09:00" or "Mon 09:00", from the simulated clock.
+// As the call says it: "Tonight, 8:30 pm", "Tomorrow morning, 9:00 am" or "Mon, 9:00 am".
 const dayKey = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 export function whenLabel(iso, nowIso) {
   if (!iso) return '';
   const days = Math.round((Date.parse(`${dayKey(iso)}T00:00:00Z`) - Date.parse(`${dayKey(nowIso || iso)}T00:00:00Z`)) / 86400000);
-  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Kolkata' });
-  return `${day} ${hm(iso)}`;
+  const part = partOfDay(iso);
+  const day = days === 0 ? TODAY_PART[part] : days === 1 ? `Tomorrow ${part}` : new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Kolkata' });
+  return `${day}, ${hm(iso)}`;
+const TODAY_PART = { morning: 'This morning', afternoon: 'This afternoon', evening: 'This evening', night: 'Tonight' };
 }
 
 // A lock screen notification, as a phone shows it: app icon, app name and time, a bold title,
@@ -827,7 +830,7 @@ async function decline(reason) {
     if (t !== token) return;
     call = c;
     if (c.status === 'ringing') {
-      const again = [...c.transcript].reverse().map((x) => /Ringing again at (\d\d:\d\d)/.exec(x.text || '')).find(Boolean);
+      const again = [...c.transcript].reverse().map((x) => /Ringing again at (\d{1,2}:\d\d [ap]m)/.exec(x.text || '')).find(Boolean);
       const when = again ? again[1] : clockTime();
       missedNote = `We'll try again at ${when} (ring ${c.rings} of ${cfg.maxRings})`;
       toast(`${reason}. We'll try again at ${when} (ring ${c.rings} of ${cfg.maxRings})`);

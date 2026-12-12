@@ -83,7 +83,7 @@ async function fullCall(pg, label, replies) {
       await pickPatient(pg, 'Lakshmi', 'te');
       check(await screen(pg) === 'idle', `${w}: idle lock screen`);
       const lock = await pg.textContent('#ph-notes');
-      check(/Care Taker/.test(lock) && /Next dose/.test(lock) && /(Today|Tomorrow) \d\d:\d\d \u00b7 Amoxiclav 625 mg/.test(lock), `${w}: lock screen notification "Next dose", "Today HH:MM · Amoxiclav 625 mg"`);
+      check(/Care Taker/.test(lock) && /Next dose: Amoxiclav 625 mg/.test(lock) && /(This (morning|afternoon|evening)|Tonight|Tomorrow (morning|afternoon|evening|night)), \d{1,2}:\d\d [ap]m/.test(lock), `${w}: lock screen notification "Next dose: Amoxiclav 625 mg", "Tonight, 8:30 pm"`);
       const oneLine = await pg.$eval('.ct-lock__note:not(.ct-lock__note--missed) .ct-lock__note-body', (n) => n.scrollWidth <= n.clientWidth + 1 && n.getClientRects().length === 1);
       check(oneLine, `${w}: next dose body fits on one line`);
       const sb = await pg.$$eval('.ct-hs .ct-sb svg', (n) => n.length);
@@ -116,7 +116,7 @@ async function fullCall(pg, label, replies) {
       check(ms < 1000, `${w}: decline stops the ring in under 1 s (${ms} ms)`);
       await pg.waitForFunction(() => /Missed call/.test(document.querySelector('#ph-notes').textContent), null, { timeout: 3000 }).catch(() => {});
       const note = await pg.textContent('#ph-notes');
-      check(/Missed call: Care Taker/.test(note) && /We'll try again at \d\d:\d\d \(ring 2 of 3\)/.test(note), `${w}: missed call notification with the next try`);
+      check(/Missed call: Care Taker/.test(note) && /We'll try again at \d{1,2}:\d\d [ap]m \(ring 2 of 3\)/.test(note), `${w}: missed call notification with the next try`);
       const lockClip = [...await outsideGlass(pg), ...await clippedInPhone(pg)];
       check(lockClip.length === 0, `${w}: lock screen, no clipped text ${lockClip.join(' | ')}`);
 

@@ -22,7 +22,7 @@ test('taken is logged only after yes', () => {
   assert.equal(db.doseLogs.length, logs + 1);
   assert.equal(call.outcome, 'taken');
   assert.deepEqual(call.turn.say.slice(-2).map((l) => l.lineId), ['nextDose', 'goodbye']);
-  assert.match(call.turn.say.at(-2).en, /Your next dose is today at 13:30/);
+  assert.match(call.turn.say.at(-2).en, /Your next dose is this afternoon at 1:30 pm/);
 });
 
 test('no at the read-back asks again and logs nothing', () => {

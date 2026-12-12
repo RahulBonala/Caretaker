@@ -129,17 +129,18 @@ function createApp() {
       c.lang = newLang;
       const s = M.slot(d, c.slotId);
       const rx = s ? M.rxOf(d, s.prescriptionId) : null;
-      const baseTime = T.timeOf((c.pendingTaken && c.pendingTaken.at) || c.endedAt || c.startedAt || d.clock);
+      const baseAt = (c.pendingTaken && c.pendingTaken.at) || c.endedAt || c.startedAt || d.clock;
       const rebuildLine = (item) => {
         if (!item || !item.lineId) return;
-        const timeMatch = item.en && /(\d\d:\d\d)/.exec(item.en);
         const minMatch = item.en && /(\d+)\s+minutes/.exec(item.en);
         const vars = {
           name: first,
           slot: s ? s.slot : 'breakfast',
           n: s ? s.day : 1,
           total: rx ? rx.days : 5,
-          time: timeMatch ? timeMatch[1] : baseTime,
+          // The moment a line was about, kept on the line; older lines use the call's own time.
+          at: item.timeAt || baseAt,
+          ref: item.timeRef,
           minutes: minMatch ? Number(minMatch[1]) : 30,
           medicine: rx ? rx.medicine : '',
           hospital: p.hospital || lang.script.hospital,

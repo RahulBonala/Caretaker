@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const script = require('./script/dose-call');
+const T = require('./time');
 
 const DIR = path.join(__dirname, 'lang');
 const langs = {};
@@ -36,11 +37,42 @@ function localVars(vars, code) {
 // Every spoken line lives in server/script/dose-call.js, one entry per line, every language.
 function lineIds() { return Object.keys(script.lines); }
 
+// A time said the way people say it: "8:30 pm" in English, "रात 8:30" in Hindi. Never "20:30".
+function partOf(hour) {
+  if (hour >= 4 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 16) return 'afternoon';
+  if (hour >= 16 && hour < 19) return 'evening';
+  return 'night';
+}
+function clockParts(iso) {
+  const [h, m] = T.timeOf(iso).split(':').map(Number);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return { part: partOf(h), digits: m ? `${h12}:${String(m).padStart(2, '0')}` : String(h12), ampm: h < 12 ? 'am' : 'pm' };
+}
+function clock(iso, code) {
+  const c = clockParts(iso);
+  if (code === 'en' || !script.partOfDay[c.part][code]) return `${c.digits} ${c.ampm}`;
+  return `${script.partOfDay[c.part][code]} ${c.digits}`;
+}
+// {time} and {day} for a line about a moment: one value per language, picked when the line is filled.
+function timeVars(at, ref) {
+  const c = clockParts(at);
+  const out = { time: Object.fromEntries(codes().map((code) => [code, clock(at, code)])) };
+  if (ref) {
+    const which = T.dateOf(at) === T.dateOf(ref) ? 'today' : 'tomorrow';
+    out.day = { ...script.days[which], en: script.enDayPart[which][c.part] };
+  }
+  return out;
+}
+
 // One call line in the patient's language, with the English version for the care team.
-function line(code, lineId, vars = {}) {
+function line(code, lineId, given = {}) {
   const L = get(code);
   const entry = script.lines[lineId];
   if (!entry) throw new Error(`No line ${lineId} in the dose call script`);
+  // { at } fills {time}; { at, ref } also fills {day}: today or tomorrow, as seen from ref.
+  const { at, ref, ...rest } = given;
+  const vars = at ? { ...rest, ...timeVars(at, ref) } : rest;
   const slotNative = vars.slot ? (L.slots[vars.slot] || en.slots[vars.slot]) : undefined;
   const slotEn = vars.slot ? en.slots[vars.slot] : undefined;
   // A dose of two or more tablets uses the plural line where the script has one.
@@ -53,6 +85,9 @@ function line(code, lineId, vars = {}) {
     lang: L.code,
     // A fixed line never changes with the patient, the time or a number, so a recorded clip can say it.
     fixed: !/\{\w+\}/.test(native),
+    // Kept so the line can be said again in another language with the same time.
+    ...(at ? { timeAt: at } : {}),
+    ...(ref ? { timeRef: ref } : {}),
   };
 }
 
@@ -65,4 +100,4 @@ function publicInfo() {
   });
 }
 
-module.exports = { get, codes, line, lineIds, fill, publicInfo, all: langs, script };
+module.exports = { get, codes, line, lineIds, fill, clock, publicInfo, all: langs, script };

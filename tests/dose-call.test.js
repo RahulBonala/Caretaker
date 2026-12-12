@@ -108,7 +108,7 @@ test('D5: close with the next dose time', () => {
   flow.reply(db, call, { text: 'yes' });
   assert.deepEqual(ids(call), ['confirmed', 'nextDose', 'goodbye']);
   assert.equal(call.turn.say[0].en, 'Thank you, Meena. I have noted you took your Paracetamol.');
-  assert.match(call.turn.say[1].en, /^Your next dose is (today|tomorrow) at \d\d:\d\d\. I will call you then\.$/);
+  assert.match(call.turn.say[1].en, /^Your next dose is (this (morning|afternoon|evening)|tonight|tomorrow (morning|afternoon|evening|night)) at \d{1,2}(:\d\d)? (am|pm)\. I will call you then\.$/);
   assert.equal(call.turn.say[2].en, 'Take care. Goodbye.');
 });
 
