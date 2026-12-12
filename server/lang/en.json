@@ -42,6 +42,10 @@
     "doubleDose": [
       "double dose",
       "took it again",
+      "took it twice",
+      "taken it twice",
+      "took them twice",
+      "taken them twice",
       "took again",
       "extra tablet",
       "extra dose",
@@ -281,6 +285,10 @@
   "two": [
     "two",
     "2"
+  ],
+  "times": [
+    "twice",
+    "times"
   ],
   "leadWithKeypad": false
 }

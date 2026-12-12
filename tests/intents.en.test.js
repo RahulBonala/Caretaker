@@ -13,4 +13,5 @@ require('./helpers').intentSuite('en', [
   ['yes', 'yes'], ['correct', 'yes'],
   // Found by the accuracy set.
   ['what is this medicine for', 'question'],
+  ['I took it twice', 'doubleDose'], ['I have taken them twice', 'doubleDose'],
 ]);

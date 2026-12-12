@@ -111,10 +111,13 @@ const LABELS = {
 };
 
 // "I took two": the number two in the words that matched, in the reply's language or English.
+// "Twice" or "again" ("do baar", "dobara", "rendu sarlu") counts times, never tablets.
 function saysTwo(r, code) {
   if (!r || !r.matched) return false;
-  const words = [...(langs.get(code).two || []), ...(langs.get('en').two || [])];
   const m = normalize(r.matched);
+  const times = [...(langs.get(code).times || []), ...(langs.get('en').times || [])];
+  if (times.some((w) => contains(m, w))) return false;
+  const words = [...(langs.get(code).two || []), ...(langs.get('en').two || [])];
   return words.some((w) => contains(m, w));
 }
 
