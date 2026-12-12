@@ -157,7 +157,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
       fail(`3. Scripted call failed: famText="${famText}", nurseOk=${nurseOk}, errs=${callErrs.join('; ')}`);
     }
 
-    // 4. Unclear then keypad path: new call for Lakshmi, type వేసుకున్నాను, then hmm twice -> Waiting for key 1, press 1 -> readback, press 1 -> taken
+    // 4. Unclear then keypad path: new call for Lakshmi, type వేసుకున్నాను, then hmm twice -> Waiting for key 1, press 1 (the tablet check yes) -> taken
     await callPage.goto(`${BASE}/#phone`, { waitUntil: 'networkidle' });
     await callPage.waitForSelector('#ph-next:not([disabled])');
     await callPage.click('#ph-next');
@@ -179,18 +179,16 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     }, { timeout: 20000 });
     await openPad(callPage);
     await callPage.waitForSelector('[data-key="1"]:not([disabled])', { timeout: 20000 });
-    await callPage.click('[data-key="1"]');
-    await callPage.waitForFunction(() => {
-      const chip = document.querySelector('#ph-chip .ct-dose-chip');
-      const btn = document.querySelector('[data-key="1"]');
-      return chip && chip.dataset.state === 'pending' && btn && !btn.disabled;
-    }, { timeout: 20000 });
+    // The keypad question here is the tablet check itself ("press 1 if it is this tablet"), asked
+    // after the spoken "I took it": key 1 is the patient's yes, so this one key logs the dose.
+    const beforeKey = await callPage.$eval('#ph-chip .ct-dose-chip', (c) => c.dataset.state);
     await callPage.click('[data-key="1"]');
     await callPage.waitForFunction(() => {
       const chip = document.querySelector('#ph-chip .ct-dose-chip');
       return chip && chip.dataset.state === 'taken';
     }, { timeout: 20000 });
-    pass('4. Unclear twice moves chip to "Waiting for key 1", never taken until key 1 read-back and second key 1');
+    if (beforeKey === 'taken') fail('4. Dose chip showed taken before key 1');
+    pass('4. Unclear twice moves chip to "Waiting for key 1", never taken until the pressed 1');
     await callCtx.close();
 
     // 5. Reduced motion: after scripted confirm, chip shows taken state with 0 running animations

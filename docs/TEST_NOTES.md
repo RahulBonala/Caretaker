@@ -13,13 +13,13 @@ Collected during the real phone tests. The task lists say what is fixed, what go
 
 ### Fix next, then merge to main (one step at a time)
 
-1. [ ] **Speech in Tamil, Kannada, Marathi and the other languages.** See "Speech input outside Telugu and Hindi" below.
-2. [ ] **Caption lag.** Partial results while speaking, faster refresh during a call, and less waiting for the voice. See "Caption lag" below.
-3. [ ] **Live captions scrollbar.** Change 3 below.
-4. [ ] **Urgent alert wording** on screen and in the goodbye. Change 1 below.
-5. [ ] **Keypad phone urgent alert.** Change 2 below.
-6. [ ] **Pauses**: shorter after a key press, a short break between sentences. Changes 5 and 6 below.
-7. [ ] **Times said as clock times with am/pm and part of day.** Change 7 below.
+1. [x] **Speech in Tamil, Kannada, Marathi and the other languages.** See "Speech input outside Telugu and Hindi" below. Done: ta, kn, ml, mr, bn, gu, pa and or use Deepgram Nova-3 (`"gather"` in each server/lang file, whole-second speechTimeout 2); te, hi and en keep the default that works. One silence switches the next turn to the other recognizer. Needs one live call per language.
+2. [ ] **Caption lag.** Partial results while speaking, faster refresh during a call, and less waiting for the voice. See "Caption lag" below. Part done: the page refreshes every 0.7 s during a live phone call (2 s otherwise), and no whole-second pauses. Partial results are still to do.
+3. [x] **Live captions scrollbar.** Change 3 below. Done: the scrollbar has its own gutter, older lines fade at the top, the newest line stays in view.
+4. [x] **Urgent alert wording** on screen and in the goodbye. Change 1 below. Done: screen "Urgent: a nurse will call you soon. If it feels serious, call 108 or go to the hospital."; every urgent call ends with the same two spoken lines (nurseComing, call108) in every language.
+5. [x] **Keypad phone urgent alert.** Change 2 below. Done: the same urgent notification on the smartphone and keypad lock screens, until the next call.
+6. [x] **Pauses**: shorter after a key press, a short break between sentences. Changes 5 and 6 below. Done: no `<Pause length="1"/>` between lines (Twilio pauses only in whole seconds); the browser call waits 0.3 s between lines.
+7. [x] **Times said as clock times with am/pm and part of day.** Change 7 below. Done: "tonight at 8:30 pm", "आज रात 8:30 बजे", "ఈ రోజు రాత్రి 8:30కి" in every language (server/script/dose-call.js `partOfDay`), and 12-hour times on every screen.
 8. [ ] **Missed call: call again soon.** Today an unanswered real call is logged "Missed: care team told" at once (the 3 rings, 10 minutes apart, exist only on the simulated phone). Wanted: "We will call you again in 10 minutes", a real follow-up call and a notification, and "Missed: care team told" only after the last try. A real follow-up call needs a timer on the server (a Vercel cron, a scheduled task, or Twilio calling back), so change the wording in the same step as the retry, not before.
 9. [ ] Reply understanding found on calls: Telugu "ఆ" (aa) alone as yes; decide whether "Taken" at the read-back counts as the yes (ENGINE FAIL 3).
 
