@@ -97,7 +97,11 @@ function parse(text, opts = {}) {
 const TAKEN_MIN_CONFIDENCE = 0.7;
 const FILLER = new Set(['i', 'it', 'its', 'ive', 'have', 'has', 'had', 'already', 'ji', 'sir', 'madam', 'maam', 'please', 'the', 'my', 'a',
   'tablet', 'tablets', 'medicine', 'one', 'them', 'they', 'did', 'do', 'is', 'that', 'thats', 'just', 'now', 'well', 'oh', 'and',
-  'after', 'before', 'breakfast', 'lunch', 'dinner', 'food', 'all', 'right', 'correct', 'same', 'the', 'thank', 'you', 'thanks']);
+  'after', 'before', 'breakfast', 'lunch', 'dinner', 'food', 'all', 'right', 'correct', 'same', 'the', 'thank', 'you', 'thanks',
+  // The medicine named in the patient's own words, as typed or heard in Latin script ("goli kha li").
+  'pill', 'pills', 'goli', 'goliyan', 'goliya', 'dawai', 'dawa', 'dava', 'davai', 'dawaai', 'aushadh', 'aushadhi', 'aushadha',
+  'maathirai', 'mathirai', 'maatirai', 'maatre', 'matre', 'gulige', 'gulike', 'mandu', 'mandulu', 'gulika', 'marunnu',
+  'oshudh', 'osudh', 'oushadham']);
 function clearYes(r, code, { via = 'voice' } = {}) {
   if (!r || !r.heard) return false;
   if (via === 'voice' && typeof r.confidence === 'number' && r.confidence < TAKEN_MIN_CONFIDENCE) return false;

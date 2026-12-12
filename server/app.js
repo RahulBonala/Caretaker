@@ -38,6 +38,23 @@ function createApp() {
     return html ? res.type('html').send(html) : next();
   });
 
+  // Live captions on a real call: Twilio posts what it hears while the patient is still speaking
+  // (partialResultCallback, UnstableSpeechResult). Kept apart from the call record (see store.js),
+  // so it never changes the flow or a dose log; registered before the state is loaded, as it needs
+  // none of it. Twilio takes no TwiML here, so the answer is empty.
+  app.post('/api/twilio/partial', async (req, res) => {
+    const check = phoneVoice.checkRequest(req);
+    if (!check.ok) {
+      console.error(`twilio refused ${req.path} call=${req.query.callId || '-'}: ${check.why}`);
+      return res.status(403).end();
+    }
+    const text = String((req.body || {}).UnstableSpeechResult || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    try {
+      await store.setPartial(String(req.query.callId), { seq: Number(req.query.seq) || 0, text, at: Date.now() });
+    } catch (err) { console.error(`twilio partial call=${req.query.callId} not kept: ${err.message}`); }
+    return res.status(204).end();
+  });
+
   const db = () => store.get();
   // Shared mode: each /api request works on its own copy of the state, loaded fresh (see store.js).
   app.use('/api', store.middleware());
@@ -247,11 +264,19 @@ function createApp() {
   });
   app.post('/api/slots/next', act((req, d) => flow.startNext(d, (req.body || {}).patientId)));
 
-  app.get('/api/calls', (req, res) => {
+  app.get('/api/calls', async (req, res) => {
     let list = db().calls;
     if (req.query.patientId) list = list.filter((c) => c.patientId === req.query.patientId);
     if (req.query.active) list = list.filter((c) => c.status !== 'ended');
-    res.json([...list].reverse().slice(0, Number(req.query.limit) || 50));
+    list = [...list].reverse().slice(0, Number(req.query.limit) || 50);
+    // A live real call carries what the patient is saying right now, for its current turn only.
+    const live = list.filter((c) => c.via === 'twilio' && c.status !== 'ended' && c.turn);
+    let now = {};
+    try { now = await store.getPartials(live.map((c) => c.id)); } catch { now = {}; }
+    res.json(list.map((c) => {
+      const p = now[c.id];
+      return p && p.text && c.status !== 'ended' && c.turn && p.seq === c.turn.seq ? { ...c, partial: { text: p.text, at: p.at } } : c;
+    }));
   });
   const call = (d, id) => {
     const c = d.calls.find((x) => x.id === id);

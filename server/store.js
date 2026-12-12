@@ -164,4 +164,33 @@ async function change(fn, tries = 5) {
   throw new StoreConflict('Busy, please try again');
 }
 
-module.exports = { load, save, reset, get, refresh, commit, change, middleware, migrate, SHARED, StoreConflict, FILE, KEY_DB, KEY_VER };
+// ---- live captions on a real call
+// What the patient is saying right now (Twilio's partial results), one entry per call. It is kept
+// apart from the state above and never saved in it, so a caption cannot change a call, a dose log
+// or the flow, and never races a real change. Each entry expires after two minutes.
+const PARTIAL_SECONDS = 120;
+const partials = new Map();
+const keyPartial = (callId) => `${PREFIX}${SCOPE}:partial:${callId}`;
+async function setPartial(callId, entry) {
+  if (SHARED) { await redis(['SET', keyPartial(callId), JSON.stringify(entry), 'EX', String(PARTIAL_SECONDS)]); return; }
+  const now = Date.now();
+  for (const [k, v] of partials) if (now - v.stored > PARTIAL_SECONDS * 1000) partials.delete(k);
+  partials.set(callId, { ...entry, stored: now });
+}
+// The entries for these calls, by call id (calls with none are left out).
+async function getPartials(callIds) {
+  const out = {};
+  if (!callIds.length) return out;
+  if (SHARED) {
+    const vals = await redis(['MGET', ...callIds.map(keyPartial)]);
+    callIds.forEach((id, i) => { try { if (vals[i]) out[id] = JSON.parse(vals[i]); } catch { /* a broken entry shows nothing */ } });
+    return out;
+  }
+  for (const id of callIds) {
+    const v = partials.get(id);
+    if (v && Date.now() - v.stored <= PARTIAL_SECONDS * 1000) out[id] = v;
+  }
+  return out;
+}
+
+module.exports = { load, save, reset, get, refresh, commit, change, middleware, migrate, setPartial, getPartials, SHARED, StoreConflict, FILE, KEY_DB, KEY_VER };

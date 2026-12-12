@@ -168,7 +168,12 @@ function twiml(call, langInfo, said) {
     : model ? ` speechTimeout="${style.modelSpeechTimeout}" speechModel="${esc(model.speechModel)}" bargeIn="true"`
       : ' speechTimeout="auto" bargeIn="true"';
   const language = model ? model.language : langInfo.speechCode;
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : style.silenceSeconds}"${speech} language="${esc(language)}" action="${esc(base)}/api/twilio/gather?${q}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?${q}&amp;silence=1</Redirect></Response>`;
+  // Live captions: on a speech turn with the default recognizer, Twilio also posts what it hears
+  // while the patient is still speaking. Display only (see /api/twilio/partial). Not with a speech
+  // model, where Twilio's docs do not promise partial results. TWILIO_LIVE_CAPTIONS=off turns it off.
+  const live = call.turn.expect !== 'key' && !model && String(process.env.TWILIO_LIVE_CAPTIONS || '').trim().toLowerCase() !== 'off'
+    ? ` partialResultCallback="${esc(base)}/api/twilio/partial?${q}&amp;seq=${Number(call.turn.seq) || 0}"` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : style.silenceSeconds}"${speech} language="${esc(language)}" action="${esc(base)}/api/twilio/gather?${q}"${live}>${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?${q}&amp;silence=1</Redirect></Response>`;
 }
 
 module.exports = { hangupCall, webhookQuery, placeCall, twiml, hideNumbers, eventFacts, callDetails, recentCalls, shortSid, STATUS_EVENTS };

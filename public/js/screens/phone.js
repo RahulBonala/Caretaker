@@ -673,13 +673,21 @@ function captionItems(c) {
     }
     const en = code !== 'en' ? `<p class="ct-caption__en">${esc(x.en.join(' '))}</p>` : '';
     return `<li class="ct-caption ct-caption--bot"><span class="ct-caption__who">Care Taker</span><p lang="${esc(code)}">${esc(x.text.join(' '))}</p>${en}</li>`;
-  }).join('');
+  }).join('') + partialItem(c);
+}
+
+// On a real call, the patient's words while they are still speaking: greyed, and replaced by the
+// final line once Twilio has heard it all. A preview only, so screen readers wait for the final line.
+function partialItem(c) {
+  const text = c && c.partial && c.partial.text;
+  if (!text) return '';
+  return `<li class="ct-caption ct-caption--partial" aria-hidden="true"><span class="ct-caption__who">Patient, speaking</span><p>${esc(text)}</p></li>`;
 }
 
 function renderCaptions() {
   const list = el.querySelector('#ph-captions');
   const n = call ? (call.transcript || []).length : 0;
-  const key = `${call ? call.id : ''}:${n}`;
+  const key = `${call ? call.id : ''}:${n}:${(call && call.partial && call.partial.text) || ''}`;
   if (list.dataset.key === key) return;
   // Follow the newest line unless the reader scrolled up themselves (a smooth scroll still under
   // way when the next line arrives must not count as scrolling up).
