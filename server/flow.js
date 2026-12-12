@@ -270,8 +270,9 @@ function urgent(db, call, r, prefix = []) {
   let reason = URGENT_REASON[r.intent] || 'Asked to talk to a person';
   if ((r.also || []).includes('doubleDose') && !rightCount(db, call, { matched: r.alsoMatched })) reason += '. Also says they took more than prescribed';
   M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'urgent', reason, words: r.text || null, intent: r.intent });
-  const said = { unwell: ['sorryUnwell', 'call108'], doubleDose: ['nurseNow'], wrongMedicine: ['nurseNow'] }[r.intent] || ['nurseComing'];
-  return finish(db, call, 'urgent', [...prefix, ...said.map((id) => lang.line(code, id))]);
+  // Every urgent call ends the same way, matching the phone screen: a nurse will call, 108 if serious.
+  const lead = { unwell: ['sorryUnwell'], doubleDose: ['nurseNow'], wrongMedicine: ['nurseNow'] }[r.intent] || [];
+  return finish(db, call, 'urgent', [...prefix, ...[...lead, 'nurseComing', 'call108'].map((id) => lang.line(code, id))]);
 }
 
 function optOut(db, call, r) {

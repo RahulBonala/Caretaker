@@ -179,14 +179,16 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
 }
 .ct-lock__note-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: 2px; }
 .ct-lock__app { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; flex: none; border-radius: var(--radius-sm); background: var(--color-primary); color: var(--color-ink-inverse); }
-.ct-lock__note--missed .ct-lock__app { background: var(--status-urgent); }
+.ct-lock__note--missed .ct-lock__app, .ct-lock__note--urgent .ct-lock__app { background: var(--status-urgent); }
+.ct-lock__note--urgent { box-shadow: inset 4px 0 0 var(--status-urgent), var(--shadow-2); }
+.ct-lock__note--urgent .ct-lock__note-title { color: var(--status-urgent); }
 .ct-lock__app .ct-icon { width: 0.85rem; height: 0.85rem; }
 .ct-lock__appname { font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--color-ink-muted); }
 .ct-lock__when { margin-left: auto; font-size: var(--text-xs); color: var(--color-ink-muted); }
 .ct-lock__note-title { margin: 0; font-weight: var(--weight-bold); }
 /* One line, as on a real phone: "Tonight, 8:30 pm". */
 .ct-lock__note-body { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ct-lock__note--missed .ct-lock__note-body { white-space: normal; }
+.ct-lock__note--missed .ct-lock__note-body, .ct-lock__note--urgent .ct-lock__note-body { white-space: normal; }
 .ct-lock__dock { display: none; }
 
 /* In-call controls: Mute, Keypad, Speaker, End. */
@@ -218,8 +220,11 @@ button.ct-phone__ctl:active:not(:disabled) .ct-phone__ctl-round { transform: sca
 .ct-hs--keypad .ct-lock { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); padding: var(--space-3); background: linear-gradient(170deg, var(--color-primary-soft), var(--color-accent-soft) 70%, var(--color-cta-lavender)); }
 .ct-hs--keypad .ct-lock__lock { display: none; }
 .ct-hs--keypad .ct-lock__date { font-size: var(--text-sm); color: var(--color-ink-muted); }
-.ct-hs--keypad .ct-lock__time { font-size: var(--text-3xl); }
-.ct-hs--keypad .ct-lock__notes { margin-top: var(--space-3); }
+.ct-hs--keypad .ct-lock__time { padding-block: 0; font-size: var(--text-2xl); }
+/* The keypad phone's small screen: compact notices, and a list that scrolls if two do not fit. */
+.ct-hs--keypad .ct-lock__notes { flex: 1; min-height: 0; margin-top: var(--space-2); gap: var(--space-1); overflow-y: auto; overscroll-behavior: contain; }
+.ct-hs--keypad .ct-lock__note { flex: none; padding: var(--space-2); }
+.ct-hs--keypad .ct-lock__note-head { margin-bottom: 0; }
 .ct-hs--keypad .ct-phone__now p { font-size: var(--text-sm); -webkit-line-clamp: 5; }
 
 /* ---------- Status bar (every phone) ---------- */

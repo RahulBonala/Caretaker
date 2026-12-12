@@ -631,8 +631,6 @@ const days = {
   tomorrow: { te: "రేపు", en: "tomorrow", hi: "कल", ta: "நாளை", kn: "ನಾಳೆ", ml: "നാളെ", mr: "उद्या", bn: "আগামীকাল", gu: "કાલે", pa: "ਕੱਲ੍ਹ", 'or': "ଆସନ୍ତାକାଲି" },
 };
 
-// Sample data: what each sample medicine looks like, for a prescription saved without tablet
-// details. A real hospital takes these from its pharmacy list.
 // Times are said as people say them: a part of the day and a 12-hour clock, never "20:30".
 // Hours (India time): morning 4 to 11, afternoon 12 to 15, evening 16 to 18, night 19 to 3.
 // English puts the part of the day with the day ("tonight at 8:30 pm"); the other languages
@@ -649,6 +647,8 @@ const enDayPart = {
   tomorrow: { morning: "tomorrow morning", afternoon: "tomorrow afternoon", evening: "tomorrow evening", night: "tomorrow night" },
 };
 
+// Sample data: what each sample medicine looks like, for a prescription saved without tablet
+// details. A real hospital takes these from its pharmacy list.
 const sampleTablets = {
   amoxiclav: { colour: 'white', shape: 'oblong', strip: 'silver', box: 'Amoxiclav 625' },
   cefuroxime: { colour: 'white', shape: 'oval', strip: 'silver', box: 'Cefuroxime 500' },

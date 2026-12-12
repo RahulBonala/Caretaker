@@ -60,7 +60,7 @@ let capsFollow = true;      // the captions follow the newest line until the rea
 const voiceLog = (window.ctVoiceLog = window.ctVoiceLog || []);
 
 const OUTCOME = {
-  taken: 'Dose logged', postponed: 'Call rescheduled', urgent: 'Urgent: a nurse will call',
+  taken: 'Dose logged', postponed: 'Call rescheduled', urgent: 'Urgent: a nurse will call you soon',
   stopped: 'Stopped early: care team told', missed: 'Missed: care team told', optOut: 'Calls stopped: care team told', wrongPerson: 'Wrong person: care team told',
 };
 
@@ -597,14 +597,17 @@ const notice = (kind, ic, app, title, body) => `<div class="ct-lock__note${kind}
   <div class="ct-lock__note-head"><span class="ct-lock__app">${ic}</span><span class="ct-lock__appname">${esc(app)}</span><span class="ct-lock__when">now</span></div>
   <p class="ct-lock__note-title">${esc(title)}</p><p class="ct-lock__note-body">${esc(body)}</p></div>`;
 
-// Lock screen notifications: a missed call, then the next dose.
+// Lock screen notifications: an urgent call, a missed call, then the next dose. The urgent one
+// says what the call said, on a smartphone and a keypad phone alike, until the next call.
+const URGENT_NOTE = ['Urgent: a nurse will call you soon', 'If it feels serious, call 108 or go to the hospital.'];
 function lockNotes(p) {
   const notes = [];
   if (missedNote) notes.push(notice(' ct-lock__note--missed', icon('missed'), 'Phone', 'Missed call: Care Taker', missedNote));
   if (p) {
     const rx = p.prescriptions && p.prescriptions[0];
     if (p.callsStopped) notes.push(notice('', icon('mark'), 'Care Taker', 'Calls stopped', 'Stopped at your request'));
-    else if (p.nextDue) notes.push(notice('', icon('mark'), 'Care Taker', 'Next dose', `${whenLabel(p.nextDue, clockIso())} \u00b7 ${medLabel(rx)}`));
+    else if (p.nextDue) notes.push(notice('', icon('mark'), 'Care Taker', medLabel(rx) ? `Next dose: ${medLabel(rx)}` : 'Next dose', whenLabel(p.nextDue, clockIso())));
+  if (call && call.status === 'ended' && call.outcome === 'urgent' && call.patientId === pid) notes.push(notice(' ct-lock__note--urgent', icon('alert'), 'Care Taker', ...URGENT_NOTE));
     else notes.push(notice('', icon('mark'), 'Care Taker', 'Course complete', 'No doses left in this course'));
   }
   return notes.join('');
@@ -620,7 +623,7 @@ function nowCaption() {
 }
 
 const ENDED = {
-  taken: ['taken', 'check', 'Taken (self reported)'], postponed: ['later', 'clock', 'Rescheduled'], urgent: ['urgent', 'alert', 'A nurse will call'],
+  taken: ['taken', 'check', 'Taken (self reported)'], postponed: ['later', 'clock', 'Rescheduled'], urgent: ['urgent', 'alert', 'A nurse will call you soon'],
   missed: ['missed', 'missed', 'Missed: care team told'], optOut: ['stopped', 'stop', 'Calls stopped: care team told'],
   stopped: ['stopped', 'stop', 'Stopped early: care team told'], wrongPerson: ['missed', 'user', 'Wrong person: care team told'],
 };
@@ -899,7 +902,7 @@ async function processTurn(c, t) {
     const s = slots.find((x) => x.id === c.slotId);
     toast(`Call rescheduled to ${s ? hm(s.due) : 'later'}`);
   } else if (c.outcome !== 'taken') {
-    toast(OUTCOME[c.outcome] || 'Call ended');
+    toast(OUTCOME[c.outcome] || 'Call ended', c.outcome === 'urgent' ? 'error' : 'ok');
   }
   window.dispatchEvent(new Event('ct:refresh'));
 }
