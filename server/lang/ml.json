@@ -3,6 +3,7 @@
   "name": "Malayalam",
   "nativeName": "മലയാളം",
   "speechCode": "ml-IN",
+  "gather": { "speechModel": "deepgram_nova-3", "language": "ml" },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.ml-IN-Standard-A",
   "aliases": [

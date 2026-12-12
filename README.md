@@ -67,7 +67,7 @@ Open `http://localhost:3000` to explore both the public product website and the 
 1. **Hospital desk (`#desk`):** Register a patient, pick call language and phone type, add family contact and sharing preference, dictate or type the prescription, and record the two required patient consent checks before sending for verification.
 2. **Nurse board (`#nurse`):** Verify new prescriptions (unverified patients never get slots), work through open flags sorted `Urgent > Stopped early > Not reachable > Missed` with live waiting time (`Waiting X min/h`) and one-tap `tel:` call links, close flags with **Called back**, inspect live safety measures (including **Doses logged without a yes: Must be 0**), review misheard phrases, toggle family sharing, or **Reset sample data**.
 3. **Patient phone (`#phone`):** Keypad-phone simulator with **Answer**, **Decline**, keys **1** (Taken), **2** (Later), **3** (Nurse), and **9** (Stop calls, also bound to physical keyboard keys `1`, `2`, `3`, `9`), mic level meter, live transcript, `"Heard: {words} -> {intent}"`, the read-back confirmation chip (`Waiting for your yes` -> `Taken` with drawn checkmark and soft chime), and **Next slot** to advance the simulated clock.
-4. **Family (`#family`):** Top-of-page today headline (`"{Name}'s doses today: {confirmed} of {due} confirmed, last at {HH:MM} IST."`), **Print or save this week** button (`@media print`), read-only 7-day dose record, and weekly summary built from the patient's own spoken words, visible only when **Share with family** is enabled on the patient record.
+4. **Family (`#family`):** Top-of-page today headline (`"{Name}'s doses today: {confirmed} of {due} confirmed, last at {h:mm am/pm} IST."`), **Print or save this week** button (`@media print`), read-only 7-day dose record, and weekly summary built from the patient's own spoken words, visible only when **Share with family** is enabled on the patient record.
 5. **Doctor (`#doctor`):** Course completion table sorted by clinical need (stopped early first, then lowest confirmed share) with the patient's latest spoken quote inline, **Print or save this week** button, devices and vitals with customizable alert ranges, and flags with the patient's exact words quoted for the next clinical review.
 
 ## Health devices
@@ -81,7 +81,7 @@ Open **Devices** in the top bar.
 
 ## Demo steps (4 acceptance walkthroughs)
 
-Click **Reset sample data** on the **Nurse board** at any time to restore the three seeded patients (`Lakshmi Devi`, `Arjun`, `Meena`) at `08:55` IST.
+Click **Reset sample data** on the **Nurse board** at any time to restore the three seeded patients (`Lakshmi Devi`, `Arjun`, `Meena`) at `8:55 am` IST.
 
 ### 1. Hospital desk dictation, consent and nurse verification
 1. Open **Hospital desk**. Fill **Full name** (`Ramesh Kumar`), **Age** (`58`), **Call language** (`Hindi`), and **Phone type** (`Keypad phone`).
@@ -91,14 +91,14 @@ Click **Reset sample data** on the **Nurse board** at any time to restore the th
 
 ### 2. Telugu dose confirmation with read-back (Lakshmi Devi)
 1. Open **Patient phone** and select **Lakshmi Devi** (67, Telugu `te-IN`, keypad phone, Amoxiclav 625 mg, day 3 of 14).
-2. Click **Next slot** (`09:00`), then click **Answer**. Care Taker greets Lakshmi in Telugu and asks if she has eaten and taken her after-breakfast tablets.
-3. Say or tap `వేసుకున్నాను` (`Taken`). Notice the dose is **not** logged yet: Care Taker reads back `"You took your after-breakfast tablets at 09:00. Is that right? Say yes or press 1."`
-4. Say or tap `అవును` (or press key `1`). Only now is the dose logged. Check **Family** (`Lakshmi Devi`) to see today's slot marked `Taken 09:00` and her exact Telugu words in the weekly record.
+2. Click **Next slot** (`9:00 am`), then click **Answer**. Care Taker greets Lakshmi in Telugu and asks if she has eaten and taken her after-breakfast tablets.
+3. Say or tap `వేసుకున్నాను` (`Taken`). Notice the dose is **not** logged yet: Care Taker reads back `"You took your after-breakfast tablets at 9 am. Is that right? Say yes or press 1."`
+4. Say or tap `అవును` (or press key `1`). Only now is the dose logged. Check **Family** (`Lakshmi Devi`) to see today's slot marked `Taken 9:00 am` and her exact Telugu words in the weekly record.
 
 ### 3. Postpone, unwell urgent flag, and stopped-early course check (Arjun)
 1. On **Patient phone**, select **Arjun** (24, Hindi-English mix `hi-IN`, Isotretinoin 20 mg nightly, day 15 of 60).
-2. Click **Next slot** (`22:00`) and **Answer**. Say or tap `khana nahi khaya, aadha ghanta baad` (or type `aadha ghanta`). Care Taker reschedules the slot by 30 minutes (`22:30`).
-3. Click **Next slot** (`22:30`) and **Answer**. Say or tap `haan le li, lekin chakkar aa raha hai`. Even though `"le li"` is present, `unwell` wins priority: nothing is logged as taken, Care Taker says a nurse will call in a few minutes, and an **Urgent** flag with Arjun's exact words appears at the top of **Nurse board**.
+2. Click **Next slot** (`10:00 pm`) and **Answer**. Say or tap `khana nahi khaya, aadha ghanta baad` (or type `aadha ghanta`). Care Taker reschedules the slot by 30 minutes (`10:30 pm`).
+3. Click **Next slot** (`10:30 pm`) and **Answer**. Say or tap `haan le li, lekin chakkar aa raha hai`. Even though `"le li"` is present, `unwell` wins priority: nothing is logged as taken, Care Taker says a nurse will call in a few minutes, and an **Urgent** flag with Arjun's exact words appears at the top of **Nurse board**.
 4. Switch to **Family** and select **Arjun**: confirm his record is hidden because **Share with family** is off. Switch to **Doctor** to see course completion and quoted flags.
 5. (Optional stopped-early check) Select **Meena** (day 5 of 10, halfway reminder plays on answer), click **Next slot** and **Answer**, then type `I feel fine, I have stopped`. Care Taker asks why she stopped, records her reason verbatim, and raises a **Stopped early** flag.
 

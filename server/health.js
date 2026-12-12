@@ -224,8 +224,9 @@ function summary(db, patientId, { lang = 'en' } = {}) {
   const fb = Lang.get(lang).feedback || EN_FB;
   const feedback = [];
   const add = (kind, key, vars = {}) => {
-    const fill = (f) => Lang.fill(f[key] || EN_FB[key], { ...vars, context: vars.context && (f[CONTEXT_KEY[vars.context]] || EN_FB[CONTEXT_KEY[vars.context]] || vars.context) });
-    feedback.push({ kind, text: fill(fb), en: fill(EN_FB) });
+    // { at } is said as a natural time in each language: "8:30 pm", "रात 8:30".
+    const fill = (f, code) => Lang.fill(f[key] || EN_FB[key], { ...vars, time: vars.at ? Lang.clock(vars.at, code) : vars.time, context: vars.context && (f[CONTEXT_KEY[vars.context]] || EN_FB[CONTEXT_KEY[vars.context]] || vars.context) });
+    feedback.push({ kind, text: fill(fb, fb === EN_FB ? 'en' : lang), en: fill(EN_FB, 'en') });
   };
   if (todayRow.steps !== null) {
     const met = todayRow.steps >= r.stepsGoal;
@@ -241,13 +242,13 @@ function summary(db, patientId, { lang = 'en' } = {}) {
     add('info', todayRow.calories !== null ? 'activeCaloriesTotal' : 'activeCalories', { active: fmt(todayRow.activeCalories), total: todayRow.calories !== null ? fmt(todayRow.calories) : undefined });
   }
   if (todayRow.sleep !== null) add('info', 'sleep', { hours: Math.floor(todayRow.sleep / 60), minutes: todayRow.sleep % 60 });
-  if (lastHr) add(lastHr.outOfRange ? 'flag' : 'info', lastHr.outOfRange ? 'heartRateOut' : 'heartRate', { bpm: lastHr.value.bpm, time: T.timeOf(lastHr.at) });
-  if (lastBp) add(lastBp.outOfRange ? 'flag' : 'ok', lastBp.outOfRange ? 'bpOut' : 'bpIn', { sys: lastBp.value.sys, dia: lastBp.value.dia, time: T.timeOf(lastBp.at) });
+  if (lastHr) add(lastHr.outOfRange ? 'flag' : 'info', lastHr.outOfRange ? 'heartRateOut' : 'heartRate', { bpm: lastHr.value.bpm, at: lastHr.at });
+  if (lastBp) add(lastBp.outOfRange ? 'flag' : 'ok', lastBp.outOfRange ? 'bpOut' : 'bpIn', { sys: lastBp.value.sys, dia: lastBp.value.dia, at: lastBp.at });
   if (lastSugar) {
     const key = `sugar${lastSugar.outOfRange ? 'Out' : 'In'}${lastSugar.value.context ? 'Context' : ''}`;
-    add(lastSugar.outOfRange ? 'flag' : 'ok', key, { mgdl: lastSugar.value.mgdl, context: lastSugar.value.context || undefined, time: T.timeOf(lastSugar.at) });
+    add(lastSugar.outOfRange ? 'flag' : 'ok', key, { mgdl: lastSugar.value.mgdl, context: lastSugar.value.context || undefined, at: lastSugar.at });
   }
-  if (lastSpo2 && lastSpo2.outOfRange) add('flag', 'oxygenOut', { pct: lastSpo2.value.pct, time: T.timeOf(lastSpo2.at) });
+  if (lastSpo2 && lastSpo2.outOfRange) add('flag', 'oxygenOut', { pct: lastSpo2.value.pct, at: lastSpo2.at });
   const outWeek = list.filter((x) => x.outOfRange && T.dateOf(x.at) >= days[0]).length;
   const countWeek = list.filter((x) => (x.type === 'bp' || x.type === 'glucose') && T.dateOf(x.at) >= days[0]).length;
   if (countWeek) {

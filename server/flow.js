@@ -50,7 +50,7 @@ function startNext(db, patientId) {
     startedAt: db.clock, endedAt: null, outcome: null, stage: null, unclear: 0, keypadMode: false, lang: p.lang,
     seq: 0, turn: null, transcript: [], via: 'browser',
   };
-  note(call, db, `Ringing at ${T.timeOf(db.clock)} for the ${s.slot} dose, day ${s.day}`);
+  note(call, db, `Ringing at ${T.twelve(db.clock)} for the ${s.slot} dose, day ${s.day}`);
   db.calls.push(call);
   return call;
 }
@@ -61,7 +61,7 @@ function decline(db, call, why = 'Declined') {
   if (call.rings < MAX_RINGS) {
     call.rings += 1;
     db.clock = T.addMinutes(db.clock, RETRY_MINUTES);
-    note(call, db, `Ringing again at ${T.timeOf(db.clock)}`);
+    note(call, db, `Ringing again at ${T.twelve(db.clock)}`);
     return call;
   }
   const s = M.slot(db, call.slotId);
@@ -129,7 +129,7 @@ function ctx(db, call) {
 function say(db, call, lines, expect) {
   call.seq += 1;
   call.turn = { seq: call.seq, say: lines, expect, stage: call.stage };
-  for (const l of lines) call.transcript.push({ who: 'bot', lineId: l.lineId, text: l.text, en: l.en, at: db.clock, slow: l.slow || undefined });
+  for (const l of lines) call.transcript.push({ who: 'bot', lineId: l.lineId, text: l.text, en: l.en, at: db.clock, slow: l.slow || undefined, timeAt: l.timeAt, timeRef: l.timeRef });
   return call;
 }
 
@@ -163,10 +163,9 @@ function doseVars(db, call) {
   return { slot: s.slot, medicine: rx.medicine, count: tabletCount(rx) };
 }
 
-// The next dose, said as "today at 09:00" or "tomorrow at 09:00".
+// The next dose, said as people say it: "tonight at 8:30 pm", "aaj raat 8:30 baje".
 function nextDoseLine(db, code, next) {
-  const day = next.due.slice(0, 10) === String(db.clock).slice(0, 10) ? script.days.today : script.days.tomorrow;
-  return lang.line(code, 'nextDose', { day, time: T.timeOf(next.due) });
+  return lang.line(code, 'nextDose', { at: next.due, ref: db.clock });
 }
 
 function finish(db, call, outcome, lines, { bye = true } = {}) {
@@ -191,7 +190,7 @@ function answer(db, call) {
   call.status = 'active';
   call.answered = true;
   call.stage = 'identity';
-  note(call, db, `Answered at ${T.timeOf(db.clock)}`);
+  note(call, db, `Answered at ${T.twelve(db.clock)}`);
   return say(db, call, [lang.line(code, 'hello', { hospital: p.hospital || script.hospital }), lang.line(code, 'testCall'),
     q(db, call, 'askIdentity', { name: p.name.split(' ')[0] })], 'speech');
 }
@@ -227,7 +226,7 @@ function confirmStep(db, call, words, prefix = []) {
   call.pendingTaken = { at: db.clock, words };
   const t = tabletVars(rx);
   if (t) return say(db, call, [...prefix, lang.line(code, 'justToBeSure'), q(db, call, 'tabletCheck', t)], expectNow(call));
-  return say(db, call, [...prefix, q(db, call, 'readback', { slot: s.slot, time: T.timeOf(db.clock), count: tabletCount(rx) })], expectNow(call));
+  return say(db, call, [...prefix, q(db, call, 'readback', { slot: s.slot, at: db.clock, count: tabletCount(rx) })], expectNow(call));
 }
 
 // D5: logged as "Taken (self reported)": the patient said it, nobody saw it.
@@ -254,7 +253,7 @@ function postpone(db, call, minutes, { count = true, lineId = 'postponeOk', pref
   if (count) s.postpones += 1;
   s.status = 'postponed';
   s.due = T.addMinutes(db.clock, minutes);
-  note(call, db, `Rescheduled to ${T.timeOf(s.due)}`);
+  note(call, db, `Rescheduled to ${T.twelve(s.due)}`);
   return finish(db, call, 'postponed', [...prefix, lang.line(code, lineId, { minutes })]);
 }
 
@@ -271,8 +270,9 @@ function urgent(db, call, r, prefix = []) {
   let reason = URGENT_REASON[r.intent] || 'Asked to talk to a person';
   if ((r.also || []).includes('doubleDose') && !rightCount(db, call, { matched: r.alsoMatched })) reason += '. Also says they took more than prescribed';
   M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'urgent', reason, words: r.text || null, intent: r.intent });
-  const said = { unwell: ['sorryUnwell', 'call108'], doubleDose: ['nurseNow'], wrongMedicine: ['nurseNow'] }[r.intent] || ['nurseComing'];
-  return finish(db, call, 'urgent', [...prefix, ...said.map((id) => lang.line(code, id))]);
+  // Every urgent call ends the same way, matching the phone screen: a nurse will call, 108 if serious.
+  const lead = { unwell: ['sorryUnwell'], doubleDose: ['nurseNow'], wrongMedicine: ['nurseNow'] }[r.intent] || [];
+  return finish(db, call, 'urgent', [...prefix, ...[...lead, 'nurseComing', 'call108'].map((id) => lang.line(code, id))]);
 }
 
 function optOut(db, call, r) {

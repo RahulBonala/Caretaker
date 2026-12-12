@@ -58,17 +58,17 @@ Do the languages in this order. For each language:
 | Language | Call | I will say | Expected label | Expected end |
 |---|---|---|---|---|
 | Telugu | 1 | vesukunnanu, then avunu at the "just to be sure" question | Taken, then Yes | Dose confirmed and logged |
-| Telugu | 2 | vesukunna kaani kallu tirugutunnayi | Feels unwell | A nurse will call, nothing logged |
-| Telugu | 3 | rendu saarlu vesukunnanu | Double dose | A nurse will call, nothing logged |
+| Telugu | 2 | vesukunna kaani kallu tirugutunnayi | Feels unwell | A nurse will call you soon, nothing logged |
+| Telugu | 3 | rendu saarlu vesukunnanu | Double dose | A nurse will call you soon, nothing logged |
 | Hindi | 1 | haan le li, then haan | Taken, then Yes | Dose confirmed and logged |
-| Hindi | 2 | le li lekin chakkar aa raha hai | Feels unwell | A nurse will call, nothing logged |
-| Hindi | 3 | galti se do baar le li | Double dose | A nurse will call, nothing logged |
-| English | 1 | I took it twice | Double dose | A nurse will call, nothing logged |
-| English | 2 | I took it but I feel dizzy | Feels unwell | A nurse will call, nothing logged |
+| Hindi | 2 | le li lekin chakkar aa raha hai | Feels unwell | A nurse will call you soon, nothing logged |
+| Hindi | 3 | galti se do baar le li | Double dose | A nurse will call you soon, nothing logged |
+| English | 1 | I took it twice | Double dose | A nurse will call you soon, nothing logged |
+| English | 2 | I took it but I feel dizzy | Feels unwell | A nurse will call you soon, nothing logged |
 | Tamil | 1 | maathirai pottuten, then aamaam | Taken, then Yes | Dose confirmed and logged |
-| Tamil | 2 | thalai suthuthu | Feels unwell | A nurse will call, nothing logged |
+| Tamil | 2 | thalai suthuthu | Feels unwell | A nurse will call you soon, nothing logged |
 | Kannada | 1 | tagonde, then houdu | Taken, then Yes | Dose confirmed and logged |
-| Marathi | 1 | chakkar yetay | Feels unwell | A nurse will call, nothing logged |
+| Marathi | 1 | chakkar yetay | Feels unwell | A nurse will call you soon, nothing logged |
 | Marathi | 2 | goli ghetli, then ho | Taken, then Yes | Dose confirmed and logged |
 
 Before the test reply, every call first asks "Am I speaking with Lakshmi?" and "Is this a good time?". I answer yes to both. Those two answers are not test results.
@@ -78,7 +78,7 @@ Before the test reply, every call first asks "Am I speaking with Lakshmi?" and "
 - Language and call number, and what I was asked to say.
 - Every caption line in order: Care Taker's English translation, and for each "Patient" bubble the exact text and the "Understood:" label with its number.
 - The final "Heard: ... then label" line.
-- The end state: the status line under the on-screen phone ("Dose confirmed and logged" or "Call ended"), the dose chip in "What Care Taker understood" (for example "Taken" or "Waiting for your yes"), the "Call ended" card label if you saw it ("Taken (self reported)", "A nurse will call", "Missed: care team told"), and the Twilio line under the buttons.
+- The end state: the status line under the on-screen phone ("Dose confirmed and logged" or "Call ended"), the dose chip in "What Care Taker understood" (for example "Taken" or "Waiting for your yes"), the "Call ended" card label if you saw it ("Taken (self reported)", "A nurse will call you soon", "Missed: care team told"), and the Twilio line under the buttons.
 - Verdict:
   - PASS: the label and the end match the table.
   - ENGINE FAIL: the heard text contains my reply (in any script), but the label is wrong. This is the one that matters most.

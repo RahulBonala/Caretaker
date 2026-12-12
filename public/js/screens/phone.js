@@ -1,5 +1,5 @@
 // Patient phone: a keypad phone that rings at each dose time and talks in the patient's language.
-import { api, post, esc, icon, hm, toast, busy, config, intentStatus, paint, SLOT_LABEL, store, clockTime, clockDay, clockIso } from '../lib.js';
+import { api, post, esc, icon, hm, partOfDay, toast, busy, config, intentStatus, paint, SLOT_LABEL, store, clockTime, clockDay, clockIso } from '../lib.js';
 import * as voice from '../voice.js';
 import { createVoice } from '../voice-live.js';
 import { resolveMode, LISTEN_DELAY_MS } from '../voice-adapter.mjs';
@@ -8,7 +8,7 @@ import { handset, MEANING } from '../handset.js';
 const RING_TIMEOUT_MS = 20000;
 const RERING_MS = 2500;      // after a decline: the missed call shows on the lock screen, then it rings again
 const SUMMARY_MS = 4000;     // the "Call ended" card stays this long (or until tapped), then the lock screen
-const LINE_PAUSE_MS = 800;   // a calm pause between two lines of one turn
+const LINE_PAUSE_MS = 300;   // a short breath between two lines of one turn, no dead air
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const LANG_KEY = (id) => `ct.phone.lang.${id}`; // the call language chosen here, per patient
 const KEY_TIMEOUT_MS = 10000;
@@ -60,7 +60,7 @@ let capsFollow = true;      // the captions follow the newest line until the rea
 const voiceLog = (window.ctVoiceLog = window.ctVoiceLog || []);
 
 const OUTCOME = {
-  taken: 'Dose logged', postponed: 'Call rescheduled', urgent: 'Urgent: a nurse will call',
+  taken: 'Dose logged', postponed: 'Call rescheduled', urgent: 'Urgent: a nurse will call you soon',
   stopped: 'Stopped early: care team told', missed: 'Missed: care team told', optOut: 'Calls stopped: care team told', wrongPerson: 'Wrong person: care team told',
 };
 
@@ -375,6 +375,10 @@ async function keepLanguage() {
   L = cfg.langs.find((l) => l.code === (now && now.lang)) || L;
 }
 
+// While a real phone call is live, the page follows it faster, so captions keep up with the call.
+let lastTwilioPoll = 0;
+export const pollFast = () => !!call && call.via === 'twilio' && call.status !== 'ended';
+
 export async function refresh() {
   if (!el || !pid) return;
   const t = token;
@@ -388,8 +392,9 @@ export async function refresh() {
   }
   if (!el.querySelector('#ph-patient').matches(':focus')) renderSelect();
   let latest = (await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
-  // A real call placed without Twilio status reports: ask the server to check with Twilio.
-  if (latest && latest.via === 'twilio' && latest.status !== 'ended' && latest.phone && latest.phone.poll) {
+  // A real call placed without Twilio status reports: ask the server to check with Twilio (every 2 s at most).
+  if (latest && latest.via === 'twilio' && latest.status !== 'ended' && latest.phone && latest.phone.poll && Date.now() - lastTwilioPoll >= 2000) {
+    lastTwilioPoll = Date.now();
     try { latest = await post(`/api/twilio/calls/${encodeURIComponent(latest.id)}/poll`); } catch { /* the next refresh tries again */ }
   }
   if (t !== token) return;
@@ -442,7 +447,8 @@ function renderPhone() {
     });
   }
   el.querySelector('#ph-time').textContent = clockTime();
-  el.querySelector('#ph-lock-time').textContent = clockTime();
+  const [lockClock, ampm = ''] = clockTime().split(' ');
+  el.querySelector('#ph-lock-time').innerHTML = `${esc(lockClock)}<span class="ct-lock__ampm">${esc(ampm)}</span>`;
   el.querySelector('#ph-lock-date').textContent = clockDay();
   paint(el.querySelector('#ph-notes'), lockNotes(p));
 
@@ -579,13 +585,15 @@ function showSummary() {
 }
 
 const medLabel = (rx) => (rx ? `${rx.medicine} ${rx.dose || ''}`.trim() : '');
-// "Today 13:30", "Tomorrow 09:00" or "Mon 09:00", from the simulated clock.
+// As the call says it: "Tonight, 8:30 pm", "Tomorrow morning, 9:00 am" or "Mon, 9:00 am".
 const dayKey = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const TODAY_PART = { morning: 'This morning', afternoon: 'This afternoon', evening: 'This evening', night: 'Tonight' };
 export function whenLabel(iso, nowIso) {
   if (!iso) return '';
   const days = Math.round((Date.parse(`${dayKey(iso)}T00:00:00Z`) - Date.parse(`${dayKey(nowIso || iso)}T00:00:00Z`)) / 86400000);
-  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Kolkata' });
-  return `${day} ${hm(iso)}`;
+  const part = partOfDay(iso);
+  const day = days === 0 ? TODAY_PART[part] : days === 1 ? `Tomorrow ${part}` : new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Kolkata' });
+  return `${day}, ${hm(iso)}`;
 }
 
 // A lock screen notification, as a phone shows it: app icon, app name and time, a bold title,
@@ -594,14 +602,17 @@ const notice = (kind, ic, app, title, body) => `<div class="ct-lock__note${kind}
   <div class="ct-lock__note-head"><span class="ct-lock__app">${ic}</span><span class="ct-lock__appname">${esc(app)}</span><span class="ct-lock__when">now</span></div>
   <p class="ct-lock__note-title">${esc(title)}</p><p class="ct-lock__note-body">${esc(body)}</p></div>`;
 
-// Lock screen notifications: a missed call, then the next dose.
+// Lock screen notifications: an urgent call, a missed call, then the next dose. The urgent one
+// says what the call said, on a smartphone and a keypad phone alike, until the next call.
+const URGENT_NOTE = ['Urgent: a nurse will call you soon', 'If it feels serious, call 108 or go to the hospital.'];
 function lockNotes(p) {
   const notes = [];
+  if (call && call.status === 'ended' && call.outcome === 'urgent' && call.patientId === pid) notes.push(notice(' ct-lock__note--urgent', icon('alert'), 'Care Taker', ...URGENT_NOTE));
   if (missedNote) notes.push(notice(' ct-lock__note--missed', icon('missed'), 'Phone', 'Missed call: Care Taker', missedNote));
   if (p) {
     const rx = p.prescriptions && p.prescriptions[0];
     if (p.callsStopped) notes.push(notice('', icon('mark'), 'Care Taker', 'Calls stopped', 'Stopped at your request'));
-    else if (p.nextDue) notes.push(notice('', icon('mark'), 'Care Taker', 'Next dose', `${whenLabel(p.nextDue, clockIso())} \u00b7 ${medLabel(rx)}`));
+    else if (p.nextDue) notes.push(notice('', icon('mark'), 'Care Taker', medLabel(rx) ? `Next dose: ${medLabel(rx)}` : 'Next dose', whenLabel(p.nextDue, clockIso())));
     else notes.push(notice('', icon('mark'), 'Care Taker', 'Course complete', 'No doses left in this course'));
   }
   return notes.join('');
@@ -617,7 +628,7 @@ function nowCaption() {
 }
 
 const ENDED = {
-  taken: ['taken', 'check', 'Taken (self reported)'], postponed: ['later', 'clock', 'Rescheduled'], urgent: ['urgent', 'alert', 'A nurse will call'],
+  taken: ['taken', 'check', 'Taken (self reported)'], postponed: ['later', 'clock', 'Rescheduled'], urgent: ['urgent', 'alert', 'A nurse will call you soon'],
   missed: ['missed', 'missed', 'Missed: care team told'], optOut: ['stopped', 'stop', 'Calls stopped: care team told'],
   stopped: ['stopped', 'stop', 'Stopped early: care team told'], wrongPerson: ['missed', 'user', 'Wrong person: care team told'],
 };
@@ -733,8 +744,9 @@ async function realCall(btn) {
   const errEl = el.querySelector('#ph-real-err');
   errEl.textContent = '';
   try {
-    const c = await busy(btn, () => post(`/api/twilio/call/${encodeURIComponent(pid)}`));
-    toast('Calling the real phone');
+    // The call uses the language picked on this page, the same as a ring on the screen.
+    const c = await busy(btn, async () => { await keepLanguage(); return post(`/api/twilio/call/${encodeURIComponent(pid)}`); });
+    toast(`Calling the real phone in ${L ? L.name : 'the patient\'s language'}`);
     call = c; heard = null; lastTranscriptLen = -1; missedNote = null; answeredAt = 0; summaryUntil = 0;
     onRinging();
   } catch (err) {
@@ -827,7 +839,7 @@ async function decline(reason) {
     if (t !== token) return;
     call = c;
     if (c.status === 'ringing') {
-      const again = [...c.transcript].reverse().map((x) => /Ringing again at (\d\d:\d\d)/.exec(x.text || '')).find(Boolean);
+      const again = [...c.transcript].reverse().map((x) => /Ringing again at (\d{1,2}:\d\d [ap]m)/.exec(x.text || '')).find(Boolean);
       const when = again ? again[1] : clockTime();
       missedNote = `We'll try again at ${when} (ring ${c.rings} of ${cfg.maxRings})`;
       toast(`${reason}. We'll try again at ${when} (ring ${c.rings} of ${cfg.maxRings})`);
@@ -896,7 +908,7 @@ async function processTurn(c, t) {
     const s = slots.find((x) => x.id === c.slotId);
     toast(`Call rescheduled to ${s ? hm(s.due) : 'later'}`);
   } else if (c.outcome !== 'taken') {
-    toast(OUTCOME[c.outcome] || 'Call ended');
+    toast(OUTCOME[c.outcome] || 'Call ended', c.outcome === 'urgent' ? 'error' : 'ok');
   }
   window.dispatchEvent(new Event('ct:refresh'));
 }

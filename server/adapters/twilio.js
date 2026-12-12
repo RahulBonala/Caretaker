@@ -161,8 +161,14 @@ function twiml(call, langInfo, said) {
   const q = esc(webhookQuery(call.id));
   // Keys are always heard, even while a line plays (barge-in). Silence of 6 seconds counts.
   const input = call.turn.expect === 'key' ? 'dtmf' : 'speech dtmf';
-  const speech = call.turn.expect === 'key' ? '' : ' speechTimeout="auto" bargeIn="true"';
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : style.silenceSeconds}"${speech} language="${esc(langInfo.speechCode)}" action="${esc(base)}/api/twilio/gather?${q}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?${q}&amp;silence=1</Redirect></Response>`;
+  // A language whose file names a speech model uses it (Twilio's default heard Kannada as silence).
+  // A model needs a whole-second speechTimeout. After a silence, the call tries the default again.
+  const model = call.turn.expect !== 'key' && !call.plainSpeech ? langInfo.gather : null;
+  const speech = call.turn.expect === 'key' ? ''
+    : model ? ` speechTimeout="${style.modelSpeechTimeout}" speechModel="${esc(model.speechModel)}" bargeIn="true"`
+      : ' speechTimeout="auto" bargeIn="true"';
+  const language = model ? model.language : langInfo.speechCode;
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="${input}" numDigits="1" timeout="${call.turn.expect === 'key' ? 10 : style.silenceSeconds}"${speech} language="${esc(language)}" action="${esc(base)}/api/twilio/gather?${q}">${said}</Gather><Redirect>${esc(base)}/api/twilio/gather?${q}&amp;silence=1</Redirect></Response>`;
 }
 
 module.exports = { hangupCall, webhookQuery, placeCall, twiml, hideNumbers, eventFacts, callDetails, recentCalls, shortSid, STATUS_EVENTS };

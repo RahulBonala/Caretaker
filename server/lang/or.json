@@ -3,6 +3,7 @@
   "name": "Odia",
   "nativeName": "ଓଡ଼ିଆ",
   "speechCode": "or-IN",
+  "gather": { "speechModel": "deepgram_nova-3", "language": "or" },
   "reviewedByNativeSpeaker": false,
   "aliases": [
     "odia",

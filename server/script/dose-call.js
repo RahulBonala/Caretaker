@@ -11,8 +11,10 @@ const REVIEW = 'native speaker review pending';
 const ORDER = ["te", "en", "hi", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "or"];
 const review = Object.fromEntries(ORDER.map((c) => [c, REVIEW]));
 
-// Voice style for the phone: a pause between lines and a slightly slow pace.
-const style = { pauseSeconds: 1, pace: 0.9, slowPace: 0.75, maxCallSeconds: 120, silenceSeconds: 6 };
+// Voice style for the phone: a slightly slow pace, and no dead air between lines.
+// pauseSeconds 0: lines follow each other with no added gap (a long gap can sound like a dropped call).
+// modelSpeechTimeout: seconds of quiet that end a reply when a language uses its own speech model.
+const style = { pauseSeconds: 0, pace: 0.9, slowPace: 0.75, maxCallSeconds: 120, silenceSeconds: 6, modelSpeechTimeout: 2 };
 
 const lines = {
   // D1. Greeting: who is calling, and that it is an automated assistant. Never names the medicine.
@@ -629,6 +631,22 @@ const days = {
   tomorrow: { te: "రేపు", en: "tomorrow", hi: "कल", ta: "நாளை", kn: "ನಾಳೆ", ml: "നാളെ", mr: "उद्या", bn: "আগামীকাল", gu: "કાલે", pa: "ਕੱਲ੍ਹ", 'or': "ଆସନ୍ତାକାଲି" },
 };
 
+// Times are said as people say them: a part of the day and a 12-hour clock, never "20:30".
+// Hours (India time): morning 4 to 11, afternoon 12 to 15, evening 16 to 18, night 19 to 3.
+// English puts the part of the day with the day ("tonight at 8:30 pm"); the other languages
+// put it before the clock ("aaj raat 8:30 baje", "ఈ రోజు రాత్రి 8:30కి").
+const partOfDay = {
+  morning: { te: "ఉదయం", en: "morning", hi: "सुबह", ta: "காலை", kn: "ಬೆಳಿಗ್ಗೆ", ml: "രാവിലെ", mr: "सकाळी", bn: "সকাল", gu: "સવારે", pa: "ਸਵੇਰੇ", 'or': "ସକାଳ" },
+  afternoon: { te: "మధ్యాహ్నం", en: "afternoon", hi: "दोपहर", ta: "மதியம்", kn: "ಮಧ್ಯಾಹ್ನ", ml: "ഉച്ചയ്ക്ക്", mr: "दुपारी", bn: "দুপুর", gu: "બપોરે", pa: "ਦੁਪਹਿਰ", 'or': "ମଧ୍ୟାହ୍ନ" },
+  evening: { te: "సాయంత్రం", en: "evening", hi: "शाम", ta: "மாலை", kn: "ಸಂಜೆ", ml: "വൈകുന്നേരം", mr: "संध्याकाळी", bn: "সন্ধ্যা", gu: "સાંજે", pa: "ਸ਼ਾਮ", 'or': "ସନ୍ଧ୍ୟା" },
+  night: { te: "రాత్రి", en: "night", hi: "रात", ta: "இரவு", kn: "ರಾತ್ರಿ", ml: "രാത്രി", mr: "रात्री", bn: "রাত", gu: "રાત્રે", pa: "ਰਾਤ", 'or': "ରାତି" },
+};
+// English only: the day and the part of the day said together.
+const enDayPart = {
+  today: { morning: "this morning", afternoon: "this afternoon", evening: "this evening", night: "tonight" },
+  tomorrow: { morning: "tomorrow morning", afternoon: "tomorrow afternoon", evening: "tomorrow evening", night: "tomorrow night" },
+};
+
 // Sample data: what each sample medicine looks like, for a prescription saved without tablet
 // details. A real hospital takes these from its pharmacy list.
 const sampleTablets = {
@@ -640,4 +658,4 @@ const sampleTablets = {
 // Sample data: the hospital named in the greeting when a patient record has none.
 const DEFAULT_HOSPITAL = 'City Hospital';
 
-module.exports = { lines, words, days, sampleTablets, hospital: DEFAULT_HOSPITAL, ORDER, review, style, REVIEW };
+module.exports = { lines, words, days, partOfDay, enDayPart, sampleTablets, hospital: DEFAULT_HOSPITAL, ORDER, review, style, REVIEW };

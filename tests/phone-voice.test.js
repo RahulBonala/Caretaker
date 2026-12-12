@@ -452,10 +452,11 @@ test('a refusal that is not about parameters is not retried', async () => {
   } finally { tw.restore(); delete process.env.VOICE_MODE; delete process.env.DEMO_CALL_TO; }
 });
 
-test('voice style on the phone: a pause between lines and a slightly slow pace', async () => {
+test('voice style on the phone: no dead air between lines, and a slightly slow pace', async () => {
   const id = newCall('Meena');
   const ans = await twilioPost(`/api/twilio/voice?callId=${id}`);
-  assert.match(ans.xml, /<\/Say><Pause length="1"\/><Say/, 'a pause between the greeting and the identity question');
+  assert.match(ans.xml, /<\/Say><Say/, 'the identity question follows the greeting with no added gap');
+  assert.doesNotMatch(ans.xml, /<Pause/, 'no whole-second pause verbs');
   assert.match(ans.xml, /<prosody rate="90%">/);
 });
 
@@ -507,4 +508,38 @@ test('the gather log line shows the confidence Twilio heard', async () => {
   const said = c.transcript.filter((t) => t.who === 'patient').at(-1);
   assert.equal(said.confidence, 0.86);
   assert.equal(said.label, 'Yes');
+});
+
+// Speech in every language: Twilio's default recognizer hears Telugu and Hindi, but heard Kannada
+// as silence. Languages with a "gather" entry use that model; one silence falls back to the default.
+test('Kannada uses the speech model from its language file, and falls back after a silence', async () => {
+  store.get().patients.find((x) => x.name.startsWith('Meena')).lang = 'kn';
+  store.save();
+  const id = newCall('Meena');
+  const first = (await twilioPost(`/api/twilio/voice?callId=${id}`)).xml;
+  assert.match(first, /<Gather input="speech dtmf" numDigits="1" timeout="6" speechTimeout="2" speechModel="deepgram_nova-3" bargeIn="true" language="kn"/);
+  const second = (await twilioPost(`/api/twilio/gather?callId=${id}&silence=1`)).xml;
+  assert.match(second, /speechTimeout="auto"/, 'after a silence: the default recognizer');
+  assert.doesNotMatch(second, /speechModel=/);
+  assert.match(second, /language="kn-IN"/);
+});
+
+test('Telugu and Hindi keep the default recognizer that works on live calls', async () => {
+  for (const name of ['Arjun', 'Lakshmi']) {
+    const xml = (await twilioPost(`/api/twilio/voice?callId=${newCall(name)}`)).xml;
+    assert.match(xml, /speechTimeout="auto" bargeIn="true"/, name);
+    assert.doesNotMatch(xml, /speechModel=/, name);
+  }
+});
+
+test('every speech model in a language file is one Twilio accepts, with a language code', () => {
+  const lang = require('../server/lang');
+  const allowed = /^(default|numbers_and_commands|phone_call|experimental_conversations|experimental_utterances|googlev2_(long|short|telephony|telephony_short|chirp_3)|deepgram_nova-[23])$/;
+  const withModel = lang.codes().filter((c) => lang.get(c).gather);
+  assert.deepEqual(withModel.sort(), ['bn', 'gu', 'kn', 'ml', 'mr', 'or', 'pa', 'ta']);
+  for (const c of withModel) {
+    const g = lang.get(c).gather;
+    assert.match(g.speechModel, allowed, c);
+    assert.match(g.language, /^[a-z]{2}(-[A-Za-z]+)*$/, c);
+  }
 });

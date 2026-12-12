@@ -1,5 +1,5 @@
 // Hospital desk: register a patient, record consent, enter the prescription (typed or dictated).
-import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, SLOT_LABEL } from '../lib.js';
+import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, SLOT_LABEL, twelve } from '../lib.js';
 import * as voice from '../voice.js';
 
 let el;
@@ -126,7 +126,7 @@ export async function mount(root) {
   cfg = await config();
   if (!el) return;
   el.querySelector('#f-lang').innerHTML = cfg.langs.map((l) => `<option value="${esc(l.code)}">${esc(l.name)} (${esc(l.nativeName)})${l.reviewed ? '' : ', under review'}</option>`).join('');
-  el.querySelector('#f-slots').innerHTML = cfg.slots.map((s) => `<label class="ct-choice"><input type="checkbox" name="slots" value="${esc(s)}"><span>${esc(SLOT_LABEL[s])}, ${esc(cfg.slotTimes[s])}</span></label>`).join('');
+  el.querySelector('#f-slots').innerHTML = cfg.slots.map((s) => `<label class="ct-choice"><input type="checkbox" name="slots" value="${esc(s)}"><span>${esc(SLOT_LABEL[s])}, ${esc(twelve(cfg.slotTimes[s]))}</span></label>`).join('');
   updateConsent();
   refresh();
 }

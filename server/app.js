@@ -129,17 +129,18 @@ function createApp() {
       c.lang = newLang;
       const s = M.slot(d, c.slotId);
       const rx = s ? M.rxOf(d, s.prescriptionId) : null;
-      const baseTime = T.timeOf((c.pendingTaken && c.pendingTaken.at) || c.endedAt || c.startedAt || d.clock);
+      const baseAt = (c.pendingTaken && c.pendingTaken.at) || c.endedAt || c.startedAt || d.clock;
       const rebuildLine = (item) => {
         if (!item || !item.lineId) return;
-        const timeMatch = item.en && /(\d\d:\d\d)/.exec(item.en);
         const minMatch = item.en && /(\d+)\s+minutes/.exec(item.en);
         const vars = {
           name: first,
           slot: s ? s.slot : 'breakfast',
           n: s ? s.day : 1,
           total: rx ? rx.days : 5,
-          time: timeMatch ? timeMatch[1] : baseTime,
+          // The moment a line was about, kept on the line; older lines use the call's own time.
+          at: item.timeAt || baseAt,
+          ref: item.timeRef,
           minutes: minMatch ? Number(minMatch[1]) : 30,
           medicine: rx ? rx.medicine : '',
           hospital: p.hospital || lang.script.hospital,
@@ -420,11 +421,15 @@ function createApp() {
         const since = c.phone && c.phone.script ? (Date.now() - Date.parse(c.phone.script.at)) / 1000 : 0;
         if (since > flow.MAX_CALL_SECONDS) return flow.timeUp(db(), c);
         if (b.Digits) return flow.key(db(), c, b.Digits);
-        if (req.query.silence || !b.SpeechResult) return ['keypad', 'stopConfirm'].includes(c.stage) ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
+        if (req.query.silence || !b.SpeechResult) {
+          // Silence may mean the speech model could not hear this language: switch recognizer for the next turn.
+          if (lang.get(c.lang).gather && !['keypad', 'stopConfirm'].includes(c.stage)) c.plainSpeech = !c.plainSpeech;
+          return ['keypad', 'stopConfirm'].includes(c.stage) ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
+        }
         return flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined, live: true });
       });
       const b = req.body || {};
-      console.log(`twilio gather call=${req.query.callId} digits=${b.Digits ? 'yes' : 'no'} speech=${b.SpeechResult ? 'yes' : 'no'}${b.Confidence ? ` confidence=${Number(b.Confidence).toFixed(2)}` : ''} stage=${out.stage}`);
+      console.log(`twilio gather call=${req.query.callId} lang=${out.lang || '-'} stt=${lang.get(out.lang).gather && !out.plainSpeech ? lang.get(out.lang).gather.speechModel : 'default'} digits=${b.Digits ? 'yes' : 'no'} speech=${b.SpeechResult ? 'yes' : 'no'}${b.Confidence ? ` confidence=${Number(b.Confidence).toFixed(2)}` : ''} stage=${out.stage}`);
       if (stale) return res.type('text/xml').send(HANGUP);
       await twimlReply(res, out);
     } catch (err) {

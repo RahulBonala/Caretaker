@@ -15,8 +15,8 @@
 1. Start on **Patient phone** (`#phone`) with **Lakshmi Devi** (67, Telugu `te-IN`, keypad phone, Amoxiclav 625 mg, day 3 of 14).
 2. Click **Next slot**, then click **Answer**. Care Taker greets Lakshmi in Telugu and asks if she has eaten and taken her after-breakfast tablets.
 3. Speak or click the sample chip `వేసుకున్నాను`.
-4. Point to `#ph-chip` right below `#ph-heard`: the marigold pending dose chip appears (`After breakfast, 09:00 : Waiting for your yes`). Nothing is logged yet.
-5. Speak or click `అవును` (or press key `1`). Watch the dose chip turn green (`After breakfast, 09:00 : Taken`), draw its checkmark stroke, and hear the soft confirm chime while `#ph-state` announces `Dose confirmed and logged`.
+4. Point to `#ph-chip` right below `#ph-heard`: the marigold pending dose chip appears (`After breakfast, 9:00 am : Waiting for your yes`). Nothing is logged yet.
+5. Speak or click `అవును` (or press key `1`). Watch the dose chip turn green (`After breakfast, 9:00 am : Taken`), draw its checkmark stroke, and hear the soft confirm chime while `#ph-state` announces `Dose confirmed and logged`.
 
 **Narration:**
 > "I was told to take a skin tablet for two months, stopped after fifteen days once my skin looked healed, and still forget doses. For my parents and grandparents in India, apps do not work, phone calls do. When Care Taker calls Lakshmi in Telugu and she says 'vesukunnanu', the chip stays 'Waiting for your yes'. Only when she confirms with 'avunu' does Care Taker draw the check and log the dose."
@@ -26,7 +26,7 @@
 ## 0:20 to 0:55: Family view and Hospital desk dictation with consent
 
 **On screen:**
-1. Open **Features -> Family** (`#family`). Point to the top headline (`#fa-today-summary`): `"Lakshmi Devi's doses today: 1 of 1 confirmed, last at 09:00 IST."`, the **Print or save this week** button, and `"వేసుకున్నాను"` under **In Lakshmi's own words**.
+1. Open **Features -> Family** (`#family`). Point to the top headline (`#fa-today-summary`): `"Lakshmi Devi's doses today: 1 of 1 confirmed, last at 9:00 am IST."`, the **Print or save this week** button, and `"వేసుకున్నాను"` under **In Lakshmi's own words**.
 2. Switch the patient selector to **Arjun** to show the privacy notice explaining that sharing is off and a nurse can turn it on with his consent.
 3. Open **Features -> Hospital desk** (`#desk`). Type **Full name:** `Kiran Rao`, **Age:** `62`, **Call language:** `Telugu`, **Phone type:** `Keypad phone`.
 4. In **Prescription -> Dictate**, click **Dictate** (or type) `"Paracetamol 650, after breakfast and dinner, 5 days"` and click **Fill form**. Watch Medicine (`Paracetamol`), Dose (`650 mg`), Meal slots (`After breakfast`, `After dinner`), and Days (`5`) fill automatically.
@@ -41,8 +41,8 @@
 
 **On screen:**
 1. Click **Call** in the top bar (`#phone`) and select **Arjun** (24, Hindi-English `hi-IN`, Isotretinoin 20 mg, day 15 of 60).
-2. Click **Next slot** (`22:00`) and **Answer**. Click `khana nahi khaya, aadha ghanta baad` to reschedule to `22:30`.
-3. Click **Next slot** (`22:30`) and **Answer**. Click `haan le li, lekin chakkar aa raha hai`. Point out `Heard: haan le li, lekin chakkar aa raha hai -> Feels unwell` and `Urgent: a nurse will call`: zero dose is logged.
+2. Click **Next slot** (`10:00 pm`) and **Answer**. Click `khana nahi khaya, aadha ghanta baad` to reschedule to `10:30 pm`.
+3. Click **Next slot** (`10:30 pm`) and **Answer**. Click `haan le li, lekin chakkar aa raha hai`. Point out `Heard: haan le li, lekin chakkar aa raha hai -> Feels unwell` and `Urgent: a nurse will call you soon`: zero dose is logged.
 4. Select **Meena** (20, Tamil `ta-IN`, day 5 of 10). Click **Next slot** and **Answer** to show the halfway course reminder. Type `I feel fine, I have stopped`, then reply `fever is gone`.
 5. Click **Next slot** and **Answer** again for **Meena**. Type `hmm` twice to trigger **keypad mode**, toggle `360x800` mobile width briefly to show the responsive phone layout, and press key `9` on the keyboard (`Stop calls`).
 

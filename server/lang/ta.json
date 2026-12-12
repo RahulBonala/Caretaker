@@ -3,6 +3,7 @@
   "name": "Tamil",
   "nativeName": "தமிழ்",
   "speechCode": "ta-IN",
+  "gather": { "speechModel": "deepgram_nova-3", "language": "ta" },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.ta-IN-Standard-A",
   "slots": {

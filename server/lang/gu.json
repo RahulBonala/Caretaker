@@ -3,6 +3,7 @@
   "name": "Gujarati",
   "nativeName": "ગુજરાતી",
   "speechCode": "gu-IN",
+  "gather": { "speechModel": "deepgram_nova-3", "language": "gu" },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.gu-IN-Standard-A",
   "aliases": [

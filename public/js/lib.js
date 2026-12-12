@@ -62,7 +62,17 @@ const FLAG_KIND = { urgent: ['urgent', 'Urgent'], reading: ['later', 'Reading to
 export const flagStatus = (f) => status(...(FLAG_KIND[f.type] || ['missed', f.type]));
 
 const IST = { timeZone: 'Asia/Kolkata' };
-export const hm = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { ...IST, hour: '2-digit', minute: '2-digit' }) : '');
+// Times on screen use the 12-hour clock people read: "8:30 pm", never "20:30".
+export const twelve = (hhmm) => {
+  const m = /^(\d{1,2}):(\d\d)$/.exec(String(hhmm || ''));
+  if (!m) return String(hhmm || '');
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'am' : 'pm'}`;
+};
+export const hm = (iso) => (iso ? twelve(new Date(iso).toLocaleTimeString('en-GB', { ...IST, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) : '');
+// The part of the day, as the call says it: "this morning", "tonight", "tomorrow evening".
+const PART = (h) => (h >= 4 && h < 12 ? 'morning' : h >= 12 && h < 16 ? 'afternoon' : h >= 16 && h < 19 ? 'evening' : 'night');
+export const partOfDay = (iso) => PART(Number(new Date(iso).toLocaleTimeString('en-GB', { ...IST, hour: '2-digit', hourCycle: 'h23' })));
 export const dayName = (date) => new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
 export const dateShort = (iso) => new Date(iso).toLocaleDateString('en-GB', { ...IST, day: 'numeric', month: 'short' });
 export const when = (iso) => `<time datetime="${esc(iso)}">${esc(dateShort(iso))}, ${esc(hm(iso))}</time>`;
@@ -162,10 +172,10 @@ export function store(key, value) {
 let clock = { clock: '', time: '--:--', date: '' };
 export function setClock(c) { clock = c; }
 export const clockIso = () => clock.clock || '';
-export const clockTime = () => clock.time;
+export const clockTime = () => twelve(clock.time);
 // The simulated day, written out: "Saturday, 28 November".
 export const clockDay = () => (clock.date ? new Date(clock.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : '');
-export const clockLabel = () => (clock.date ? `${clock.time}, ${new Date(clock.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : clock.time);
+export const clockLabel = () => (clock.date ? `${twelve(clock.time)}, ${new Date(clock.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}` : twelve(clock.time));
 
 export function waitLabel(createdAt) {
   if (!createdAt || !clock.clock) return '';

@@ -108,7 +108,7 @@ test('D5: close with the next dose time', () => {
   flow.reply(db, call, { text: 'yes' });
   assert.deepEqual(ids(call), ['confirmed', 'nextDose', 'goodbye']);
   assert.equal(call.turn.say[0].en, 'Thank you, Meena. I have noted you took your Paracetamol.');
-  assert.match(call.turn.say[1].en, /^Your next dose is (today|tomorrow) at \d\d:\d\d\. I will call you then\.$/);
+  assert.match(call.turn.say[1].en, /^Your next dose is (this (morning|afternoon|evening)|tonight|tomorrow (morning|afternoon|evening|night)) at \d{1,2}(:\d\d)? (am|pm)\. I will call you then\.$/);
   assert.equal(call.turn.say[2].en, 'Take care. Goodbye.');
 });
 
@@ -198,8 +198,26 @@ test('D3: side effects are urgent and the patient hears to call 108', () => {
   const call = toDose(flow, db, ring(db, 'Meena'));
   flow.reply(db, call, { text: 'I have a rash, side effects' });
   assert.equal(call.outcome, 'urgent');
-  assert.deepEqual(ids(call).slice(0, 2), ['sorryUnwell', 'call108']);
-  assert.equal(call.turn.say[1].en, 'If it feels serious, please call 108 or go to the hospital.');
+  assert.deepEqual(ids(call).slice(0, 3), ['sorryUnwell', 'nurseComing', 'call108']);
+  assert.equal(call.turn.say[2].en, 'If it feels serious, please call 108 or go to the hospital.');
+});
+
+// The phone screen says "Urgent: a nurse will call you soon. If it feels serious, call 108 or go to
+// the hospital." Every urgent call ends with the same two lines, so voice and screen match.
+test('every urgent call ends the same way: a nurse will call, 108 if serious, goodbye', () => {
+  const cases = [
+    ['unwell', (db, call) => flow.reply(db, call, { text: 'I feel dizzy' })],
+    ['double dose', (db, call) => flow.reply(db, call, { text: 'I took it twice' })],
+    ['key 3', (db, call) => flow.key(db, call, '3')],
+    ['wants a person', (db, call) => flow.reply(db, call, { text: 'I want to talk to a nurse' })],
+  ];
+  for (const [label, act] of cases) {
+    const db = fresh();
+    const call = toDose(flow, db, ring(db, 'Meena'));
+    act(db, call);
+    assert.equal(call.outcome, 'urgent', label);
+    assert.deepEqual(ids(call).slice(-3), ['nurseComing', 'call108', 'goodbye'], label);
+  }
 });
 
 test('D3: a health question is never answered: flagged for the nurse, then the question again', () => {

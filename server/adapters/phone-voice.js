@@ -89,14 +89,15 @@ const within = (promise, ms) => Promise.race([promise, new Promise((_, reject) =
 
 // TwiML verbs for every line of the call's current turn. The natural voice is made before the
 // reply goes to Twilio, so a voice error is known now and that line falls back to Twilio's voice.
-// Voice style (server/script/dose-call.js): slightly slow, a pause between lines, and a question
+// Voice style (server/script/dose-call.js): slightly slow, no dead air between lines, and a question
 // asked again after silence is slower still. A slow line never plays a recorded clip.
 const paceOf = (l) => (l.slow ? style.slowPace : style.pace);
 function sayVerb(l, langInfo) {
   const rate = `${Math.round(paceOf(l) * 100)}%`;
   return `<Say voice="${esc(langInfo.twilioVoice || 'alice')}" language="${esc(langInfo.speechCode)}"><prosody rate="${rate}">${esc(l.text)}</prosody></Say>`;
 }
-const PAUSE = () => `<Pause length="${Math.max(1, Math.round(style.pauseSeconds))}"/>`;
+// Twilio pauses in whole seconds only, so no pause verb unless the style asks for one.
+const PAUSE = () => (style.pauseSeconds >= 1 ? `<Pause length="${Math.round(style.pauseSeconds)}"/>` : '');
 
 async function turnVerbs(call, langInfo, { waitMs = TTS_WAIT_MS } = {}) {
   const lines = call.turn ? call.turn.say : [];
