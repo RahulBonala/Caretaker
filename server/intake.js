@@ -158,6 +158,20 @@ function numberInText(n, text) {
   return t.includes(` ${Number(n)} `) || new RegExp(`\\D${Number(n)}\\D`).test(text) || words.some((w) => t.includes(` ${w} `));
 }
 
+// A day count must be written as days, weeks or months in the text, not just any number.
+function daysInText(n, text) {
+  const d = Number(n);
+  if (!(d > 0)) return false;
+  const t = String(text || '').toLowerCase().replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|sixty|ninety)\b/g, (w) => WORD_NUM[w]);
+  const re = /(\d+)\s*(days?|d\b|weeks?|months?)/g;
+  let m;
+  while ((m = re.exec(t))) {
+    const mult = /^w/.test(m[2]) ? 7 : /^m/.test(m[2]) ? 30 : 1;
+    if (Number(m[1]) * mult === d) return true;
+  }
+  return false;
+}
+
 // Turns a model's JSON into a draft. Any name, strength or number that is not in the source text
 // is dropped, so a person fills it in.
 function groundDraft(raw, text) {
@@ -170,7 +184,7 @@ function groundDraft(raw, text) {
     it.medicine = keep(x.medicine);
     it.strength = typeof x.strength === 'string' && STRENGTH_RE.test(x.strength) && numberInText(x.strength.match(STRENGTH_RE)[1], text) ? x.strength.trim() : '';
     it.doseCount = numberInText(x.doseCount, text) ? Number(x.doseCount) : null;
-    it.days = numberInText(x.days, text) ? Number(x.days) : null;
+    it.days = daysInText(x.days, text) ? Number(x.days) : null;
     for (const tm of Array.isArray(x.timing) ? x.timing : []) {
       if (tm && T.SLOT_ORDER.includes(tm.slot) && !it.slots.includes(tm.slot)) it.slots.push(tm.slot);
       if (tm && /^\d{2}:\d{2}$/.test(tm.time || '') && numberInText(Number(tm.time.slice(0, 2)) % 12 || 12, text) && !it.times.includes(tm.time)) it.times.push(tm.time);
