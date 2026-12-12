@@ -11,4 +11,6 @@ require('./helpers').intentSuite('hi', [
   ['le li', 'taken'], ['haan maine tablet kha li', 'taken'],
   ['nahi', 'no'], ['नहीं', 'no'],
   ['haan', 'yes'], ['ji theek hai', 'yes'],
+  // Found by the accuracy set: this hid behind taken.
+  ['galti se do baar le li', 'doubleDose'], ['दो बार ले ली', 'doubleDose'],
 ]);

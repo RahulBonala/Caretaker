@@ -11,4 +11,7 @@ require('./helpers').intentSuite('te', [
   ['వేసుకున్నాను', 'taken'], ['tablets vesukunnanu', 'taken'],
   ['లేదు', 'no'], ['kaadu', 'no'],
   ['అవును', 'yes'], ['sare', 'yes'],
+  // Found by the accuracy set: these hid behind taken or no.
+  ['vesukunna kani kallu tirugutunnai', 'unwell'], ['ఒంట్లో బాలేదు', 'unwell'],
+  ['రెండు సార్లు వేసుకున్నాను', 'doubleDose'], ['rendu sarlu vesukunna', 'doubleDose'],
 ]);

@@ -22,4 +22,7 @@ require('./helpers').intentSuite('kn', [
   ["beda", "no"],
   ["ಹೌದು", "yes"],
   ["houdu", "yes"],
+  // Found by the accuracy set: spoken short forms.
+  ["ತಗೊಂಡೆ", "taken"],
+  ["innu tagondilla", "notTaken"],
 ]);

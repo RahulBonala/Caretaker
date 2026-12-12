@@ -34,7 +34,13 @@
       "vanti",
       "vaanti",
       "jwaram",
-      "ayasam"
+      "ayasam",
+      "tirugutunnai",
+      "tirugutundi",
+      "tirugutunnayi",
+      "thirugutundi",
+      "ఒంట్లో బాలేదు",
+      "బాలేదు"
     ],
     "doubleDose": [
       "మళ్ళీ వేసుకున్న",
@@ -48,7 +54,10 @@
       "inko matra",
       "double dose",
       "రెండు మాత్రలు వేసుకున్న",
-      "rendu matralu vesukunna"
+      "rendu matralu vesukunna",
+      "రెండు సార్లు",
+      "rendu sarlu",
+      "rendu saarlu"
     ],
     "optOut": [
       "కాల్స్ ఆపండి",
