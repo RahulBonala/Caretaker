@@ -361,6 +361,8 @@ button.ct-phone__ctl:active:not(:disabled) .ct-phone__ctl-round { transform: sca
 .ct-caption__en { margin-top: var(--space-1) !important; font-size: var(--text-sm); color: var(--color-ink-muted); }
 .ct-caption--bot { align-self: flex-start; background: var(--color-primary-soft); }
 .ct-caption--patient { align-self: flex-end; background: var(--color-accent-soft); }
+/* The patient's words while they are still speaking on a real call: greyed until the final line. */
+.ct-caption--partial { align-self: flex-end; background: var(--color-surface-sunken); color: var(--color-ink-muted); font-style: italic; }
 @media (prefers-reduced-motion: reduce) { .ct-captions { scroll-behavior: auto; } }
 .ct-caption--note { align-self: center; max-width: 100%; padding: 0; font-size: var(--text-xs); color: var(--color-ink-muted); text-align: center; }
 
