@@ -1,5 +1,5 @@
 // Patient phone: a keypad phone that rings at each dose time and talks in the patient's language.
-import { api, post, esc, icon, hm, partOfDay, toast, busy, config, intentStatus, paint, SLOT_LABEL, store, clockTime, clockDay, clockIso } from '../lib.js';
+import { api, fillSelect, post, esc, icon, hm, partOfDay, toast, busy, config, intentStatus, paint, SLOT_LABEL, store, clockTime, clockDay, clockIso } from '../lib.js';
 import * as voice from '../voice.js';
 import { createVoice } from '../voice-live.js';
 import { resolveMode, LISTEN_DELAY_MS } from '../voice-adapter.mjs';
@@ -323,9 +323,7 @@ async function init(t) {
 
 function renderSelect() {
   const sel = el.querySelector('#ph-patient');
-  const opts = patients.map((p) => `<option value="${esc(p.id)}" ${p.verified ? '' : 'disabled'}>${esc(p.name)}${p.verified ? '' : ' (not verified yet)'}${p.callsStopped ? ' (calls stopped)' : ''}</option>`).join('');
-  if (sel.dataset.html !== opts) { sel.innerHTML = opts; sel.dataset.html = opts; }
-  if (pid && sel.value !== pid) sel.value = pid;
+  fillSelect(sel, patients.map((p) => ({ value: p.id, disabled: !p.verified, label: `${p.name}${p.verified ? '' : ' (not verified yet)'}${p.callsStopped ? ' (calls stopped)' : ''}` })), pid);
   const langSel = el.querySelector('#ph-lang');
   if (langSel && cfg && cfg.langs && !langSel.matches(':focus')) {
     const p = patients.find((x) => x.id === pid);
@@ -401,7 +399,7 @@ export async function refresh() {
     L = cfg.langs.find((l) => l.code === p.lang) || cfg.langs[0];
     lastTranscriptLen = -1;
   }
-  if (!el.querySelector('#ph-patient').matches(':focus')) renderSelect();
+  renderSelect();
   let latest = (await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
   // A real call placed without Twilio status reports: ask the server to check with Twilio (every 2 s at most).
   if (latest && latest.via === 'twilio' && latest.status !== 'ended' && latest.phone && latest.phone.poll && Date.now() - lastTwilioPoll >= 2000) {

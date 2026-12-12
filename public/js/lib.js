@@ -21,6 +21,17 @@ export const post = (path, body = {}) => api(path, { method: 'POST', body });
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 
+// Keeps a patient dropdown in step with the data on every refresh, even while it has focus (it keeps
+// focus after a choice is made from it, so waiting for blur meant new patients never showed). The
+// options are rewritten only when the list itself changed, and the chosen value stays chosen.
+export function fillSelect(sel, items, selected) {
+  if (!sel) return;
+  const keep = selected ?? sel.value;
+  const html = items.map((o) => `<option value="${esc(o.value)}"${o.disabled ? ' disabled' : ''}>${esc(o.label)}</option>`).join('');
+  if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+  if (keep && sel.value !== keep && items.some((o) => o.value === keep)) sel.value = keep;
+}
+
 export const icon = (name, cls = '') => `<svg class="ct-icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
 const STATUS = {

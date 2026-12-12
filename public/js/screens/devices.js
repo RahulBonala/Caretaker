@@ -1,7 +1,7 @@
 // Health devices: pair blood pressure monitors, glucose meters and heart rate straps over Bluetooth,
 // connect watches and rings through the phone's health app, add readings by voice or typing,
 // and see plain feedback against the doctor's ranges. No advice: anything outside a range goes to a nurse.
-import { api, post, esc, icon, toast, busy, empty, skeleton, errorBox, store, hm } from '../lib.js';
+import { api, fillSelect, post, esc, icon, toast, busy, empty, skeleton, errorBox, store, hm } from '../lib.js';
 import * as ble from '../ble.js';
 import * as voice from '../voice.js';
 
@@ -213,7 +213,7 @@ export async function refresh() {
     if (!pid) pid = store('ct.devices.pid');
     if (!patients.some((p) => p.id === pid)) pid = patients[0] && patients[0].id;
     const sel = el.querySelector('#dv-patient');
-    if (!sel.matches(':focus')) sel.innerHTML = patients.map((p) => `<option value="${esc(p.id)}" ${p.id === pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    fillSelect(sel, patients.map((p) => ({ value: p.id, label: p.name })), pid);
     if (!pid) return;
     const s = await api(`/api/health/${encodeURIComponent(pid)}`);
     if (!el) return;
