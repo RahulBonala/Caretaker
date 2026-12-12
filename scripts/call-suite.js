@@ -40,13 +40,20 @@ const outsideGlass = (pg) => pg.evaluate(() => {
   }).map((n) => n.textContent.trim().slice(0, 30));
 });
 
-async function pickPatient(pg, name, langCode) {
+const kindNow = (pg) => pg.$eval('.ct-hs', (n) => n.dataset.kind);
+// Picks the patient and shows the call on a smartphone (the patient's own type changes with it),
+// or leaves the phone type as the patient has it when kind is null.
+async function pickPatient(pg, name, langCode, kind = 'touch') {
   await pg.goto(`${BASE}/#phone`, { waitUntil: 'networkidle' });
   await pg.waitForSelector('#ph-patient option', { state: 'attached' });
   const v = await pg.$eval('#ph-patient', (sel, n) => [...sel.options].find((o) => o.text.startsWith(n)).value, name);
   await pg.selectOption('#ph-patient', v);
   if (langCode) { await pg.selectOption('#ph-lang', langCode); await pg.waitForTimeout(300); }
   await pg.waitForSelector('#ph-next:not([disabled])');
+  if (kind) {
+    await pg.click(`#ph-kind [data-kind="${kind}"]`);
+    await pg.waitForFunction((k) => document.querySelector('.ct-hs').dataset.kind === k, kind);
+  }
 }
 
 async function fullCall(pg, label, replies) {
@@ -79,6 +86,18 @@ async function fullCall(pg, label, replies) {
       const errs = [];
       pg.on('pageerror', (e) => errs.push(e.message));
 
+      // The phone matches the patient's phone type from the hospital desk (live test, 12 Dec: a
+      // smartphone patient showed a keypad phone). Lakshmi has a keypad phone; the toggle changes it
+      // for her, and the choice stays after a reload.
+      if (w === 1280) {
+        await pickPatient(pg, 'Lakshmi', 'te', null);
+        check(await kindNow(pg) === 'keypad', `${w}: Lakshmi's keypad phone shows as a keypad phone`);
+        await pg.click('#ph-kind [data-kind="touch"]');
+        await pg.waitForFunction(() => document.querySelector('.ct-hs').dataset.kind === 'touch');
+        await pg.waitForTimeout(500);
+        await pickPatient(pg, 'Lakshmi', 'te', null);
+        check(await kindNow(pg) === 'touch', `${w}: choosing Smartphone is saved for the patient`);
+      }
       // Telugu: identity, consent, taken, tablet check, yes.
       await pickPatient(pg, 'Lakshmi', 'te');
       check(await screen(pg) === 'idle', `${w}: idle lock screen`);

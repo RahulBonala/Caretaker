@@ -148,3 +148,19 @@ test('all recorded MP4 voiceover clips are registered in /api/config and served 
     assert.ok(cfg.audio[code].includes('sample.mp4'), `${code} audio missing sample.mp4`);
   }
 });
+
+// Live test, 12 Dec: a patient registered with a smartphone showed a keypad phone. The phone type
+// chosen at the desk is the patient's, and the phone page's toggle changes that same choice.
+test('the phone type chosen at the desk is kept, and can be changed', async () => {
+  await post('/api/reset');
+  const consent = { calls: true, stopInfo: true, recordedBy: 'Nurse Priya' };
+  const smart = await (await post('/api/patients', { name: 'Rahul', lang: 'en', phoneType: 'smart', consent })).json();
+  assert.equal(smart.phoneType, 'smart');
+  const keypad = await (await post('/api/patients', { name: 'Ravi', lang: 'te', phoneType: 'keypad', consent })).json();
+  assert.equal(keypad.phoneType, 'keypad');
+  const patch = (body) => fetch(`${base}/api/patients/${smart.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  assert.equal((await patch({ phoneType: 'keypad' })).status, 200);
+  const list = await (await fetch(base + '/api/patients')).json();
+  assert.equal(list.find((p) => p.id === smart.id).phoneType, 'keypad');
+  assert.equal((await patch({ phoneType: 'flip' })).status, 400);
+});

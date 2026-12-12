@@ -35,6 +35,12 @@ async function openPad(page) {
   await page.waitForSelector('#ph-padbtn:not([disabled])', { timeout: 20000 });
   if (!(await page.isVisible('[data-key="1"]'))) await page.click('#ph-padbtn');
 }
+// The phone shows the patient's own phone type (Lakshmi has a keypad phone); these checks use the
+// smartphone, so it is chosen with the toggle beside the phone.
+async function asSmartphone(page) {
+  await page.click('#ph-kind [data-kind="touch"]');
+  await page.waitForFunction(() => document.querySelector('.ct-hs').dataset.kind === 'touch');
+}
 function pass(msg) { console.log(`PASS  ${msg}`); }
 function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
 
@@ -114,7 +120,15 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
       const opt = [...sel.options].find((o) => o.text.startsWith('Lakshmi'));
       return opt ? opt.value : '';
     });
+    // The clock follows the time now, so the count before the call depends on the hour: compare
+    // against it rather than a fixed number.
+    const confirmedOf = async () => {
+      const rep = await (await fetch(`${BASE}/api/report/${lakshmiVal}`)).json();
+      return rep.todaySummary ? rep.todaySummary.confirmed : 0;
+    };
+    const confirmedBefore = await confirmedOf();
     await callPage.selectOption('#ph-patient', lakshmiVal);
+    await asSmartphone(callPage);
     await callPage.click('#ph-next');
     await callPage.waitForSelector('#ph-answer:not([disabled])');
     await callPage.click('#ph-answer');
@@ -151,10 +165,12 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     await callPage.goto(`${BASE}/#doctor`, { waitUntil: 'networkidle' });
     await callPage.waitForSelector('#dr-rows tr');
 
-    if (notTakenYet && famText.includes('1 of 1 confirmed') && nurseOk && callErrs.length === 0) {
+    const confirmedAfter = await confirmedOf();
+    const famOk = confirmedAfter === confirmedBefore + 1 && famText.includes(`${confirmedAfter} of `);
+    if (notTakenYet && famOk && nurseOk && callErrs.length === 0) {
       pass('3. Scripted call confirms pending -> taken, updates family todaySummary, keeps nurse 0 without yes, and loads doctor with 0 errors');
     } else {
-      fail(`3. Scripted call failed: famText="${famText}", nurseOk=${nurseOk}, errs=${callErrs.join('; ')}`);
+      fail(`3. Scripted call failed: famText="${famText}", confirmed ${confirmedBefore} -> ${confirmedAfter}, nurseOk=${nurseOk}, errs=${callErrs.join('; ')}`);
     }
 
     // 4. Unclear then keypad path: new call for Lakshmi, type వేసుకున్నాను, then hmm twice -> Waiting for key 1, press 1 (the tablet check yes) -> taken
@@ -274,6 +290,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
       return opt ? opt.value : '';
     });
     await mlPage.selectOption('#ph-patient', meenaVal);
+    await asSmartphone(mlPage);
     await mlPage.waitForSelector('#ph-next:not([disabled])');
     await mlPage.click('#ph-next');
     await mlPage.waitForSelector('#ph-answer:not([disabled])');
@@ -316,6 +333,7 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
       return opt ? opt.value : '';
     });
     await mlPage.selectOption('#ph-patient', ammuVal);
+    await asSmartphone(mlPage);
     await mlPage.waitForSelector('#ph-next:not([disabled])');
     await mlPage.click('#ph-next');
     await mlPage.waitForSelector('#ph-answer:not([disabled])');

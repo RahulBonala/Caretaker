@@ -36,10 +36,29 @@ test('silence and noise are unclear, never taken', () => {
   assert.equal(parse('', { lang: 'te' }).intent, 'unclear');
 });
 
-test('later minutes default to 30 and are clamped to 10..90', () => {
+test('later minutes default to 30 and are clamped to 1..90', () => {
   assert.equal(parse('baad mein', { lang: 'hi' }).minutes, 30);
-  assert.equal(parse('call me in 5 minutes', { lang: 'en' }).minutes, 10);
+  assert.equal(parse('call me in 5 minutes', { lang: 'en' }).minutes, 5);
   assert.equal(parse('call me in 3 hours', { lang: 'en' }).minutes, 90);
+});
+
+// Live test, 12 Dec: "can you schedule this call to 5 minutes?" was rescheduled to 10 minutes.
+// A call-back as soon as a minute away is what the patient asked for.
+test('a short call-back is kept as asked, down to one minute', () => {
+  const cases = [
+    ['can you schedule this call to 5 minutes?', 'en', 5], ['call me in 1 minute', 'en', 1], ['call me in a minute', 'en', 1],
+    ['call me after one minute', 'en', 1], ['call me in two minutes', 'en', 2], ['call me in five minutes', 'en', 5],
+    ['ek minute baad call karo', 'hi', 1], ['2 minute baad call karna', 'hi', 2], ['paanch minute baad call karo', 'hi', 5],
+    ['oka nimisham tarvata call cheyandi', 'te', 1], ['rendu nimishala tarvata', 'te', 2], ['1 minute tarvata call cheyandi', 'te', 1],
+  ];
+  for (const [text, lang, minutes] of cases) {
+    const r = parse(text, { lang });
+    assert.equal(r.intent, 'later', text);
+    assert.equal(r.minutes, minutes, text);
+  }
+  // A number of tablets is not a time.
+  assert.equal(parse('ek goli le li', { lang: 'hi' }).intent, 'taken');
+  assert.equal(parse('I took one tablet', { lang: 'en' }).intent, 'taken');
 });
 
 test('stop calls comes right after unwell', () => {

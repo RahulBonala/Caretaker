@@ -1,5 +1,5 @@
 // Router, polling and the app bar. Each screen exports mount(el) and optional refresh() / unmount().
-import { api, setClock, clockLabel, icon, pageSkeleton } from './lib.js';
+import { api, post, toast, setClock, clockLabel, icon, pageSkeleton } from './lib.js';
 import { initMotion, resetScroll, entryId, savedY, restoreY, scrollToSection } from './motion.js';
 import { mountSignature } from './signature.js';
 import * as home from './screens/home.js';
@@ -27,6 +27,7 @@ const TITLES = {
 };
 const POLL_MS = 2000;
 const LIVE_POLL_MS = 700; // a screen with a live phone call (captions) asks for this
+const CALLBACK_MS = 5000; // how often an open page asks whether a call-back is due
 const ROLE_SCREENS = ['desk', 'nurse', 'phone', 'family', 'doctor', 'devices'];
 let current = null;
 let timer = null;
@@ -68,8 +69,8 @@ function doRoute() {
   resetScroll();
   let root = view;
   if (ROLE_SCREENS.includes(key)) {
-    // Role screens run on the simulated clock, so they show it.
-    view.innerHTML = `<p class="ct-simclock">${icon('clock')}Simulated time <strong data-clock>${clockLabel()}</strong></p><div></div>`;
+    // Role screens run on the demo clock, so they show it: the time now, or the simulated time.
+    view.innerHTML = `<p class="ct-simclock">${icon('clock')}<span data-clock-kind>${clockKind}</span> <strong data-clock>${clockLabel()}</strong></p><div></div>`;
     root = view.lastElementChild;
   }
   // Every screen starts as a skeleton; screens that wait for data replace it when they are ready.
@@ -96,12 +97,29 @@ function route() {
   }
 }
 
+// On the real-time clock, a call-back the patient asked for rings by itself when it is due. Any open
+// page asks the server every few seconds; the server rings it (see /api/callbacks/run).
+let clockKind = 'Time now';
+let lastCallbacks = 0;
+async function runCallbacks() {
+  if (Date.now() - lastCallbacks < CALLBACK_MS) return;
+  lastCallbacks = Date.now();
+  const r = await post('/api/callbacks/run');
+  for (const s of (r && r.started) || []) {
+    if (!s.ok) toast(s.error, 'error');
+    else toast(s.via === 'twilio' ? 'Calling back as asked: the real phone is ringing.' : 'Calling back as asked: the patient\'s phone is ringing.');
+  }
+}
+
 async function tick() {
   clearTimeout(timer);
   try {
     const c = await api('/api/clock');
     setClock(c);
+    clockKind = c.realTime ? 'Time now' : 'Simulated time';
+    for (const n of document.querySelectorAll('[data-clock-kind]')) n.textContent = clockKind;
     for (const n of document.querySelectorAll('[data-clock]')) n.textContent = clockLabel();
+    if (c.realTime) await runCallbacks().catch((err) => console.warn('call-backs', err.message));
     if (current && current.refresh) await current.refresh();
   } catch (err) {
     console.warn('poll failed', err.message);

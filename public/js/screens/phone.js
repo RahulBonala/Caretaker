@@ -153,9 +153,9 @@ export function mount(root) {
             <span class="ct-phone__homebar" aria-hidden="true"></span>`;
   el.innerHTML = `
   <div class="ct-phone-page">
-    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone"><p class="ct-phone-page__badge"><span class="ct-sample-badge">Sample data</span></p>${handset({ kind: store('ct.phone.kind') === 'keypad' ? 'keypad' : 'touch', id: 'ph', live: true, screen })}</div>
+    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone"><p class="ct-phone-page__badge"><span class="ct-sample-badge">Sample data</span></p>${handset({ kind: 'touch', id: 'ph', live: true, screen })}</div>
     <div class="ct-phone-page__side ct-stack">
-        <div class="ct-stack"><div class="ct-row"><h1>Patient phone</h1><span id="ph-voice"></span></div><p class="muted">What the patient hears and says. Calls follow the simulated clock. Every key works, as on a real phone.</p><div id="ph-voicenote"></div><div id="ph-langnote"></div></div>
+        <div class="ct-stack"><div class="ct-row"><h1>Patient phone</h1><span id="ph-voice"></span></div><p class="muted">What the patient hears and says. Next slot rings the next dose now. Every key works, as on a real phone.</p><div id="ph-voicenote"></div><div id="ph-langnote"></div></div>
         <section class="ct-card">
           <div class="ct-card__head"><h2>Simulation</h2><p>One press moves the clock to the patient's next dose</p></div>
           <div class="ct-stack">
@@ -205,7 +205,7 @@ export function mount(root) {
     </div>
   </div>`;
 
-  // The simulated clock moves from the top of the page to right above the phone.
+  // The clock moves from the top of the page to right above the phone.
   const clock = document.querySelector('#view > .ct-simclock');
   if (clock) el.querySelector('#ph-device').prepend(clock);
   el.querySelector('#ph-patient').addEventListener('change', (e) => selectPatient(e.target.value));
@@ -213,10 +213,21 @@ export function mount(root) {
   const caps = el.querySelector('#ph-captions');
   const userScrolled = () => setTimeout(() => { capsFollow = caps.scrollHeight - caps.scrollTop - caps.clientHeight < 48; }, 120);
   ['wheel', 'touchmove', 'keydown'].forEach((ev) => caps.addEventListener(ev, userScrolled, { passive: true }));
-  el.querySelector('#ph-kind').addEventListener('click', (e) => {
+  // The toggle changes the patient's own phone type (the same choice as at the hospital desk).
+  el.querySelector('#ph-kind').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-kind]');
-    if (!b) return;
-    store('ct.phone.kind', b.dataset.kind);
+    const p = patients.find((x) => x.id === pid);
+    if (!b || !p) return;
+    const phoneType = b.dataset.kind === 'keypad' ? 'keypad' : 'smart';
+    if (kindOf(p) === b.dataset.kind) return;
+    // Shown at once; a refresh that lands before the save does not flip it back.
+    kindWant = { pid: p.id, phoneType };
+    renderPhone();
+    try {
+      await api(`/api/patients/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: { phoneType } });
+      p.phoneType = phoneType;
+    } catch (err) { toast(err.message, 'error'); }
+    kindWant = null;
     renderPhone();
   });
   el.querySelector('#ph-lang').addEventListener('change', (e) => changeLanguage(e.target.value));
@@ -417,6 +428,13 @@ export async function refresh() {
 
 // ---- rendering --------------------------------------------------------------
 
+// A keypad phone or a smartphone, as chosen for the patient at the hospital desk.
+let kindWant = null;
+const kindOf = (p) => {
+  const type = p && kindWant && kindWant.pid === p.id ? kindWant.phoneType : p && p.phoneType;
+  return type === 'keypad' ? 'keypad' : 'touch';
+};
+
 function renderPhone() {
   if (!el) return;
   // Keys and call buttons speak the patient's language too.
@@ -424,8 +442,8 @@ function renderPhone() {
   const p = patients.find((x) => x.id === pid);
   // The handset matches the patient's own phone: a keypad phone or a smartphone.
   const hs = el.querySelector('.ct-hs');
-  // Smartphone by default (most patients have one); the toggle shows the same call on a keypad phone.
-  const kind = store('ct.phone.kind') === 'keypad' ? 'keypad' : 'touch';
+  // The patient's phone type from the hospital desk; the toggle beside the phone changes it.
+  const kind = kindOf(p);
   el.querySelectorAll('#ph-kind [data-kind]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kind === kind)));
   if (hs.dataset.kind !== kind) {
     hs.classList.replace(`ct-hs--${hs.dataset.kind}`, `ct-hs--${kind}`);

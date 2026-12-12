@@ -168,10 +168,12 @@ export function store(key, value) {
   return value;
 }
 
-// Simulated clock, set by app.js on every poll.
+// The app clock (the time now in IST, or the simulated time), set by app.js on every poll.
 let clock = { clock: '', time: '--:--', date: '' };
 export function setClock(c) { clock = c; }
 export const clockIso = () => clock.clock || '';
+// The clock's date ("2026-12-12") and 24-hour time ("20:30") in India Standard Time.
+export const clockParts = () => ({ date: clock.date || '', time: clock.time || '' });
 export const clockTime = () => twelve(clock.time);
 // The simulated day, written out: "Saturday, 28 November".
 export const clockDay = () => (clock.date ? new Date(clock.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : '');

@@ -1,6 +1,10 @@
 // Hospital desk: register a patient, record consent, enter the prescription (typed or dictated).
-import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, SLOT_LABEL, twelve } from '../lib.js';
+import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, SLOT_LABEL, twelve, clockParts } from '../lib.js';
 import * as voice from '../voice.js';
+
+// Patients here are sample data: a made-up number is filled in, and a real call only ever rings
+// the demo phone verified in Twilio (DEMO_CALL_TO), never this number.
+const SAMPLE_PHONE = '+91 90000 00099';
 
 let el;
 let cfg;
@@ -23,13 +27,10 @@ export async function mount(root) {
             ${field('age', 'Age', '<input class="ct-input" id="f-age" name="age" type="number" min="0" max="120" inputmode="numeric">')}
             <div class="ct-field">
               <label class="ct-field__label" for="f-lang">Call language</label>
-              <div class="ct-row ct-row--nowrap">
-                <select class="ct-select" id="f-lang" name="lang"></select>
-                <button class="ct-btn ct-btn--secondary" type="button" id="f-lang-detect">${icon('mic')}<span>Detect</span></button>
-              </div>
-              <span class="ct-field__help" id="f-lang-help">Choose, or let the patient speak and Care Taker finds the language. It also switches if they answer a call in another one.</span>
+              <select class="ct-select" id="f-lang" name="lang" aria-describedby="f-lang-help"></select>
+              <span class="ct-field__help" id="f-lang-help">The language the patient speaks. Calls also switch if they answer in another one.</span>
             </div>
-            ${field('phone', 'Phone number', '<input class="ct-input" id="f-phone" name="phone" type="tel" autocomplete="off" placeholder="+91">')}
+            ${field('phone', 'Phone number', `<input class="ct-input" id="f-phone" name="phone" type="tel" autocomplete="off" value="${SAMPLE_PHONE}">`, 'Sample number, filled in for you. Real calls in this demo ring the one phone verified in Twilio.')}
             <fieldset class="ct-fieldset ct-span-2"><legend>Phone type</legend>
               <div class="ct-choices">
                 <label class="ct-choice"><input type="radio" name="phoneType" value="keypad" checked><span>Keypad phone</span></label>
@@ -53,10 +54,10 @@ export async function mount(root) {
           <div class="ct-stack">
             <div class="ct-card ct-card--sunken ct-stack">
               <label class="ct-field" for="f-dictate"><span class="ct-field__label">Dictate</span>
-                <span class="ct-field__help">Say or type: "Paracetamol 650, after breakfast and dinner, 5 days"</span></label>
+                <span class="ct-field__help">Say or type: "Paracetamol 650, after breakfast and dinner, 5 days". Your words show as you speak; it stops when you stop, then fills the form.</span></label>
               <div class="ct-row">
                 <input class="ct-input" id="f-dictate" autocomplete="off">
-                <button class="ct-btn ct-btn--secondary" type="button" id="f-mic">${icon('mic')}<span>Dictate</span></button>
+                <button class="ct-btn ct-btn--secondary" type="button" id="f-mic" aria-pressed="false">${icon('mic')}<span>Dictate</span><span class="ct-listen" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
                 <button class="ct-btn ct-btn--ghost" type="button" id="f-fill">Fill form</button>
               </div>
               <p class="small muted" id="f-dictate-note" aria-live="polite"></p>
@@ -68,6 +69,7 @@ export async function mount(root) {
                 <span class="ct-field__error" id="err-slots"></span></fieldset>
               ${field('days', 'Days', '<input class="ct-input" id="f-days" type="number" min="1" max="365" inputmode="numeric">')}
             </div>
+            <div class="ct-course" id="f-course" aria-live="polite"></div>
           </div>
         </section>
 
@@ -104,23 +106,13 @@ export async function mount(root) {
     el.querySelector('#f-save-help').textContent = ok ? 'A nurse checks it on the Nurse board' : 'Tick both consent boxes to save';
   };
   form.addEventListener('change', updateConsent);
+  // The course preview follows the medicine, dose, meal slots and days as they are filled in.
+  form.addEventListener('change', (e) => { if (e.target.closest('#f-med, #f-dose, #f-days, #f-slots')) renderCourse(); });
+  form.addEventListener('input', (e) => { if (e.target.closest('#f-days')) renderCourse(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); save(form); });
   el.querySelector('#f-fill').addEventListener('click', () => fillFrom(el.querySelector('#f-dictate').value));
   el.querySelector('#f-dictate').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fillFrom(e.target.value); } });
   el.querySelector('#f-mic').addEventListener('click', dictate);
-  el.querySelector('#f-lang-detect').addEventListener('click', async (e) => {
-    const btn = e.currentTarget;
-    const help = el.querySelector('#f-lang-help');
-    btn.disabled = true;
-    const r = await voice.detectLanguageByVoice({ sarvamKey: cfg && cfg.keys.sarvam, onListening: (t) => { help.textContent = t; } });
-    if (!el) return;
-    btn.disabled = false;
-    if (r.error) { help.textContent = r.error; return; }
-    const l = cfg.langs.find((x) => x.code === r.lang);
-    el.querySelector('#f-lang').value = r.lang;
-    el.querySelector('#f-lang').dispatchEvent(new Event('change', { bubbles: true }));
-    help.textContent = `Detected ${l.name} (${l.nativeName}) from "${r.text}".`;
-  });
   el.addEventListener('click', (e) => { if (e.target.closest('button[data-retry]')) refresh(); });
 
   cfg = await config();
@@ -167,7 +159,54 @@ export async function refresh() {
   }
 }
 
-export function unmount() { voice.stopListening(); el = null; }
+export function unmount() { if (dictation) dictation.stop(); voice.stopListening(); el = null; }
+
+// ---- course preview: how much to take and when the course ends, as the prescription says.
+// It restates what was entered (no advice), with the days appearing one after another.
+const MAX_DAY_CHIPS = 10;
+const shortDate = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const addDays = (date, n) => {
+  const t = new Date(`${date}T12:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().slice(0, 10);
+};
+const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const sentence = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function renderCourse() {
+  const box = el && el.querySelector('#f-course');
+  if (!box || !cfg) return;
+  const days = Math.round(Number(el.querySelector('#f-days').value));
+  const slots = cfg.slots.filter((s) => el.querySelector(`#f-slots input[value="${s}"]`).checked);
+  if (!(days >= 1 && days <= 365) || !slots.length) { box.innerHTML = ''; box.dataset.key = ''; return; }
+  const med = el.querySelector('#f-med').value.trim() || 'the medicine';
+  const dose = el.querySelector('#f-dose').value.trim();
+  // The course starts today, or tomorrow when today's last chosen dose time has passed (as on verify).
+  const now = clockParts();
+  const today = now.date || new Date().toISOString().slice(0, 10);
+  const lastSlot = slots[slots.length - 1];
+  const start = now.time && cfg.slotTimes[lastSlot] < now.time ? addDays(today, 1) : today;
+  const end = addDays(start, days - 1);
+  const key = `${days}|${slots.join(',')}`;
+  const shown = days <= MAX_DAY_CHIPS ? [...Array(days).keys()] : [0, 1, 2, 3, 4, 5, 6, 'gap', days - 1];
+  const dots = slots.map((s) => `<span class="ct-course__dot" title="${esc(SLOT_LABEL[s])}"></span>`).join('');
+  const chips = shown.map((d) => (d === 'gap'
+    ? `<li class="ct-course__gap" aria-hidden="true">${days - 8} more days</li>`
+    : `<li class="ct-course__day${d === days - 1 ? ' ct-course__day--last' : ''}"><span class="ct-course__label">${d === days - 1 ? `${icon('stop')}Last day` : `Day ${d + 1}`}</span><span class="ct-course__dots">${dots}</span><span class="ct-course__date">${esc(shortDate(addDays(start, d)))}</span></li>`)).join('');
+  const html = `
+    <p class="ct-course__amount">${esc(dose ? `${dose} of ${med}` : med)}, each time</p>
+    <p class="ct-course__when">${icon('calendar')}<span>${esc(sentence(andList(slots.map((s) => SLOT_LABEL[s].toLowerCase()))))}: ${slots.length === 1 ? 'once' : `${slots.length} times`} a day for ${days} ${days === 1 ? 'day' : 'days'}, ${slots.length * days} doses in all.</span></p>
+    <ol class="ct-course__days" aria-label="Course days">${chips}</ol>
+    <p class="ct-course__end">${icon('flag')}<span>Last dose ${esc(shortDate(end))}, ${esc(SLOT_LABEL[lastSlot].toLowerCase())}. The course then ends, as prescribed.</span></p>`;
+  // The days animate in again only when the course itself changes, not on every keystroke.
+  if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = html; }
+  else {
+    const t = document.createElement('div');
+    t.innerHTML = html;
+    box.querySelector('.ct-course__amount').replaceWith(t.querySelector('.ct-course__amount'));
+    box.querySelector('.ct-course__end').replaceWith(t.querySelector('.ct-course__end'));
+  }
+}
 
 async function fillFrom(text) {
   const note = el.querySelector('#f-dictate-note');
@@ -182,20 +221,31 @@ async function fillFrom(text) {
     filled.push('meal slots');
   }
   note.textContent = filled.length ? `Filled ${filled.join(', ')} from "${text}". Please check before saving.` : `Could not read "${text}". Fill the form by hand.`;
+  renderCourse();
 }
 
+// Dictation: the words go into the box as they are spoken; it stops once the speaker stops (or on
+// a second tap), and then the form fills itself from what was said.
+let dictation = null;
 async function dictate() {
   const btn = el.querySelector('#f-mic');
   const note = el.querySelector('#f-dictate-note');
+  if (dictation) { dictation.stop(); return; }
   if (!voice.canRecognize()) { note.textContent = 'Dictation needs Chrome. Type the prescription instead.'; return; }
-  btn.querySelector('span').textContent = 'Listening';
-  btn.disabled = true;
-  note.textContent = 'Listening. Say the medicine, dose, meal slots and days.';
-  const r = await voice.listen({ speechCode: 'en-IN', silenceMs: 10000, onInterim: (t) => { el.querySelector('#f-dictate').value = t; } });
+  const box = el.querySelector('#f-dictate');
+  box.value = '';
+  btn.querySelector('span').textContent = 'Stop';
+  btn.setAttribute('aria-pressed', 'true');
+  btn.classList.add('is-listening');
+  note.textContent = 'Listening. Say the medicine, dose, meal times and days. It stops when you stop speaking.';
+  dictation = voice.dictate({ speechCode: 'en-IN', onText: (t) => { if (el) box.value = t; } });
+  const r = await dictation.done;
+  dictation = null;
   if (!el) return;
   btn.querySelector('span').textContent = 'Dictate';
-  btn.disabled = false;
-  if (r.text) { el.querySelector('#f-dictate').value = r.text; fillFrom(r.text); }
+  btn.setAttribute('aria-pressed', 'false');
+  btn.classList.remove('is-listening');
+  if (r.text) { box.value = r.text; fillFrom(r.text); }
   else if (r.error) note.textContent = r.error === 'not-allowed' ? 'Microphone is blocked. Allow it in Chrome, or type instead.' : `Dictation stopped (${r.error}). Type instead.`;
   else note.textContent = 'Nothing heard. Try again or type.';
 }
@@ -238,6 +288,7 @@ async function save(form) {
     form.reset();
     form.dispatchEvent(new Event('change'));
     el.querySelector('#f-dictate-note').textContent = '';
+    renderCourse();
     refresh();
   } catch (err) { toast(err.message, 'error'); }
 }

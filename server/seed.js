@@ -4,10 +4,13 @@ const T = require('./time');
 const M = require('./model');
 const H = require('./health');
 
-function seed(now = new Date()) {
+// With realTime, the clock starts at `now` and keeps following real time (see store.js); otherwise
+// it starts at 8:55 am and moves only with the calls.
+function seed(now = new Date(), { realTime = false } = {}) {
   const db = { version: 1, seq: 0, clock: null, patients: [], prescriptions: [], slots: [], calls: [], doseLogs: [], flags: [], misheard: [], devices: [], readings: [] };
   const today = T.dateOf(now.toISOString());
-  db.clock = T.at(today, '08:55');
+  db.clock = realTime ? now.toISOString() : T.at(today, '08:55');
+  if (realTime) db.realTime = true;
   const consent = (lang) => ({ calls: true, stopInfo: true, language: lang, recordedBy: 'Nurse Priya', at: T.at(T.addDays(today, -20), '11:00') });
 
   const people = [
@@ -48,8 +51,12 @@ function seed(now = new Date()) {
     db.prescriptions.push(pres);
     M.generateSlots(db, pres);
 
-    // History: everything before the sim clock was confirmed, except the cases below.
-    const past = db.slots.filter((s) => s.patientId === patient.id && s.due < db.clock);
+    // History: everything before the sim clock was confirmed, except the cases below. On the
+    // real-time clock the latest dose due today stays open, so the next call is about that dose
+    // ("your after dinner tablet" at 10:30 pm), not tomorrow's.
+    let past = db.slots.filter((s) => s.patientId === patient.id && s.due < db.clock);
+    const latest = past[past.length - 1];
+    if (realTime && latest && T.dateOf(latest.due) === today) past = past.slice(0, -1);
     past.forEach((s, i) => {
       const missed = (patient.name === 'Lakshmi Devi' && s.day === 2 && s.slot === 'dinner')
         || (patient.name === 'Arjun' && s.day === 9);

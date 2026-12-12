@@ -94,7 +94,7 @@ function createApp() {
   };
   app.get('/api/config', (req, res) => res.json({ keys: keys.status(), langs: lang.publicInfo(), audio: audioClips(), slots: VALID_SLOTS, slotTimes: T.SLOT_TIMES,
     maxRings: flow.MAX_RINGS, retryMinutes: flow.RETRY_MINUTES, voice: { mode: keys.voiceMode() } }));
-  app.get('/api/clock', (req, res) => res.json({ clock: db().clock, date: T.dateOf(db().clock), time: T.timeOf(db().clock) }));
+  app.get('/api/clock', (req, res) => res.json({ clock: db().clock, date: T.dateOf(db().clock), time: T.timeOf(db().clock), realTime: !!db().realTime }));
 
   // ---- patients and prescriptions
   function patientView(d, p) {
@@ -149,7 +149,7 @@ function createApp() {
       const baseAt = (c.pendingTaken && c.pendingTaken.at) || c.endedAt || c.startedAt || d.clock;
       const rebuildLine = (item) => {
         if (!item || !item.lineId) return;
-        const minMatch = item.en && /(\d+)\s+minutes/.exec(item.en);
+        const minMatch = item.en && /(\d+)\s+minutes?\b/.exec(item.en);
         const vars = {
           name: first,
           slot: s ? s.slot : 'breakfast',
@@ -198,6 +198,10 @@ function createApp() {
     const p = M.patient(d, req.params.id);
     if (!p) throw bad('Patient not found');
     if (typeof req.body.shareWithFamily === 'boolean') p.shareWithFamily = req.body.shareWithFamily;
+    if (req.body.phoneType !== undefined) {
+      if (!['smart', 'keypad'].includes(req.body.phoneType)) throw bad('Phone type is smart or keypad');
+      p.phoneType = req.body.phoneType;
+    }
     if (req.body.lang !== undefined) {
       if (!lang.codes().includes(req.body.lang)) throw bad('Unknown language');
       syncPatientLanguage(d, p, req.body.lang);
@@ -391,6 +395,55 @@ function createApp() {
     }
     return c;
   }));
+  // Call-backs on the real-time clock. Every open Care Taker page asks every few seconds; a call-back
+  // the patient asked for that is now due rings: their real phone again if they asked on a real call
+  // (and real calls are set up), otherwise the phone on the page. Nothing is saved when none is due.
+  const realCallsReady = () => {
+    const st = keys.status();
+    return !!(st.twilio && st.twilioPublicUrl && st.demoCallTo && keys.voiceMode() === 'phone');
+  };
+  app.post('/api/callbacks/run', async (req, res) => {
+    try {
+      if (!flow.dueCallbacks(db()).length) return res.json({ started: [] });
+      // First the calls are written down (only one request can win this), then the phone is dialled.
+      const started = await store.change(() => flow.dueCallbacks(db()).map((s) => {
+        const c = flow.startCallBack(db(), s);
+        if (c.callBack.via === 'twilio' && realCallsReady()) {
+          c.via = 'twilio';
+          c.phone = { sid: null, events: [], script: null, params: [], poll: false, placing: true };
+        } else if (c.callBack.via === 'twilio') {
+          c.transcript.push({ who: 'system', text: 'Real calls are not set up here, so the phone on this page rings instead.', at: db().clock });
+        }
+        return { id: c.id, patientId: c.patientId, via: c.via };
+      }));
+      const out = [];
+      for (const s of started) {
+        if (s.via !== 'twilio') { out.push({ ...s, ok: true }); continue; }
+        try {
+          const placed = await twilio.placeCall(process.env.DEMO_CALL_TO, s.id);
+          const params = (placed && placed.params) || [];
+          await store.change(() => {
+            const c = call(db(), s.id);
+            c.phone = { sid: placed && placed.sid ? String(placed.sid) : null, events: [], script: null, params, poll: !params.includes('StatusCallback') };
+          });
+          console.log(`twilio placed call-back call=${s.id}`);
+          out.push({ ...s, ok: true });
+        } catch (err) {
+          // The real phone never rang: the call is taken back, and the dose waits for the next call.
+          const why = twilio.hideNumbers(err.message);
+          console.error(`twilio call-back call=${s.id} not placed: ${why}`);
+          await store.change(() => flow.callBackNotPlaced(db(), s.id));
+          out.push({ ...s, ok: false, error: `The call-back could not ring the phone: ${why}` });
+        }
+      }
+      res.json({ started: out });
+    } catch (err) {
+      const status = err instanceof store.StoreConflict ? 409 : 500;
+      if (status === 500) console.error(err);
+      res.status(status).json({ error: err.message });
+    }
+  });
+
   // A real phone call is a live call: same call logic, same safeguards, same silence rule.
   // Each change goes through the shared store, so any server instance can take the next turn.
   const FINAL_STATUSES = ['completed', 'busy', 'no-answer', 'canceled', 'failed'];
