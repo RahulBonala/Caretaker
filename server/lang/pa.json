@@ -3,6 +3,7 @@
   "name": "Punjabi",
   "nativeName": "ਪੰਜਾਬੀ",
   "speechCode": "pa-IN",
+  "gather": { "speechModel": "deepgram_nova-3", "language": "pa" },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.pa-IN-Standard-A",
   "aliases": [

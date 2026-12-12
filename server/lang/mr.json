@@ -3,6 +3,7 @@
   "name": "Marathi",
   "nativeName": "मराठी",
   "speechCode": "mr-IN",
+  "gather": { "speechModel": "deepgram_nova-3", "language": "mr" },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.mr-IN-Standard-A",
   "aliases": [

@@ -8,7 +8,7 @@ import { handset, MEANING } from '../handset.js';
 const RING_TIMEOUT_MS = 20000;
 const RERING_MS = 2500;      // after a decline: the missed call shows on the lock screen, then it rings again
 const SUMMARY_MS = 4000;     // the "Call ended" card stays this long (or until tapped), then the lock screen
-const LINE_PAUSE_MS = 800;   // a calm pause between two lines of one turn
+const LINE_PAUSE_MS = 300;   // a short breath between two lines of one turn, no dead air
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const LANG_KEY = (id) => `ct.phone.lang.${id}`; // the call language chosen here, per patient
 const KEY_TIMEOUT_MS = 10000;

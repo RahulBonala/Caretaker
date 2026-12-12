@@ -3,6 +3,7 @@
   "name": "Bengali",
   "nativeName": "বাংলা",
   "speechCode": "bn-IN",
+  "gather": { "speechModel": "deepgram_nova-3", "language": "bn" },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.bn-IN-Standard-A",
   "aliases": [

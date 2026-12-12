@@ -3,6 +3,7 @@
   "name": "Kannada",
   "nativeName": "ಕನ್ನಡ",
   "speechCode": "kn-IN",
+  "gather": { "speechModel": "deepgram_nova-3", "language": "kn" },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.kn-IN-Standard-A",
   "aliases": [

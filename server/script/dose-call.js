@@ -11,8 +11,10 @@ const REVIEW = 'native speaker review pending';
 const ORDER = ["te", "en", "hi", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "or"];
 const review = Object.fromEntries(ORDER.map((c) => [c, REVIEW]));
 
-// Voice style for the phone: a pause between lines and a slightly slow pace.
-const style = { pauseSeconds: 1, pace: 0.9, slowPace: 0.75, maxCallSeconds: 120, silenceSeconds: 6 };
+// Voice style for the phone: a slightly slow pace, and no dead air between lines.
+// pauseSeconds 0: lines follow each other with no added gap (a long gap can sound like a dropped call).
+// modelSpeechTimeout: seconds of quiet that end a reply when a language uses its own speech model.
+const style = { pauseSeconds: 0, pace: 0.9, slowPace: 0.75, maxCallSeconds: 120, silenceSeconds: 6, modelSpeechTimeout: 2 };
 
 const lines = {
   // D1. Greeting: who is calling, and that it is an automated assistant. Never names the medicine.
