@@ -5,6 +5,10 @@
 - **Authors:** Rahul Bonala & Care Taker Design Studio
 - **Licence statement:** Original work created specifically for the Care Taker project. Commercial use, modification, and redistribution are allowed without restriction.
 
+## Data
+
+- Weather for the sunscreen reminder: [Open-Meteo](https://open-meteo.com/), CC BY 4.0.
+
 ## Delivered Scenes
 
 | Slot | Animated SVG | Still Poster (WebP) | Dimensions | Loop |

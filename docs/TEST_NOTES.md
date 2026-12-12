@@ -25,6 +25,7 @@ Collected during the real phone tests. The task lists say what is fixed, what go
 
 ### Parked: branch `feature/upload-personalization` (merge only when it works end to end)
 
+- [x] **Built on this branch, needs keys for the live path** (see the branch report): upload on the Hospital desk, Sarvam Document AI read, model draft with grounding (no invented values), editable review, save as unverified, notify-only routines, weather-aware sunscreen note on the phone lock screen. Not merged.
 - [ ] **Prescription upload creates the patient.** Upload a photo or PDF. Sarvam reads the document (key is set). An LLM (ChatGPT or Gemini, key to be provided) turns the text into a profile (patient name, hospital) and a schedule of tablets, medicines and after-care tasks. Every reminder time is editable. Suggested safety step: the nurse checks the schedule before the first call.
 - [ ] **Personal routines, not only tablets.** For example: daily hair wash, a morning hair-routine pill after breakfast, a night pill after dinner, sunscreen, morning and night skincare. Each user's routine is different and set per profile.
 - [ ] **Notifications instead of calls for care tasks.** No call for sunscreen or moisturiser: a phone notification ("Time to apply sunscreen"). Weather aware: on a hot or high-UV day, remind them to carry sunscreen and reapply every 2 hours.

@@ -133,6 +133,8 @@ Patient -> Prescription -> DoseSlot -> Call -> DoseLog -> Flags / Reports
 | `GET /api/calls`, `POST /api/calls/:id/answer`, `decline`, `reply`, `key` | Call state machine turns |
 | `GET /api/flags`, `POST /api/flags/:id/close` | Sorted care-team flags and nurse callback closure |
 | `GET /api/report/:patientId`, `GET /api/measures`, `GET /api/misheard` | Family/Doctor reports, KPI tiles, and unclear reply log |
+| `POST /api/intake/read`, `POST /api/intake/extract`, `POST /api/intake/save` | Prescription upload: read a photo or PDF (Sarvam), make an editable draft (OpenAI or Gemini, rules with no key), save as a patient waiting for a nurse |
+| `GET /api/routines`, `PUT /api/routines/:patientId`, `GET /api/routines/:patientId/notes` | Personal routines (phone notification only, never a call) and the lock screen notes, with weather on sunscreen days |
 | `POST /api/reset` | Restore seeded sample data in `data/db.json` |
 
 ## Languages and review status
@@ -181,6 +183,11 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 | `LLM_API_KEY` | unset | Optional API key to suggest an intent label on the Nurse board Misheard list |
 | `LLM_MODEL` | `claude-haiku-5-5` | Model name used by the optional misheard-intent helper |
 | `LLM_API_URL` | `https://api.anthropic.com/v1/messages` | Endpoint for the optional misheard-intent helper |
+| `SARVAM_DOC_LANGUAGE`, `SARVAM_DOC_TIMEOUT_MS` | `en-IN`, `50000` | Prescription upload: document language and how long to wait for Sarvam Document AI |
+| `LLM_PROVIDER` | unset | `openai` or `gemini` for the prescription draft (`anthropic` reuses `LLM_API_KEY`). Unset picks the first provider with a key |
+| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_API_URL` | unset, `gpt-5.6`, Chat Completions | OpenAI for the prescription draft |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | unset, `gemini-3.5-flash` | Gemini for the prescription draft |
+| `WEATHER_LAT`, `WEATHER_LON`, `WEATHER_PLACE`, `WEATHER_OFFLINE` | Hyderabad | Place for the sunscreen weather check (Open-Meteo, no key). `WEATHER_OFFLINE=1` never fetches |
 
 ## Limits
 
