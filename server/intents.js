@@ -39,11 +39,13 @@ function langsFor(code) {
 const MINUTE_UNIT = '(?:min|mins|minute|minutes|minat|minit|nimish\\S*|nimid\\S*|मिनट\\S*|నిమిష\\S*|நிமி\\S*)';
 const HOUR_UNIT = '(?:hour|hours|hr|hrs|ghanta|ghante|ganta\\S*|gante\\S*|mani|घंट\\S*|గంట\\S*|மணி\\S*)';
 
-function clamp(n) { return Math.min(90, Math.max(10, n)); }
+// "Call me in a minute" is honoured: 1 minute at least, 90 at most.
+function clamp(n) { return Math.min(90, Math.max(1, n)); }
 
-// Minutes heard in a reply, clamped to 10..90. Returns null when no time is mentioned.
+// Minutes heard in a reply, clamped to 1..90. Returns null when no time is mentioned.
 function extractMinutes(text, list) {
-  let t = ' ' + normalize(text) + ' ';
+  // "in a minute" is one minute.
+  let t = (' ' + normalize(text) + ' ').replace(/ an? (min|mins|minute) /g, ' 1 minute ');
   const numbers = {};
   for (const L of list) Object.assign(numbers, L.numbers || {});
   // Longest phrases first, so "aadha ghanta" wins over "ghanta".

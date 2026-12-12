@@ -227,6 +227,10 @@
     ]
   },
   "numbers": {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "five": 5,
     "ten": 10,
     "fifteen": 15,
     "twenty": 20,

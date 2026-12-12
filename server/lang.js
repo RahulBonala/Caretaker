@@ -18,7 +18,9 @@ function get(code) { return langs[code] || en; }
 function codes() { return Object.keys(langs); }
 
 function fill(template, vars) {
-  return template.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined ? m : String(vars[k])));
+  return template.replace(/\{(\w+)\}/g, (m, k) => (vars[k] === undefined ? m : String(vars[k])))
+    // English says "in 1 minute", never "in 1 minutes".
+    .replace(/\b1 minutes\b/g, '1 minute');
 }
 
 // A value that differs by language (a tablet's colour, for example): { en, te, ... } or a plain
