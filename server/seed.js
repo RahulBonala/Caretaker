@@ -3,9 +3,10 @@
 const T = require('./time');
 const M = require('./model');
 const H = require('./health');
+const R = require('./routines');
 
 function seed(now = new Date()) {
-  const db = { version: 1, seq: 0, clock: null, patients: [], prescriptions: [], slots: [], calls: [], doseLogs: [], flags: [], misheard: [], devices: [], readings: [] };
+  const db = { version: 1, seq: 0, clock: null, patients: [], prescriptions: [], slots: [], calls: [], doseLogs: [], flags: [], misheard: [], devices: [], readings: [], routines: [] };
   const today = T.dateOf(now.toISOString());
   db.clock = T.at(today, '08:55');
   const consent = (lang) => ({ calls: true, stopInfo: true, language: lang, recordedBy: 'Nurse Priya', at: T.at(T.addDays(today, -20), '11:00') });
@@ -93,6 +94,10 @@ function seed(now = new Date()) {
     db.readings.splice(db.readings.indexOf(high), 1);
     H.addReading(db, { patientId: bpDev.patientId, deviceId: bpDev.id, type: 'bp', value: { sys: 162, dia: 98, pulse: 84 }, at: high.at, source: 'sample' });
   }
+  // Personal routines (phone notifications only, never calls). Arjun is on a skin course.
+  R.addRoutine(db, byName('Arjun').id, { title: 'Sunscreen', times: ['09:30'], startDate: T.addDays(today, -14) });
+  R.addRoutine(db, byName('Arjun').id, { title: 'Moisturiser', slots: ['breakfast', 'night'], startDate: T.addDays(today, -14) });
+  R.addRoutine(db, byName('Meena').id, { title: 'Hair wash', times: ['07:30'], startDate: T.addDays(today, -4) });
   return db;
 }
 

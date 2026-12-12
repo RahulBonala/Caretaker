@@ -74,6 +74,7 @@ function load() {
 function migrate(d) {
   d.devices = d.devices || [];
   d.readings = d.readings || [];
+  d.routines = d.routines || [];
   return d;
 }
 

@@ -18,6 +18,9 @@ const sarvam = require('./adapters/sarvam');
 const llm = require('./adapters/llm');
 const twilio = require('./adapters/twilio');
 const phoneVoice = require('./adapters/phone-voice');
+const intake = require('./intake');
+const routines = require('./routines');
+const weather = require('./adapters/weather');
 
 const VALID_SLOTS = T.SLOT_ORDER;
 
@@ -88,34 +91,14 @@ function createApp() {
     return { ...p, prescriptions: rxs.map((rx) => courseStats(d, rx)), nextDue: next ? next.due : null,
       openFlags: d.flags.filter((f) => f.patientId === p.id && f.status === 'open').length,
       activeCall: flow.activeCall(d, p.id) ? flow.activeCall(d, p.id).id : null,
-      latestQuote };
+      latestQuote, routines: routines.ensure(d).filter((r) => r.patientId === p.id) };
   }
   app.get('/api/patients', (req, res) => res.json(db().patients.map((p) => patientView(db(), p))));
   app.get('/api/patients/:id', (req, res) => {
     const p = M.patient(db(), req.params.id);
     return p ? res.json(patientView(db(), p)) : res.status(404).json({ error: 'Patient not found' });
   });
-  app.post('/api/patients', act((req, d) => {
-    const b = req.body || {};
-    const name = String(b.name || '').trim();
-    if (!name) throw bad('Name is required');
-    if (!lang.codes().includes(b.lang)) throw bad('Choose a language');
-    const consent = b.consent || {};
-    if (!consent.calls || !consent.stopInfo) throw bad('Both consent boxes must be ticked');
-    const recordedBy = String(consent.recordedBy || '').trim();
-    if (!recordedBy) throw bad('Enter the name of the nurse recording consent');
-    const p = {
-      id: M.nextId(d, 'pat'), name, age: Number(b.age) || null, lang: b.lang,
-      phoneType: b.phoneType === 'smart' ? 'smart' : 'keypad', phone: String(b.phone || '').trim(),
-      notes: String(b.notes || '').trim(), shareWithFamily: !!b.shareWithFamily,
-      family: { name: String((b.family && b.family.name) || '').trim(), relation: String((b.family && b.family.relation) || '').trim(),
-        phone: String((b.family && b.family.phone) || '').trim(), note: '' },
-      consent: { calls: true, stopInfo: true, language: b.lang, recordedBy, at: d.clock },
-      verified: false, callsStopped: false, createdAt: d.clock,
-    };
-    d.patients.push(p);
-    return p;
-  }));
+  app.post('/api/patients', act((req, d) => intake.createPatient(d, req.body || {})));
   function syncPatientLanguage(d, p, newLang) {
     p.lang = newLang;
     p.langChangedAt = d.clock;
@@ -220,7 +203,8 @@ function createApp() {
     if (!p) throw bad('Patient not found');
     if (!p.consent || !p.consent.calls || !p.consent.stopInfo) throw bad('Consent is not recorded for this patient');
     const rxs = d.prescriptions.filter((r) => r.patientId === p.id);
-    if (!rxs.length) throw bad('Add a prescription before verifying');
+    const hasRoutines = routines.ensure(d).some((r) => r.patientId === p.id);
+    if (!rxs.length && !hasRoutines) throw bad('Add a prescription before verifying');
     p.verified = true;
     p.verifiedAt = d.clock;
     p.verifiedBy = String((req.body && req.body.nurse) || 'Nurse on duty');
@@ -228,7 +212,8 @@ function createApp() {
       if (!rx.verified) {
         rx.verified = true;
         // A course verified after today's last slot time starts tomorrow.
-        const lastToday = T.at(rx.startDate, T.SLOT_TIMES[rx.slots[rx.slots.length - 1]]);
+        const lastSlot = rx.slots[rx.slots.length - 1];
+        const lastToday = T.at(rx.startDate, (rx.times && rx.times[lastSlot]) || T.SLOT_TIMES[lastSlot]);
         if (lastToday < d.clock && rx.startDate === T.dateOf(d.clock)) rx.startDate = T.addDays(rx.startDate, 1);
         M.generateSlots(d, rx);
         // Slots already in the past on the first day are not called.
@@ -532,6 +517,56 @@ function createApp() {
     res.json(s);
   });
   app.put('/api/ranges/:patientId', act((req, d) => H.setRanges(d, req.params.patientId, req.body || {}, (req.body || {}).doctor)));
+
+  // ---- prescription upload, review and personal routines
+  // 1. Read a photo or PDF with Sarvam Document AI (key: SARVAM_API_KEY). Body: the file itself.
+  app.post('/api/intake/read', express.raw({ type: () => true, limit: '8mb' }), async (req, res) => {
+    try {
+      if (!keys.has('SARVAM_API_KEY')) throw new keys.KeyNotSet('SARVAM_API_KEY');
+      if (!req.body || !req.body.length) throw Object.assign(new Error('Choose a file to upload'), { userError: true });
+      const out = await sarvam.readDocument(req.body, req.headers['content-type'], String(req.query.name || '').slice(0, 120));
+      res.json(out);
+    } catch (err) {
+      const status = err.status || (err.userError ? 400 : 502);
+      if (status === 502) console.error(`document read failed: ${err.message}`);
+      res.status(status).json({ error: err.message, keyNotSet: status === 503 });
+    }
+  });
+  // 2. Text to an editable draft. With no model key: "key not set" plus a rules-only draft to fill by hand.
+  app.post('/api/intake/extract', async (req, res) => {
+    const text = String((req.body || {}).text || '').slice(0, 20000);
+    if (!text.trim()) return res.status(400).json({ error: 'Add the prescription text first' });
+    const rules = intake.parsePrescriptionText(text);
+    try {
+      const { draft, provider } = await llm.extractPrescription(text);
+      return res.json({ via: provider, draft: intake.groundDraft(draft, text) });
+    } catch (err) {
+      if (err instanceof keys.KeyNotSet) return res.json({ via: 'rules', keyNotSet: err.message, draft: rules });
+      console.error(`prescription extract failed: ${err.message}`);
+      return res.json({ via: 'rules', error: err.message, draft: rules });
+    }
+  });
+  // 3. The reviewed draft: a patient waiting for a nurse, as on the desk. No call before Verify.
+  app.post('/api/intake/save', act((req, d) => intake.saveReviewed(d, req.body || {})));
+  app.get('/api/routines', (req, res) => res.json(routines.ensure(db()).filter((r) => !req.query.patientId || r.patientId === req.query.patientId)));
+  app.put('/api/routines/:patientId', act((req, d) => {
+    if (!M.patient(d, req.params.patientId)) throw bad('Patient not found');
+    const list = (Array.isArray((req.body || {}).routines) ? req.body.routines : []).map((x, i) => intake.cleanItem({ ...x, type: 'notify' }, i));
+    return routines.setRoutines(d, req.params.patientId, list);
+  }));
+  // The lock screen's routine notifications, with the weather on sunscreen days.
+  app.get('/api/routines/:patientId/notes', async (req, res) => {
+    const d = db();
+    const next = routines.upcoming(d, req.params.patientId);
+    const needWeather = next.some((n) => n.routine.weatherAware);
+    const fc = needWeather ? await weather.forecast(T.dateOf(d.clock)) : null;
+    res.json(next.map(({ routine: r, at }) => {
+      const base = { id: r.id, title: r.strength ? `${r.title} ${r.strength}` : r.title, at, type: 'notify' };
+      if (!r.weatherAware) return { ...base, body: r.note || 'Phone reminder, no call' };
+      const msg = weather.sunscreenMessage(fc);
+      return { ...base, body: msg.text, hot: msg.hot, weather: fc };
+    }));
+  });
 
   app.post('/api/reset', act(() => { store.reset(); return { ok: true }; }));
 

@@ -16,7 +16,7 @@ function generateSlots(db, rx) {
     for (const name of T.SLOT_ORDER.filter((s) => rx.slots.includes(s))) {
       db.slots.push({
         id: nextId(db, 'slot'), patientId: rx.patientId, prescriptionId: rx.id, medicine: rx.medicine,
-        dose: rx.dose, slot: name, day, date, due: T.at(date, T.SLOT_TIMES[name]),
+        dose: rx.dose, slot: name, day, date, due: T.at(date, (rx.times && rx.times[name]) || T.SLOT_TIMES[name]),
         status: 'pending', postpones: 0, takenAt: null,
       });
     }
