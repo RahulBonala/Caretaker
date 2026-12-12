@@ -60,6 +60,8 @@ test('300 randomized calls never log a dose without a read-back and yes or key 1
       }
     }
 
+    // A call still going after the steps is hung up, so the next one can ring.
+    if (call.status !== 'ended') flow.hangUp(db, call);
     const newLogs = db.doseLogs.slice(logsBefore);
     const takenAfter = db.slots.filter((s) => s.status === 'taken').length;
     assert.equal(takenAfter - takenBefore, newLogs.length, 'slots changed to taken must equal new logs');

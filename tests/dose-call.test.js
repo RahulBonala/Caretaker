@@ -226,7 +226,7 @@ test('E: every key press is said back aloud', () => {
   flow.key(db, call, '1');
   assert.deepEqual(ids(call), ['key1', 'justToBeSure', 'tabletCheck']);
   flow.key(db, call, '1');
-  assert.deepEqual(ids(call).slice(0, 2), ['key1', 'confirmed']);
+  assert.deepEqual(ids(call).slice(0, 2), ['key1Only', 'confirmed']);
   assert.equal(call.outcome, 'taken');
 
   db = fresh();
@@ -257,11 +257,39 @@ test('E: key 9 must be pressed twice; anything else goes back to the question', 
   assert.equal(M.patient(db, call.patientId).callsStopped, true);
 });
 
-test('E: keys work at any point, even before the identity answer', () => {
+test('E: key 1 answers the question asked: yes at identity and consent, taken only at the dose question', () => {
   const db = fresh();
   const call = ring(db, 'Meena');
+  assert.equal(call.stage, 'identity');
+  flow.key(db, call, '1');
+  assert.equal(call.stage, 'consent');
+  flow.key(db, call, '1');
+  assert.equal(call.stage, 'ask');
+  assert.equal(logsOf(db, call).length, 0);
   flow.key(db, call, '1');
   assert.equal(call.stage, 'confirm');
+  assert.equal(logsOf(db, call).length, 0);
+  flow.key(db, call, '1');
+  assert.equal(call.outcome, 'taken');
+});
+
+test('E: after silence at identity, key 1 is a yes to identity, not taken (live Kannada bug)', () => {
+  const db = fresh();
+  const call = ring(db, 'Meena');
+  flow.reply(db, call, { silence: true });
+  flow.reply(db, call, { silence: true });
+  assert.equal(call.stage, 'keypad');
+  flow.key(db, call, '1');
+  assert.equal(call.stage, 'consent');
+  assert.equal(call.pendingTaken, undefined);
+  assert.equal(logsOf(db, call).length, 0);
+});
+
+test('E: key 2 at identity means wrong person', () => {
+  const db = fresh();
+  const call = ring(db, 'Meena');
+  flow.key(db, call, '2');
+  assert.equal(call.outcome, 'wrongPerson');
   assert.equal(logsOf(db, call).length, 0);
 });
 
@@ -378,4 +406,14 @@ test('a prescription saved without tablet details still gets the tablet check fr
   rxOf(db, call).tablet = null; // as in an older copy of the data
   flow.reply(db, call, { text: 'I took it' });
   assert.deepEqual(ids(call), ['justToBeSure', 'tabletCheck']);
+});
+
+test('Urgent: "took two and dizzy" flags unwell and the double dose together (live Hindi call)', () => {
+  const db = fresh();
+  const call = toDose(flow, db, ring(db, 'Arjun'));
+  flow.reply(db, call, { text: 'हां जी, मैं वह टैबलेट दो ले लिया। थोड़ा चक्कर आ रहा है।' });
+  assert.equal(call.outcome, 'urgent');
+  const f = flagsOf(db, call).find((x) => x.type === 'urgent');
+  assert.match(f.reason, /more than prescribed/);
+  assert.equal(logsOf(db, call).length, 0);
 });

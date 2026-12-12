@@ -77,6 +77,11 @@ function parse(text, opts = {}) {
         if (minutes) out.minutesHeard = true;
         if (intent === 'later' || intent === 'notEaten') out.minutes = minutes || DEFAULT_MINUTES;
         else if (minutes) out.minutes = minutes;
+        // "I took two and I feel dizzy": the nurse hears about both.
+        if (intent === 'unwell') {
+          const two = list.map((x) => (x.keywords.doubleDose || []).find((k) => contains(heard, k))).find(Boolean);
+          if (two) { out.also = ['doubleDose']; out.alsoMatched = two; }
+        }
         return out;
       }
     }

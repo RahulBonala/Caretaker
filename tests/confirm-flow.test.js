@@ -60,7 +60,7 @@ test('taken then hmm stays in confirm stage with pendingTaken set and zero logs'
   assert.equal(db.doseLogs.filter((l) => l.callId === call.id).length, 0);
 });
 
-test('taken then two silences moves to keypad, rejects reply, then key 1 twice logs dose', () => {
+test('taken then two silences moves to keypad, rejects reply, then key 1 answers the read-back and logs', () => {
   const db = fresh();
   const call = ringAndAnswer(db, 'Lakshmi');
   flow.reply(db, call, { text: 'వేసుకున్నాను' });
@@ -78,11 +78,7 @@ test('taken then two silences moves to keypad, rejects reply, then key 1 twice l
     return true;
   });
 
-  flow.key(db, call, '1');
-  assert.equal(call.status, 'active');
-  assert.equal(call.stage, 'confirm');
-  assert.equal(db.doseLogs.filter((l) => l.callId === call.id).length, 0);
-
+  // The keypad was offered at the read-back, so key 1 is the yes to it.
   flow.key(db, call, '1');
   assert.equal(call.status, 'ended');
   assert.equal(call.outcome, 'taken');

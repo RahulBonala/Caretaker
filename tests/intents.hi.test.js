@@ -15,4 +15,8 @@ require('./helpers').intentSuite('hi', [
   ['galti se do baar le li', 'doubleDose'], ['दो बार ले ली', 'doubleDose'],
   // Twice a day is a schedule, not a double dose.
   ['din mein do baar leni hai', 'unclear'], ['दिन में दो बार लेनी है', 'unclear'],
+  // Live Hindi call, 12 Dec: "I took two" was heard as taken.
+  ['मैं दो ले लिया।', 'doubleDose'], ['main do le liya', 'doubleDose'], ['dono le li', 'doubleDose'],
+  // Both in one reply: unwell leads, the double dose rides along (see flow test).
+  ['हां जी, मैं वह टैबलेट दो ले लिया। थोड़ा चक्कर आ रहा है।', 'unwell'],
 ]);

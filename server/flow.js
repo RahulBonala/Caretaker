@@ -197,10 +197,10 @@ function answer(db, call) {
 }
 
 // D2: consent.
-function askConsent(db, call) {
+function askConsent(db, call, prefix = []) {
   call.stage = 'consent';
   call.unclear = 0;
-  return say(db, call, [q(db, call, 'askConsent')], expectNow(call));
+  return say(db, call, [...prefix, q(db, call, 'askConsent')], expectNow(call));
 }
 
 // D3: the dose question. From the halfway day on, the patient hears how far along they are.
@@ -268,8 +268,9 @@ const URGENT_REASON = {
 function urgent(db, call, r, prefix = []) {
   const { s, code } = ctx(db, call);
   s.status = 'flagged';
-  M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'urgent',
-    reason: URGENT_REASON[r.intent] || 'Asked to talk to a person', words: r.text || null, intent: r.intent });
+  let reason = URGENT_REASON[r.intent] || 'Asked to talk to a person';
+  if ((r.also || []).includes('doubleDose') && !rightCount(db, call, { matched: r.alsoMatched })) reason += '. Also says they took more than prescribed';
+  M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'urgent', reason, words: r.text || null, intent: r.intent });
   const said = { unwell: ['sorryUnwell', 'call108'], doubleDose: ['nurseNow'], wrongMedicine: ['nurseNow'] }[r.intent] || ['nurseComing'];
   return finish(db, call, 'urgent', [...prefix, ...said.map((id) => lang.line(code, id))]);
 }
@@ -300,6 +301,8 @@ function healthQuestion(db, call, r) {
 
 function toKeypad(db, call) {
   const { code } = ctx(db, call);
+  // Remember which question the keys answer: 1 means yes to it, never "taken" by itself.
+  if (call.stage !== 'keypad') call.keypadFrom = call.stage;
   call.stage = 'keypad';
   call.keypadMode = true;
   return say(db, call, [lang.line(code, 'keypad')], 'key');
@@ -517,11 +520,23 @@ function key(db, call, k) {
   }
   resumeFromStop(call);
   if (k === '3') return urgent(db, call, { intent: 'wantPerson', text: 'Pressed 3' }, [lang.line(code, 'key3')]);
-  if (k === '2') return postpone(db, call, OFFER_MINUTES, { prefix: [lang.line(code, 'key2')] });
+  // A key answers the question that was asked. After the keypad offer, that is the question
+  // before it. Key 1 is "taken" only at the dose question; at the identity and good-time
+  // questions it is a plain yes, so the dose question is still asked.
+  const at = call.stage === 'keypad' ? (call.keypadFrom || 'ask') : call.stage;
+  call.keypadMode = true;
+  if (k === '2') {
+    if (at === 'identity') return wrongPerson(db, call, { text: 'Pressed 2' });
+    return postpone(db, call, OFFER_MINUTES, { prefix: [lang.line(code, 'key2')] });
+  }
   if (k === '1') {
-    if (call.stage === 'confirm') return logDose(db, call, 'Pressed 1', 'key', [lang.line(code, 'key1')]);
-    call.keypadMode = true;
-    return confirmStep(db, call, 'Pressed 1', [lang.line(code, 'key1')]);
+    if (at === 'identity') return askConsent(db, call, [lang.line(code, 'key1')]);
+    if (at === 'consent') return askDose(db, call, [lang.line(code, 'key1')]);
+    if (at === 'confirm') return logDose(db, call, 'Pressed 1', 'key', [lang.line(code, 'key1Only')]);
+    if (at === 'ask') return confirmStep(db, call, 'Pressed 1', [lang.line(code, 'key1')]);
+    if (at === 'takeNow') return postpone(db, call, OFFER_MINUTES, { prefix: [lang.line(code, 'key1')] });
+    call.stage = at;
+    return say(db, call, [again(db, call)], 'key');
   }
   // On a real phone every key is accepted: a key with no meaning asks the question again.
   if (call.via === 'twilio') return say(db, call, [again(db, call)], expectNow(call));
