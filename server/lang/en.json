@@ -84,7 +84,12 @@
       "her daughter",
       "his daughter",
       "this is her",
-      "this is his"
+      "this is his",
+      "my son will",
+      "my daughter will",
+      "will answer",
+      "speaking for her",
+      "speaking for him"
     ],
     "stopped": [
       "stopped",
@@ -122,7 +127,11 @@
       "not a good time",
       "not free",
       "no time",
-      "not a good time now"
+      "not a good time now",
+      "call me after",
+      "call after",
+      "call later",
+      "call me later"
     ],
     "notTaken": [
       "not taken",
@@ -205,7 +214,11 @@
       "how long",
       "what is this medicine",
       "what is it for",
-      "why should i"
+      "why should i",
+      "what is this tablet",
+      "what are these tablets",
+      "what is this pill",
+      "what is this for"
     ],
     "goAhead": [
       "go ahead",
