@@ -14,4 +14,9 @@ require('./helpers').intentSuite('en', [
   // Found by the accuracy set.
   ['what is this medicine for', 'question'],
   ['I took it twice', 'doubleDose'], ['I have taken them twice', 'doubleDose'],
+  // Off-script mentor replies, 13 Dec.
+  ['call me after lunch', 'later'], ['what is this tablet for', 'question'],
+  ['my son will answer', 'someoneElse'],
+  // A plain yes with "I will answer" must stay taken, not someone else.
+  ['yes I took it, I will answer', 'taken'],
 ]);

@@ -19,4 +19,6 @@ require('./helpers').intentSuite('hi', [
   ['मैं दो ले लिया।', 'doubleDose'], ['main do le liya', 'doubleDose'], ['dono le li', 'doubleDose'],
   // Both in one reply: unwell leads, the double dose rides along (see flow test).
   ['हां जी, मैं वह टैबलेट दो ले लिया। थोड़ा चक्कर आ रहा है।', 'unwell'],
+  // Off-script mentor reply, 13 Dec: a consent request.
+  ['band karo ye calls', 'optOut'],
 ]);
