@@ -336,6 +336,9 @@ button.ct-phone__ctl:active:not(:disabled) .ct-phone__ctl-round { transform: sca
    Narrow: heading, then the controls that ring it, then the phone, then the reply box. */
 .ct-phone-page { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-6) var(--space-7); align-items: start; }
 .ct-phone-page__device { position: sticky; top: calc(var(--space-8) + var(--space-5)); }
+/* Until the patient's own phone is known, the handset waits out of sight, then fades in. */
+.ct-phone-page__device .ct-hs { transition: opacity var(--dur-2) var(--ease-out); }
+.ct-phone-page__device[aria-busy="true"] .ct-hs { opacity: 0; visibility: hidden; }
 @media (max-width: 899px) {
   .ct-phone-page { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
   .ct-phone-page__side { display: contents; }

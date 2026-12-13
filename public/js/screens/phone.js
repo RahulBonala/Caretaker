@@ -10,7 +10,6 @@ const RERING_MS = 2500;      // after a decline: the missed call shows on the lo
 const SUMMARY_MS = 4000;     // the "Call ended" card stays this long (or until tapped), then the lock screen
 const LINE_PAUSE_MS = 300;   // a short breath between two lines of one turn, no dead air
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const LANG_KEY = (id) => `ct.phone.lang.${id}`; // the call language chosen here, per patient
 const KEY_TIMEOUT_MS = 10000;
 const SILENCE_MS = 8000;
 
@@ -53,6 +52,7 @@ let lastPrompt = '';        // what Care Taker just said, so its echo is not tak
 let heardNote = '';         // why the last thing heard was ignored, shown under the call for a moment
 let heardNoteTimer = 0;
 let langBusy = false;       // a language change is being saved: a poll must not undo it on screen
+let writeGen = 0;           // bumps when a save starts and ends: a fetch begun before it is out of date
 // Everything the microphone heard and did not act on (echo, low confidence), for the call suite.
 const heardLog = (window.ctHeardLog = window.ctHeardLog || []);
 let capsFollow = true;      // the captions follow the newest line until the reader scrolls up
@@ -153,7 +153,7 @@ export function mount(root) {
             <span class="ct-phone__homebar" aria-hidden="true"></span>`;
   el.innerHTML = `
   <div class="ct-phone-page">
-    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone"><p class="ct-phone-page__badge"><span class="ct-sample-badge">Sample data</span></p>${handset({ kind: 'touch', id: 'ph', live: true, screen })}</div>
+    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone" aria-busy="true"><p class="ct-phone-page__badge"><span class="ct-sample-badge">Sample data</span></p>${handset({ kind: 'touch', id: 'ph', live: true, screen })}</div>
     <div class="ct-phone-page__side ct-stack">
         <div class="ct-stack"><div class="ct-row"><h1>Patient phone</h1><span id="ph-voice"></span></div><p class="muted">What the patient hears and says. Next slot rings the next dose now. Every key works, as on a real phone.</p><div id="ph-voicenote"></div><div id="ph-langnote"></div></div>
         <section class="ct-card">
@@ -205,6 +205,8 @@ export function mount(root) {
     </div>
   </div>`;
 
+  // Until the patient is loaded the handset waits out of sight on the lock screen, never on every screen at once.
+  el.querySelector('.ct-hs').dataset.screen = 'idle';
   // The clock moves from the top of the page to right above the phone.
   const clock = document.querySelector('#view > .ct-simclock');
   if (clock) el.querySelector('#ph-device').prepend(clock);
@@ -222,11 +224,14 @@ export function mount(root) {
     if (kindOf(p) === b.dataset.kind) return;
     // Shown at once; a refresh that lands before the save does not flip it back.
     kindWant = { pid: p.id, phoneType };
+    writeGen += 1;
     renderPhone();
     try {
       await api(`/api/patients/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: { phoneType } });
-      p.phoneType = phoneType;
+      // The list may have been replaced while saving: update the patient as it is now.
+      for (const x of [p, patients.find((y) => y.id === p.id)]) if (x) x.phoneType = phoneType;
     } catch (err) { toast(err.message, 'error'); }
+    writeGen += 1;
     kindWant = null;
     renderPhone();
   });
@@ -338,12 +343,12 @@ async function changeLanguage(code) {
   if (!pid || !code) return;
   token += 1;
   cleanup();
-  store(LANG_KEY(pid), code);
   langBusy = true;
+  writeGen += 1;
   try {
     await api(`/api/patients/${encodeURIComponent(pid)}`, { method: 'PATCH', body: { lang: code } });
     patients = await api('/api/patients');
-  } finally { langBusy = false; }
+  } finally { langBusy = false; writeGen += 1; }
   const p = patients.find((x) => x.id === pid);
   L = cfg.langs.find((l) => l.code === (p && p.lang)) || cfg.langs[0];
   lastTranscriptLen = -1;
@@ -362,26 +367,8 @@ async function selectPatient(id) {
   call = null; phase = 'idle'; heard = null; interim = ''; lastTranscriptLen = -1; capCount = -1; missedNote = null; summaryUntil = 0; padOpen = false;
   lastChipState = 'none'; lastChipLabel = ''; lastChipCallId = null;
   micNote = voice.canRecognize() ? '' : (cfg.keys.sarvam ? 'This browser has no speech recognition. Sarvam speech to text will be used.' : 'This browser has no speech recognition. Use Chrome, or type the reply here.');
-  await keepLanguage();
   renderSelect();
   await refresh();
-}
-
-// The call language chosen on this page stays with the patient, across slots and reloads: if the
-// saved record says otherwise (another screen, or an older copy of the data), it is set back.
-async function keepLanguage() {
-  const want = pid && store(LANG_KEY(pid));
-  if (!want || !cfg.langs.some((l) => l.code === want)) return;
-  try { patients = await api('/api/patients'); } catch { return; }
-  const p = patients.find((x) => x.id === pid);
-  if (!p || p.lang === want) return;
-  langBusy = true;
-  try {
-    await api(`/api/patients/${encodeURIComponent(pid)}`, { method: 'PATCH', body: { lang: want } });
-    patients = await api('/api/patients');
-  } catch { /* the next ring tries again */ } finally { langBusy = false; }
-  const now = patients.find((x) => x.id === pid);
-  L = cfg.langs.find((l) => l.code === (now && now.lang)) || L;
 }
 
 // While a real phone call is live, the page follows it faster, so captions keep up with the call.
@@ -391,8 +378,9 @@ export const pollFast = () => !!call && call.via === 'twilio' && call.status !==
 export async function refresh() {
   if (!el || !pid) return;
   const t = token;
+  const gen = writeGen;
   const fresh = await api('/api/patients');
-  if (t !== token || langBusy) return;
+  if (t !== token || langBusy || gen !== writeGen) return;
   patients = fresh;
   const p = patients.find((x) => x.id === pid);
   if (p && cfg && (!L || L.code !== p.lang)) {
@@ -442,6 +430,7 @@ function renderPhone() {
   const hs = el.querySelector('.ct-hs');
   // The patient's phone type from the hospital desk; the toggle beside the phone changes it.
   const kind = kindOf(p);
+  if (p) el.querySelector('#ph-device').setAttribute('aria-busy', 'false');
   el.querySelectorAll('#ph-kind [data-kind]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kind === kind)));
   if (hs.dataset.kind !== kind) {
     hs.classList.replace(`ct-hs--${hs.dataset.kind}`, `ct-hs--${kind}`);
@@ -469,7 +458,7 @@ function renderPhone() {
   paint(el.querySelector('#ph-notes'), lockNotes(p));
 
   const sub = el.querySelector('#ph-sub');
-  if (screenName === 'incoming') sub.textContent = `Ring ${call.rings} of ${cfg.maxRings}`;
+  if (screenName === 'incoming') sub.textContent = cfg.maxRings > 1 ? `Ring ${call.rings} of ${cfg.maxRings}` : 'Incoming call';
   else if (screenName === 'call') sub.textContent = elapsed();
   else sub.textContent = '';
   paint(el.querySelector('#ph-now'), screenName === 'call' ? nowCaption() : '');
@@ -597,7 +586,8 @@ function showSummary() {
   summaryTimer = setTimeout(() => renderPhone(), SUMMARY_MS + 50);
   // The card names the next dose: fetch the schedule as it is after this call.
   const t = token;
-  api('/api/patients').then((list) => { if (t === token && !langBusy) { patients = list; renderPhone(); } }).catch(() => {});
+  const gen = writeGen;
+  api('/api/patients').then((list) => { if (t === token && !langBusy && gen === writeGen) { patients = list; renderPhone(); } }).catch(() => {});
 }
 
 const medLabel = (rx) => (rx ? `${rx.medicine} ${rx.dose || ''}`.trim() : '');
@@ -743,7 +733,7 @@ function setPhase(next) { phase = next; renderPhone(); }
 
 async function nextSlot(btn) {
   try {
-    const c = await busy(btn, async () => { await keepLanguage(); return post('/api/slots/next', { patientId: pid }); });
+    const c = await busy(btn, () => post('/api/slots/next', { patientId: pid }));
     call = c; heard = null; lastTranscriptLen = -1; missedNote = null; answeredAt = 0; summaryUntil = 0;
     if (c.status === 'ringing') onRinging();
     else if (c.status === 'active') setPhase('typing');
@@ -772,7 +762,7 @@ async function realCall(btn) {
   errEl.textContent = '';
   try {
     // The call uses the language picked on this page, the same as a ring on the screen.
-    const c = await busy(btn, async () => { await keepLanguage(); return post(`/api/twilio/call/${encodeURIComponent(pid)}`); });
+    const c = await busy(btn, () => post(`/api/twilio/call/${encodeURIComponent(pid)}`));
     toast(`Calling the real phone in ${L ? L.name : 'the patient\'s language'}`);
     call = c; heard = null; lastTranscriptLen = -1; missedNote = null; answeredAt = 0; summaryUntil = 0;
     onRinging();
@@ -893,7 +883,6 @@ async function processTurn(c, t) {
     const next = cfg.langs.find((l) => l.code === c.lang);
     if (next) {
       L = next;
-      store(LANG_KEY(pid), L.code);
       renderSelect();
       toast(`Language switched to ${L.name} (${L.nativeName})`);
     }

@@ -135,11 +135,13 @@ async function fullCall(pg, label, replies) {
       check(ms < 1000, `${w}: decline stops the ring in under 1 s (${ms} ms)`);
       await pg.waitForFunction(() => /Missed call/.test(document.querySelector('#ph-notes').textContent), null, { timeout: 3000 }).catch(() => {});
       const note = await pg.textContent('#ph-notes');
-      check(/Missed call: Care Taker/.test(note) && /We'll try again at \d{1,2}:\d\d [ap]m \(ring 2 of 3\)/.test(note), `${w}: missed call notification with the next try`);
+      check(/Missed call: Care Taker/.test(note) && /Missed: care team told/.test(note), `${w}: one ring, a decline is a missed call and the care team is told`);
       const lockClip = [...await outsideGlass(pg), ...await clippedInPhone(pg)];
       check(lockClip.length === 0, `${w}: lock screen, no clipped text ${lockClip.join(' | ')}`);
 
-      // English: rings again, answered, full call.
+      // English: the next dose rings, answered, full call.
+      await pg.waitForSelector('#ph-next:not([disabled])', { timeout: 8000 });
+      await pg.click('#ph-next');
       await pg.waitForSelector('#ph-answer:not([disabled])', { timeout: 8000 });
       await pg.click('#ph-answer');
       await waitScreen(pg, 'call');
@@ -231,16 +233,13 @@ async function fullCall(pg, label, replies) {
     await mp.click('#ph-end');
     await mp.waitForFunction(() => document.querySelector('.ct-hs').dataset.screen !== 'call', null, { timeout: 8000 });
 
-    // The chosen call language stays with the patient across slots and reloads, even when the
-    // saved record is changed behind the page.
+    // The patient's record decides the call language: a choice made here is saved to the record
+    // and stays across slots and reloads, and a change made elsewhere (the hospital desk) is followed.
     await mp.waitForSelector('#ph-next:not([disabled])', { timeout: 15000 });
     await mp.selectOption('#ph-lang', 'te');
     await mp.waitForTimeout(800);
-    await mp.evaluate(async () => {
-      const list = await (await fetch('/api/patients')).json();
-      const meena = list.find((p) => p.name.startsWith('Meena'));
-      await fetch(`/api/patients/${meena.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'en' }) });
-    });
+    const meenaLang = () => mp.evaluate(async () => (await (await fetch('/api/patients')).json()).find((p) => p.name.startsWith('Meena')).lang);
+    check(await meenaLang() === 'te', 'language: the choice here is saved to the patient');
     await mp.click('#ph-next');
     await mp.waitForSelector('#ph-answer:not([disabled])');
     check(await mp.$eval('#ph-lang', (s) => s.value) === 'te', 'language: still Telugu after Next slot');
@@ -251,6 +250,13 @@ async function fullCall(pg, label, replies) {
     await mp.waitForSelector('#ph-lang option', { state: 'attached' });
     await mp.waitForTimeout(800);
     check(await mp.$eval('#ph-lang', (s) => s.value) === 'te', 'language: still Telugu after a reload');
+    await mp.evaluate(async () => {
+      const list = await (await fetch('/api/patients')).json();
+      const meena = list.find((p) => p.name.startsWith('Meena'));
+      await fetch(`/api/patients/${meena.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: 'hi' }) });
+    });
+    await mp.waitForFunction(() => document.querySelector('#ph-lang').value === 'hi', null, { timeout: 8000 })
+      .then(() => check(true, 'language: a change at the hospital desk is followed here'), () => check(false, 'language: a change at the hospital desk is followed here'));
     check(micErrs.length === 0, `mic: no page errors ${micErrs.join('; ')}`);
     await mc.close();
 
