@@ -278,6 +278,9 @@ Left: eyebrow, headline, "Start the tour", step count and time, a thin progress 
 ### `ct-skeleton` and `ct-error-box` (Round 2 polish)
 `ct-skeleton` renders rows of soft bars (`ct-skeleton__bar`) in `--color-surface-sunken` inside async regions (`[aria-busy="true"]`) of Nurse, Family, Doctor, Hospital desk and Health devices until the first data arrives, reserving height so content fades in (`.ct-loaded-fade`, `--dur-3`) with no layout shift. A slow pulse runs only under `prefers-reduced-motion: no-preference`. If the initial load fails, `ct-error-box` shows "Could not load. Check your connection." with a `Retry` button (`data-retry="1"`).
 
+### `ct-refreshed` (live data)
+Screens ask the server for new data every 2 seconds (0.7 seconds during a live call). Every polled region is drawn through `paint()` in `public/js/lib.js`: when the markup is the same, nothing is touched, so lists never flash, hover and keyboard focus stay, and the page does not jump. When the data did change, the region is redrawn, focus returns to the same control, and the region fades in from 55% opacity over `--dur-2` with `--ease-out` (`ct-refreshed`). Lists that already mark the one changed item (new flags, a changed patient row) skip the region fade. Off under reduced motion.
+
 ### `ct-dose-chip` (read-back confirmation chip)
 Rendered below `#ph-heard` on the patient phone (and in the mobile app, guided tour and hero call). Driven by `doseChipState(call)` (`none`, `pending`, `taken`, `later`, `urgent`, `stopped`, `missed`, `optOut`). Shows the meal slot, time, status icon and label at `--text-md`: "Waiting for your yes" in `confirm`, "Waiting for key 1" in `keypad`, and "Dose confirmed" with a drawn checkmark (`--dur-3`) and time pop-in on `taken`. Marked `aria-hidden="true"` so `#ph-state` announces "Dose confirmed and logged" once without duplicate live-region speech.
 

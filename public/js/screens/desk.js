@@ -1,5 +1,5 @@
 // Hospital desk: register a patient, record consent, enter the prescription (typed or dictated).
-import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, SLOT_LABEL, twelve, clockParts } from '../lib.js';
+import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, SLOT_LABEL, twelve, clockParts, paint } from '../lib.js';
 import * as voice from '../voice.js';
 
 // Patients here are sample data: a made-up number is filled in, and a real call only ever rings
@@ -144,18 +144,18 @@ export async function refresh() {
     loaded = true;
     list.removeAttribute('aria-busy');
     if (firstLoad) list.classList.add('ct-loaded-fade');
-    list.innerHTML = patients.length ? [...patients].reverse().slice(0, 8).map((p) => {
+    paint(list, patients.length ? [...patients].reverse().slice(0, 8).map((p) => {
       const l = cfg.langs.find((x) => x.code === p.lang);
       const st = !p.verified ? '<span class="ct-status ct-status--later">' + icon('clock') + 'Awaiting nurse</span>'
         : p.callsStopped ? '<span class="ct-status ct-status--stopped">' + icon('stop') + 'Calls stopped</span>'
           : '<span class="ct-status ct-status--taken">' + icon('check') + 'Verified</span>';
       return `<li><span><strong>${esc(p.name)}</strong><br><span class="small muted">${esc(l ? l.name : p.lang)}${p.prescriptions[0] ? `, ${esc(p.prescriptions[0].medicine)}` : ''}</span> ${langTag(l)}</span>${st}</li>`;
-    }).join('') : `<li>${empty('No patients yet.', 'user')}</li>`;
+    }).join('') : `<li>${empty('No patients yet.', 'user')}</li>`);
   } catch (err) {
     failCount += 1;
     if (!loaded && el && failCount >= 3) {
       list.removeAttribute('aria-busy');
-      list.innerHTML = `<li>${errorBox()}</li>`;
+      paint(list, `<li>${errorBox()}</li>`);
     } else if (failCount >= 3) {
       toast('Could not load. Check your connection.', 'error');
     }

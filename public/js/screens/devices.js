@@ -1,7 +1,7 @@
 // Health devices: pair blood pressure monitors, glucose meters and heart rate straps over Bluetooth,
 // connect watches and rings through the phone's health app, add readings by voice or typing,
 // and see plain feedback against the doctor's ranges. No advice: anything outside a range goes to a nurse.
-import { api, fillSelect, post, esc, icon, toast, busy, empty, skeleton, errorBox, store, hm } from '../lib.js';
+import { api, fillSelect, post, esc, icon, toast, busy, empty, skeleton, errorBox, store, hm, paint } from '../lib.js';
 import * as ble from '../ble.js';
 import * as voice from '../voice.js';
 
@@ -243,28 +243,28 @@ export async function refresh() {
     if (s.last.spo2) tiles.push(metric(`${esc(s.last.spo2.value.pct)}%`, 'Oxygen'));
     if (s.today.steps === null) tiles.push(`<div class="ct-metric ct-metric--hint"><span class="ct-metric__label"><strong>Steps, calories and sleep</strong></span><span class="ct-metric__target">${icon('watch')}Add a watch or ring</span></div>`);
     if (!s.last.bp && !s.last.glucose) tiles.push(`<div class="ct-metric ct-metric--hint"><span class="ct-metric__label"><strong>Blood pressure and sugar</strong></span><span class="ct-metric__target">${icon('gauge')}Pair a monitor or say a reading</span></div>`);
-    el.querySelector('#dv-today').innerHTML = tiles.join('');
+    paint(el.querySelector('#dv-today'), tiles.join(''));
     const lastSync = s.devices.map((d) => d.lastSync).filter(Boolean).sort().pop();
     el.querySelector('#dv-synced').textContent = lastSync ? `Last sync ${hm(lastSync)}` : '';
 
-    el.querySelector('#dv-feedback').innerHTML = s.feedback.map((f) => `<li class="ct-feedback__item ct-feedback__item--${esc(f.kind)}">${icon(f.kind === 'flag' ? 'alert' : f.kind === 'ok' ? 'check' : 'info')}<span>${esc(f.text)}</span></li>`).join('');
+    paint(el.querySelector('#dv-feedback'), s.feedback.map((f) => `<li class="ct-feedback__item ct-feedback__item--${esc(f.kind)}">${icon(f.kind === 'flag' ? 'alert' : f.kind === 'ok' ? 'check' : 'info')}<span>${esc(f.text)}</span></li>`).join(''));
 
     const maxSteps = Math.max(r.stepsGoal, ...s.week.map((d) => d.steps || 0));
-    el.querySelector('#dv-week').innerHTML = s.week.some((d) => d.steps !== null) ? `
+    paint(el.querySelector('#dv-week'), s.week.some((d) => d.steps !== null) ? `
       <div class="ct-dv-week" aria-label="Steps for the last seven days">
         ${s.week.map((d, i) => `<div class="ct-dv-week__day ${i === 6 ? 'ct-dv-week__day--today' : ''}">
           <span class="ct-dv-week__name">${esc(new Date(d.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }))}</span>
           <progress class="ct-dv-week__bar ${d.steps !== null && d.steps >= r.stepsGoal ? 'is-met' : ''}" max="${maxSteps}" value="${d.steps || 0}">${fmt(d.steps)} steps</progress>
           <span class="ct-dv-week__val">${d.steps === null ? 'None' : fmt(d.steps)}</span></div>`).join('')}
-      </div><p class="small muted">Steps a day. Filled bars reached the doctor's goal of ${fmt(r.stepsGoal)}.</p>` : '';
+      </div><p class="small muted">Steps a day. Filled bars reached the doctor's goal of ${fmt(r.stepsGoal)}.</p>` : '');
     const row = (x, txt) => `<li><span><strong class="tabular">${esc(txt)}</strong><br><span class="small muted">${esc(new Date(x.at).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short' }))} ${esc(hm(x.at))}, ${esc(x.source === 'sample' ? 'sample device' : x.source)}</span></span>${x.outOfRange ? `<span class="ct-status ct-status--later">${icon('alert')}Nurse told</span>` : `<span class="ct-status ct-status--taken">${icon('check')}In range</span>`}</li>`;
-    el.querySelector('#dv-bp').innerHTML = s.bpWeek.length ? s.bpWeek.slice(0, 6).map((x) => row(x, `${x.value.sys}/${x.value.dia}${x.value.pulse ? `, pulse ${x.value.pulse}` : ''}`)).join('') : `<li>${empty('No blood pressure readings this week.', 'gauge')}</li>`;
-    el.querySelector('#dv-sugar').innerHTML = s.glucoseWeek.length ? s.glucoseWeek.slice(0, 6).map((x) => row(x, `${x.value.mgdl} mg/dL${x.value.context ? `, ${x.value.context}` : ''}`)).join('') : `<li>${empty('No sugar readings this week.', 'drop')}</li>`;
+    paint(el.querySelector('#dv-bp'), s.bpWeek.length ? s.bpWeek.slice(0, 6).map((x) => row(x, `${x.value.sys}/${x.value.dia}${x.value.pulse ? `, pulse ${x.value.pulse}` : ''}`)).join('') : `<li>${empty('No blood pressure readings this week.', 'gauge')}</li>`);
+    paint(el.querySelector('#dv-sugar'), s.glucoseWeek.length ? s.glucoseWeek.slice(0, 6).map((x) => row(x, `${x.value.mgdl} mg/dL${x.value.context ? `, ${x.value.context}` : ''}`)).join('') : `<li>${empty('No sugar readings this week.', 'drop')}</li>`);
 
-    el.querySelector('#dv-devices').innerHTML = s.devices.length ? s.devices.map((d) => `<li>
+    paint(el.querySelector('#dv-devices'), s.devices.length ? s.devices.map((d) => `<li>
         <span class="ct-dv-kind">${icon(KIND_ICON[d.kind] || 'mark')}<span><strong>${esc(d.name)}</strong><br><span class="small muted">${d.via === 'bluetooth' ? (live.has(d.id) ? 'Bluetooth, connected' : 'Bluetooth, pair again to read') : `Sample data${d.app ? `, real one via ${esc(d.app)}` : ''}`}${d.lastSync ? `, synced ${esc(hm(d.lastSync))}` : ''}</span></span></span>
         <span class="ct-row">${d.via === 'sample' ? `<button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-sync="${esc(d.id)}">Sync</button>` : ''}<button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-remove="${esc(d.id)}" aria-label="Remove ${esc(d.name)}">Remove</button></span></li>`).join('')
-      : `<li>${empty('No device yet. Add one below.', 'mark')}</li>`;
+      : `<li>${empty('No device yet. Add one below.', 'mark')}</li>`);
 
     const dl = [
       ['Blood pressure', `${r.bpSysMin}/${r.bpDiaMin} to ${r.bpSysMax}/${r.bpDiaMax}`],
@@ -274,7 +274,7 @@ export async function refresh() {
       ['Oxygen', `from ${r.spo2Min}%`],
       ['Steps goal', `${fmt(r.stepsGoal)} a day`],
     ];
-    el.querySelector('#dv-ranges').innerHTML = dl.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="tabular">${esc(v)}</dd>`).join('');
+    paint(el.querySelector('#dv-ranges'), dl.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="tabular">${esc(v)}</dd>`).join(''));
     el.querySelector('#dv-ranges-by').textContent = `Set by ${s.rangesSetBy}.`;
   } catch (err) {
     failCount += 1;
@@ -283,7 +283,7 @@ export async function refresh() {
         const node = el.querySelector(selId);
         if (node) node.removeAttribute('aria-busy');
       }
-      el.querySelector('#dv-today').innerHTML = errorBox();
+      paint(el.querySelector('#dv-today'), errorBox());
     } else if (failCount >= 3) {
       toast('Could not load. Check your connection.', 'error');
     }

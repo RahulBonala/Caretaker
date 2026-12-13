@@ -1060,6 +1060,14 @@ html.lenis, html.lenis body { height: auto; }
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* A region that polled new data: a soft fade, no flash and no layout shift. */
+.ct-refreshed {
+  animation: ct-refresh var(--dur-2) var(--ease-out);
+}
+@keyframes ct-refresh {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
 .ct-error-box {
   display: flex;
   flex-wrap: wrap;
@@ -1073,7 +1081,7 @@ html.lenis, html.lenis body { height: auto; }
   font-weight: var(--weight-medium);
 }
 @media (prefers-reduced-motion: reduce) {
-  .ct-skeleton__bar, .ct-loaded-fade { animation: none !important; }
+  .ct-skeleton__bar, .ct-loaded-fade, .ct-refreshed { animation: none !important; }
 }
 
 /* ==========================================================================

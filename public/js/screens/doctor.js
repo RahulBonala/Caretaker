@@ -1,5 +1,5 @@
 // Doctor: course completion for every patient and every flag with the patient's own words.
-import { api, fillSelect, esc, toast, icon, config, empty, skeleton, errorBox, progress, flagStatus, when, langTag } from '../lib.js';
+import { api, fillSelect, esc, toast, icon, config, empty, skeleton, errorBox, progress, flagStatus, when, langTag, paint } from '../lib.js';
 
 let el;
 let cfg;
@@ -152,7 +152,7 @@ export async function refresh() {
     if (!rangesReady) setupRanges(verified, health[0]);
     else fillSelect(el.querySelector('#dr-r-patient'), verified.map((p) => ({ value: p.id, label: p.name })));
     const nextVitals = new Map();
-    el.querySelector('#dr-vitals').innerHTML = health.map((h) => {
+    paint(el.querySelector('#dr-vitals'), health.map((h) => {
       const steps = h.week.filter((d) => d.steps !== null);
       const avg = steps.length ? Math.round(steps.reduce((a, d) => a + d.steps, 0) / steps.length) : null;
       const out = h.bpWeek.concat(h.glucoseWeek).filter((x) => x.outOfRange).length;
@@ -167,17 +167,17 @@ export async function refresh() {
         <td data-label="Last sugar">${v(h.last.glucose, h.last.glucose ? `${h.last.glucose.value.mgdl} mg/dL` : '')}</td>
         <td data-label="Steps a day" class="tabular">${avg === null ? '<span class="muted">None</span>' : `${avg.toLocaleString('en-IN')}<br><span class="small muted">goal ${h.ranges.stepsGoal.toLocaleString('en-IN')}</span>`}</td>
         <td data-label="Outside range">${out ? `<span class="ct-status ct-status--later">${icon('alert')}${out} this week</span>` : `<span class="ct-status ct-status--taken">${icon('check')}None</span>`}</td></tr>`;
-    }).join('');
+    }).join(''));
     prevVitals = nextVitals;
-    el.querySelector('#dr-rows').innerHTML = rows.join('') || `<tr><td colspan="5">${empty('No verified patients.', 'user')}</td></tr>`;
+    paint(el.querySelector('#dr-rows'), rows.join('') || `<tr><td colspan="5">${empty('No verified patients.', 'user')}</td></tr>`);
     const newFlagIds = prevFlags ? new Set(flags.filter((f) => !prevFlags.has(f.id)).map((f) => f.id)) : new Set();
     prevFlags = new Set(flags.map((f) => f.id));
-    el.querySelector('#dr-flags').innerHTML = flags.length ? flags.map((f) => `<li class="ct-flag-item ${f.status === 'closed' ? 'ct-flag-item--closed' : ''}${newFlagIds.has(f.id) ? ' ct-flag-item--enter' : ''}">
+    paint(el.querySelector('#dr-flags'), flags.length ? flags.map((f) => `<li class="ct-flag-item ${f.status === 'closed' ? 'ct-flag-item--closed' : ''}${newFlagIds.has(f.id) ? ' ct-flag-item--enter' : ''}">
         <div class="ct-flag-item__head">${flagStatus(f)}<span class="ct-flag-item__name">${esc(f.patientName || '')}</span><span class="small muted">${when(f.createdAt)}, ${f.status}</span></div>
         <div class="ct-flag-item__body"><p>${esc(f.reason)}</p>
           ${f.words ? `<blockquote class="ct-quote">${esc(f.words)}</blockquote>` : '<p class="small muted">No words recorded</p>'}
           ${f.why ? `<p>Reason given: <span class="ct-quote">${esc(f.why)}</span></p>` : ''}</div></li>`).join('')
-      : `<li>${empty('No flags.')}</li>`;
+      : `<li>${empty('No flags.')}</li>`);
   } catch (err) {
     failCount += 1;
     if (!loaded && el && failCount >= 3) {
@@ -185,10 +185,10 @@ export async function refresh() {
         const node = el.querySelector(sel);
         if (node) node.removeAttribute('aria-busy');
       }
-      el.querySelector('#dr-rows').innerHTML = `<tr><td colspan="5">${errorBox()}</td></tr>`;
-      el.querySelector('#dr-vitals').innerHTML = `<tr><td colspan="6">${errorBox()}</td></tr>`;
-      el.querySelector('#dr-r-fields').innerHTML = errorBox();
-      el.querySelector('#dr-flags').innerHTML = `<li>${errorBox()}</li>`;
+      paint(el.querySelector('#dr-rows'), `<tr><td colspan="5">${errorBox()}</td></tr>`);
+      paint(el.querySelector('#dr-vitals'), `<tr><td colspan="6">${errorBox()}</td></tr>`);
+      paint(el.querySelector('#dr-r-fields'), errorBox());
+      paint(el.querySelector('#dr-flags'), `<li>${errorBox()}</li>`);
     } else if (failCount >= 3) {
       toast('Could not load. Check your connection.', 'error');
     }

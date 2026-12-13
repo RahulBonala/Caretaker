@@ -1,5 +1,5 @@
 // Nurse board: verify patients, work through flags (most urgent first), watch the measures, review misheard replies.
-import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, flagStatus, when, hm, progress, store, setClock, clockIso, waitLabel } from '../lib.js';
+import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, flagStatus, when, hm, progress, store, setClock, clockIso, waitLabel, paint } from '../lib.js';
 
 let el;
 let cfg;
@@ -122,19 +122,19 @@ export async function refresh() {
     const phoneByPid = new Map(patients.map((p) => [p.id, p.phone || '']));
     const newFlagIds = prevFlags ? new Set(flags.filter((f) => !prevFlags.has(f.id)).map((f) => f.id)) : new Set();
     prevFlags = new Set(flags.map((f) => f.id));
-    el.querySelector('#nb-flags').innerHTML = flags.length ? flags.map((f) => flagItem(f, newFlagIds.has(f.id), phoneByPid.get(f.patientId))).join('') : `<li>${empty('No open flags. Everyone is on track.')}</li>`;
+    paint(el.querySelector('#nb-flags'), flags.length ? flags.map((f) => flagItem(f, newFlagIds.has(f.id), phoneByPid.get(f.patientId))).join('') : `<li>${empty('No open flags. Everyone is on track.')}</li>`, { fade: false });
 
     const waiting = patients.filter((p) => !p.verified);
-    el.querySelector('#nb-verify').innerHTML = waiting.length ? `<ul class="ct-list">${waiting.map(verifyItem).join('')}</ul>` : empty('Nobody is waiting.', 'shield');
+    paint(el.querySelector('#nb-verify'), waiting.length ? `<ul class="ct-list">${waiting.map(verifyItem).join('')}</ul>` : empty('Nobody is waiting.', 'shield'));
 
-    el.querySelector('#nb-misheard').innerHTML = misheard.length ? misheard.slice(0, 8).map((x) => `<li>
+    paint(el.querySelector('#nb-misheard'), misheard.length ? misheard.slice(0, 8).map((x) => `<li>
         <span><span class="ct-quote">${esc(x.text)}</span><br><span class="small muted">${esc(x.patientName || '')}, ${esc(x.lang)}, ${x.confidence !== null && x.confidence !== undefined ? `confidence ${Number(x.confidence).toFixed(2)}, ` : ''}${esc(x.reason || '')}, ${when(x.at)}</span>
         ${x.suggestion ? `<br><span class="small">Suggested intent: <strong>${esc(x.suggestion)}</strong></span>` : ''}</span>
         <button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="suggest" data-id="${esc(x.id)}" ${cfg.keys.llm ? '' : 'title="key not set"'}>Suggest intent${cfg.keys.llm ? '' : ' (key not set)'}</button></li>`).join('')
-      : `<li>${empty('No misheard replies.', 'ear')}</li>`;
+      : `<li>${empty('No misheard replies.', 'ear')}</li>`);
 
     const nextPatients = new Map();
-    el.querySelector('#nb-patients').innerHTML = patients.filter((p) => p.verified).map((p) => {
+    paint(el.querySelector('#nb-patients'), patients.filter((p) => p.verified).map((p) => {
       const l = cfg.langs.find((x) => x.code === p.lang);
       const rx = p.prescriptions[0];
       const rowKey = `${p.nextDue}:${p.openFlags}:${p.shareWithFamily}:${rx ? rx.taken : 0}`;
@@ -147,7 +147,7 @@ export async function refresh() {
         <td data-label="Next call" class="tabular">${p.callsStopped ? 'Calls stopped' : p.nextDue ? esc(hm(p.nextDue)) : 'Course done'}</td>
         <td data-label="Open flags" class="tabular">${p.openFlags}</td>
         <td data-label="Family view"><label class="ct-check"><input type="checkbox" data-share="${esc(p.id)}" ${p.shareWithFamily ? 'checked' : ''}><span>Shared</span></label></td></tr>`;
-    }).join('');
+    }).join(''), { fade: false });
     prevPatients = nextPatients;
   } catch (err) {
     failCount += 1;
@@ -156,11 +156,11 @@ export async function refresh() {
         const node = el.querySelector(sel);
         if (node) node.removeAttribute('aria-busy');
       }
-      el.querySelector('#nb-metrics').innerHTML = errorBox();
-      el.querySelector('#nb-flags').innerHTML = `<li>${errorBox()}</li>`;
-      el.querySelector('#nb-verify').innerHTML = errorBox();
-      el.querySelector('#nb-misheard').innerHTML = `<li>${errorBox()}</li>`;
-      el.querySelector('#nb-patients').innerHTML = `<tr><td colspan="6">${errorBox()}</td></tr>`;
+      paint(el.querySelector('#nb-metrics'), errorBox());
+      paint(el.querySelector('#nb-flags'), `<li>${errorBox()}</li>`);
+      paint(el.querySelector('#nb-verify'), errorBox());
+      paint(el.querySelector('#nb-misheard'), `<li>${errorBox()}</li>`);
+      paint(el.querySelector('#nb-patients'), `<tr><td colspan="6">${errorBox()}</td></tr>`);
     } else if (failCount >= 3) {
       toast('Could not load. Check your connection.', 'error');
     }
@@ -175,7 +175,7 @@ function renderMetrics(m) {
     const pop = prevMetrics && prevMetrics[key] !== undefined && prevMetrics[key] !== str ? ' ct-metric--pop' : '';
     return `<div class="ct-metric ${state}${pop}"><span class="ct-metric__value">${esc(value)}</span><span class="ct-metric__label">${esc(label)}</span>${target ? `<span class="ct-metric__target">${target}</span>` : ''}</div>`;
   };
-  el.querySelector('#nb-metrics').innerHTML = [
+  paint(el.querySelector('#nb-metrics'), [
     tile('logsWithoutYes', m.logsWithoutYes, 'Doses logged without a yes', `${icon(m.logsWithoutYes ? 'alert' : 'check')}Must be 0`, m.logsWithoutYes ? 'ct-metric--bad' : 'ct-metric--ok'),
     tile('takenPct', `${m.takenPct}%`, `Doses confirmed (${m.taken} of ${m.dosesResolved})`),
     tile('missed', m.missed, 'Not confirmed'),
@@ -184,7 +184,7 @@ function renderMetrics(m) {
     tile('misheard', m.misheard, 'Misheard replies'),
     tile('activePatients', m.activePatients, 'Patients on calls'),
     tile('awaitingVerify', m.awaitingVerify, 'Waiting for verification'),
-  ].join('');
+  ].join(''));
   prevMetrics = next;
 }
 

@@ -139,14 +139,34 @@ export function callLine(t, code = 'en') {
 }
 
 // Polled screens rewrite a node only when its markup changed, so hover, focus and scroll survive.
-export function paint(node, html) {
-  if (!node) return;
+// A change after the first paint fades in softly (ct-refreshed), so new data arrives without a
+// flash; the first paint uses the skeleton reveal. Keyboard focus goes back to the same control.
+const REDUCED = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function focusKey(n) {
+  if (n.id) return `#${CSS.escape(n.id)}`;
+  const parts = Object.entries(n.dataset || {})
+    .map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(v)}"]`);
+  if (n.name) parts.push(`[name="${CSS.escape(n.name)}"]`);
+  return parts.length ? n.tagName.toLowerCase() + parts.join('') : null;
+}
+export function paint(node, html, { fade = true } = {}) {
+  if (!node) return false;
   node.removeAttribute('aria-busy');
-  if (node.dataset.html === html) return;
+  if (node.dataset.html === html) return false;
+  const first = node.dataset.html === undefined;
   const top = node.scrollTop;
+  const active = document.activeElement;
+  const key = active && active !== node && node.contains(active) ? focusKey(active) : null;
   node.innerHTML = html;
   node.dataset.html = html;
   node.scrollTop = top;
+  if (key) { const back = node.querySelector(key); if (back) back.focus({ preventScroll: true }); }
+  if (fade && !first && !REDUCED()) {
+    node.classList.remove('ct-refreshed');
+    void node.offsetWidth; // restart the fade when two changes come close together
+    node.classList.add('ct-refreshed');
+  }
+  return true;
 }
 
 export function errorBox(text = 'Could not load. Check your connection.') {

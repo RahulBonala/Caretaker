@@ -1,5 +1,5 @@
 // Family: read-only record and weekly report, built from the patient's own words. Only shown when shared.
-import { api, fillSelect, esc, icon, toast, config, empty, skeleton, errorBox, progress, slotStatus, intentStatus, when, hm, dayName, SLOT_LABEL, flagStatus, store } from '../lib.js';
+import { api, fillSelect, esc, icon, toast, config, empty, skeleton, errorBox, progress, slotStatus, intentStatus, when, hm, dayName, SLOT_LABEL, flagStatus, store, paint } from '../lib.js';
 
 let el;
 let cfg;
@@ -60,7 +60,7 @@ export async function refresh() {
     fillSelect(sel, patients.map((p) => ({ value: p.id, label: p.name })), pid);
     if (!pid) {
       body.removeAttribute('aria-busy');
-      body.innerHTML = empty('No patients yet.', 'user');
+      paint(body, empty('No patients yet.', 'user'));
       return;
     }
 
@@ -78,7 +78,7 @@ export async function refresh() {
     body.removeAttribute('aria-busy');
     if (firstLoad) body.classList.add('ct-loaded-fade');
     if (res.status === 403) {
-      body.innerHTML = `<section class="ct-card">${empty(`${r.patient.name} chose not to share this record with family. A nurse can turn sharing on with ${r.patient.name.split(' ')[0]}'s consent.`, 'lock')}</section>`;
+      paint(body, `<section class="ct-card">${empty(`${r.patient.name} chose not to share this record with family. A nurse can turn sharing on with ${r.patient.name.split(' ')[0]}'s consent.`, 'lock')}</section>`);
       return;
     }
     const rx = r.courses[0];
@@ -91,7 +91,7 @@ export async function refresh() {
     const nextToday = new Map();
     const nextQuotes = new Set();
     const nextFlags = new Set();
-    body.innerHTML = `
+    paint(body, `
   <div class="ct-stack--lg">
     <p class="ct-card ct-card--sunken" id="fa-today-summary"><strong>${esc(todayLine)}</strong></p>
     <div class="ct-grid">
@@ -145,7 +145,7 @@ export async function refresh() {
       <a class="ct-btn ct-btn--ghost ct-btn--sm" href="#devices">Open health devices</a>
     </section>` : ''}
     </div>
-  </div>`;
+  </div>`);
     prevWeek = nextWeek;
     prevToday = nextToday;
     prevQuotes = nextQuotes;
@@ -154,7 +154,7 @@ export async function refresh() {
     failCount += 1;
     if (!loaded && el && failCount >= 3) {
       body.removeAttribute('aria-busy');
-      body.innerHTML = `<section class="ct-card">${errorBox()}</section>`;
+      paint(body, `<section class="ct-card">${errorBox()}</section>`);
     } else if (failCount >= 3) {
       toast('Could not load. Check your connection.', 'error');
     }
