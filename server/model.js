@@ -24,8 +24,15 @@ function generateSlots(db, rx) {
 }
 
 // A device reading outside the doctor's range sits right after urgent: a nurse should look at it soon.
-const FLAG_ORDER = { urgent: 0, reading: 1, question: 2, stoppedEarly: 3, notReachable: 4, nurse: 5, missed: 6, checkTablet: 7 };
-const FLAG_LABELS = { urgent: 'Urgent', reading: 'Reading to review', question: 'Health question', stoppedEarly: 'Stopped early', notReachable: 'Not reachable', nurse: 'Nurse to call', missed: 'Missed', checkTablet: 'Check tablet (low priority)' };
+const FLAG_ORDER = { urgent: 0, reading: 1, question: 2, stoppedEarly: 3, notReachable: 4, nurse: 5, tabletCount: 6, missed: 7, checkTablet: 8 };
+const FLAG_LABELS = { urgent: 'Urgent', reading: 'Reading to review', question: 'Health question', stoppedEarly: 'Stopped early', notReachable: 'Not reachable', nurse: 'Nurse to call', tabletCount: 'Tablet count', missed: 'Missed', checkTablet: 'Check tablet (low priority)' };
+
+// Tablets given for a course: what the nurse entered, or else the full course.
+function tabletsGiven(rx) {
+  const set = Math.round(Number(rx && rx.dispensed));
+  if (set >= 1) return set;
+  return rx.days * rx.slots.length * (Number(rx.tablets) || 1);
+}
 
 function addFlag(db, f) {
   const flag = { id: nextId(db, 'flag'), status: 'open', createdAt: db.clock, closedAt: null, words: null, ...f };
@@ -43,4 +50,4 @@ function currentDay(db, rx) {
   return Math.max(1, Math.min(rx.days, n));
 }
 
-module.exports = { nextId, patient, slot, rxOf, generateSlots, addFlag, sortFlags, currentDay, FLAG_ORDER, FLAG_LABELS };
+module.exports = { tabletsGiven, nextId, patient, slot, rxOf, generateSlots, addFlag, sortFlags, currentDay, FLAG_ORDER, FLAG_LABELS };

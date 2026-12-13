@@ -131,6 +131,7 @@ One outline style, 1.5 stroke, round caps, inline SVG symbols in each page (`<sv
 </label>
 ```
 Related: `ct-check` (checkbox row), `ct-choices` and `ct-choice` (pill toggles for meal slots), `ct-chip` (tap a sample reply), `ct-form-grid`.
+`ct-input--num` is a short number field (7rem) for a count inside a table cell, such as Tablets given on the nurse board's Tablet counts card. It keeps its own label (`aria-label`), help text under it, and `aria-invalid` when the value is out of range.
 
 ### `ct-table`
 ```html
@@ -172,6 +173,8 @@ A list beside the phone, one `ct-caption` bubble per turn: `--bot` (Care Taker, 
   <div class="ct-flag-item__action"><button class="ct-btn ct-btn--secondary">Called back</button></div>
 </li>
 ```
+
+A Tablet count flag (`tabletCount`, marigold "later" status) adds a `ct-dl` with the numbers (said left, expected range, what it was worked out from, when the patient says they missed) and a `ct-notice` headed "On the call back:" with a line the nurse can say. The call itself never says it; the nurse, who can ask, may.
 
 ### `ct-metric`
 ```html

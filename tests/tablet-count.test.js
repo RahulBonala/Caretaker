@@ -76,18 +76,23 @@ test('more tablets left than logged: asked when, the nurse is told, no log chang
   assert.equal(ctx.call.outcome, 'taken');
   const [f] = nurseFlags(ctx.db, ctx.p);
   assert.ok(f, 'a nurse flag');
+  assert.equal(f.type, 'tabletCount', 'its own flag type, "Tablet count"');
   assert.match(f.reason, /48 Isotretinoin left, expected 45 to 46/);
   assert.match(f.reason, /About 2 doses logged as taken may have been missed/);
-  assert.match(f.reason, /परसों रात भूल गया था/);
+  assert.equal(f.count.when, 'परसों रात भूल गया था', 'their answer to "when", as said');
+  assert.deepEqual([f.count.left, f.count.least, f.count.most, f.count.given, f.count.doses, f.count.kind], [48, 45, 46, 60, 2, 'more']);
+  assert.equal(f.say, 'As per our calculation, you missed 2 doses. Can you tell me when?', 'words for the nurse to use');
   assert.equal(ctx.db.doseLogs.length, logs, 'no log removed');
   assert.equal(ctx.db.slots.filter((s) => s.status === 'taken').length, taken, 'no slot changed');
 });
 
-test('one more than logged says one dose, singular', () => {
+test('one more than logged says one dose, singular; the nurse is given "you missed one dose"', () => {
   const ctx = arjun('en');
   toCount(ctx);
   flow.reply(ctx.db, ctx.call, { text: 'forty seven tablets left' });
   assert.match(ctx.call.turn.say.at(-1).en, /By our count, 1 dose may have been missed/);
+  flow.reply(ctx.db, ctx.call, { text: 'I think Tuesday night' });
+  assert.equal(nurseFlags(ctx.db, ctx.p)[0].say, 'As per our calculation, you missed one dose. Can you tell me when?');
 });
 
 test('fewer tablets than possible: the nurse is told, and the patient is not questioned', () => {
@@ -96,7 +101,10 @@ test('fewer tablets than possible: the nurse is told, and the patient is not que
   flow.reply(ctx.db, ctx.call, { text: 'चालीस' });
   assert.equal(ctx.call.outcome, 'taken');
   assert.ok(ctx.call.turn.say.some((l) => l.lineId === 'tellingTeam'));
-  assert.match(nurseFlags(ctx.db, ctx.p)[0].reason, /40 Isotretinoin left, expected 45 to 46.*Fewer than expected/);
+  const [f] = nurseFlags(ctx.db, ctx.p);
+  assert.match(f.reason, /40 Isotretinoin left, expected 45 to 46.*Fewer than expected/);
+  assert.equal(f.count.kind, 'fewer');
+  assert.match(f.say, /fewer tablets than expected/);
 });
 
 test('"I don\'t know" or no number: left there, with no flag', () => {

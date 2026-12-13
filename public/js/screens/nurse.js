@@ -51,6 +51,13 @@ export async function mount(root) {
         <thead><tr><th scope="col">Patient</th><th scope="col">Language</th><th scope="col">Course</th><th scope="col">Next call</th><th scope="col">Open flags</th><th scope="col">Family view</th></tr></thead>
         <tbody id="nb-patients" aria-busy="true"><tr><td colspan="6">${skeleton(3)}</td></tr></tbody></table></div>
     </section>
+    <section class="ct-card" aria-labelledby="nb-c-title">
+      <div class="ct-card__head"><h2 id="nb-c-title" class="ct-section-title">${icon('list')}Tablet counts</h2><p>Asked about once a week, after a confirmed dose</p></div>
+      <p class="small muted">Tablets given is the full course unless you enter what the pharmacy gave. A count that does not fit the doses logged comes to Flags.</p>
+      <div class="ct-table-wrap"><table class="ct-table">
+        <thead><tr><th scope="col">Patient</th><th scope="col">Tablets given</th><th scope="col">Last count</th><th scope="col">Next call</th></tr></thead>
+        <tbody id="nb-counts" aria-busy="true"><tr><td colspan="4">${skeleton(2)}</td></tr></tbody></table></div>
+    </section>
   </div>`;
 
   el.querySelector('#nb-closed').addEventListener('change', (e) => { showClosed = e.target.checked; store('ct.nurse.closed', showClosed ? '1' : '0'); refresh(); });
@@ -79,6 +86,9 @@ async function onClick(e) {
     } else if (act === 'verify') {
       await busy(b, () => post(`/api/verify/${id}`, { nurse: 'Nurse on duty' }));
       toast('Verified. Dose calls are scheduled.');
+    } else if (act === 'given-reset') {
+      await busy(b, () => api(`/api/prescriptions/${id}`, { method: 'PATCH', body: { tabletsGiven: null } }));
+      toast('Tablets given: back to the full course');
     } else if (act === 'suggest') {
       const m = await busy(b, () => post(`/api/misheard/${id}/suggest`));
       toast(`Suggested: ${m.suggestion}. Check before adding a keyword.`);
@@ -90,6 +100,17 @@ async function onClick(e) {
 }
 
 async function onChange(e) {
+  const given = e.target.closest('input[data-given]');
+  if (given) return saveGiven(given);
+  const ask = e.target.closest('input[data-count-next]');
+  if (ask) {
+    try {
+      await api(`/api/prescriptions/${ask.dataset.countNext}`, { method: 'PATCH', body: { countNext: ask.checked } });
+      toast(ask.checked ? 'The next call will ask for a tablet count' : 'Tablet count on the next call cancelled');
+    } catch (err) { ask.checked = !ask.checked; toast(err.message, 'error'); }
+    refresh();
+    return;
+  }
   const t = e.target.closest('input[data-share]');
   if (!t) return;
   await api(`/api/patients/${t.dataset.share}`, { method: 'PATCH', body: { shareWithFamily: t.checked } });
@@ -111,7 +132,7 @@ export async function refresh() {
     failCount = 0;
     const firstLoad = !loaded;
     loaded = true;
-    for (const sel of ['#nb-metrics', '#nb-flags', '#nb-verify', '#nb-misheard', '#nb-patients']) {
+    for (const sel of ['#nb-metrics', '#nb-flags', '#nb-verify', '#nb-misheard', '#nb-patients', '#nb-counts']) {
       const node = el.querySelector(sel);
       if (node) {
         node.removeAttribute('aria-busy');
@@ -149,13 +170,15 @@ export async function refresh() {
         <td data-label="Family view"><label class="ct-check"><input type="checkbox" data-share="${esc(p.id)}" ${p.shareWithFamily ? 'checked' : ''}><span>Shared</span></label></td></tr>`;
     }).join(''), { fade: false });
     prevPatients = nextPatients;
+    paint(el.querySelector('#nb-counts'), countRows(patients), { fade: false });
   } catch (err) {
     failCount += 1;
     if (!loaded && el && failCount >= 3) {
-      for (const sel of ['#nb-metrics', '#nb-flags', '#nb-verify', '#nb-misheard', '#nb-patients']) {
+      for (const sel of ['#nb-metrics', '#nb-flags', '#nb-verify', '#nb-misheard', '#nb-patients', '#nb-counts']) {
         const node = el.querySelector(sel);
         if (node) node.removeAttribute('aria-busy');
       }
+      paint(el.querySelector('#nb-counts'), `<tr><td colspan="4">${errorBox()}</td></tr>`);
       paint(el.querySelector('#nb-metrics'), errorBox());
       paint(el.querySelector('#nb-flags'), `<li>${errorBox()}</li>`);
       paint(el.querySelector('#nb-verify'), errorBox());
@@ -199,10 +222,63 @@ function flagItem(f, isNew = false, phone = '') {
     : '';
   return `<li class="ct-flag-item ${f.type === 'urgent' && !closed ? 'ct-flag-item--urgent' : ''} ${closed ? 'ct-flag-item--closed' : ''}${isNew ? ' ct-flag-item--enter' : ''}">
     <div class="ct-flag-item__head">${flagStatus(f)}<span class="ct-flag-item__name">${esc(f.patientName || '')}</span>${wait ? `<span class="ct-tag tabular">${esc(wait)}</span>` : ''}<span class="small muted">${when(f.createdAt)}</span></div>
-    <div class="ct-flag-item__body"><p>${esc(f.reason)}</p>${words}${why}
+    <div class="ct-flag-item__body"><p>${esc(f.reason)}</p>${words}${why}${countFacts(f)}
       ${closed ? `<p class="small muted">${esc(f.note || 'Closed')} by ${esc(f.closedBy || 'nurse')}, ${when(f.closedAt)}</p>` : ''}</div>
     <div class="ct-flag-item__action">${closed ? '' : `${callLink}<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="close" data-id="${esc(f.id)}">${icon('check')}Called back</button>`}</div>
   </li>`;
+}
+
+// A tablet count flag: the sums behind it, the patient's answer to "when", and words for the call back.
+function countFacts(f) {
+  const c = f.count;
+  if (!c) return '';
+  const expected = c.least === c.most ? `${c.most}` : `${c.least} to ${c.most}`;
+  const notLogged = c.unsure ? `, ${c.unsure} not logged` : '';
+  return `<dl class="ct-dl">
+      <dt>Said left</dt><dd class="tabular">${esc(c.left)}</dd>
+      <dt>Expected</dt><dd class="tabular">${esc(expected)}</dd>
+      <dt>Worked out from</dt><dd class="tabular">${esc(c.given)} given, ${esc(c.taken)} dose${c.taken === 1 ? '' : 's'} logged as taken${esc(notLogged)}${c.per > 1 ? `, ${esc(c.per)} tablets a dose` : ''}</dd>
+      ${c.kind === 'more' ? `<dt>When missed</dt><dd>${c.when ? `<span class="ct-quote" lang="und">${esc(c.when)}</span>` : 'Not said'}</dd>` : ''}
+    </dl>
+    ${f.say ? `<div class="ct-notice">${icon('phone')}<p><strong>On the call back:</strong> "${esc(f.say)}"</p></div>` : ''}`;
+}
+
+// One row per verified course: tablets given, the last count, and "ask on the next call".
+function countRows(patients) {
+  const rows = [];
+  for (const p of patients.filter((x) => x.verified)) {
+    for (const rx of p.prescriptions.filter((x) => x.verified)) {
+      const who = `${p.name}, ${rx.medicine}`;
+      const last = rx.lastCount;
+      const lastCell = !last ? '<span class="muted">Not counted yet</span>'
+        : last.left === null ? `No number heard, ${when(last.at)}`
+          : `<span class="tabular">${esc(last.left)} left</span>, ${when(last.at)}<br><span class="small muted">${last.left > last.most || last.left < last.least ? 'Did not fit: see Flags' : 'Fitted the doses logged'}</span>`;
+      rows.push(`<tr>
+        <td data-label="Patient"><strong>${esc(p.name)}</strong><br><span class="small muted">${esc(rx.medicine)} ${esc(rx.dose || '')}</span></td>
+        <td data-label="Tablets given"><div class="ct-row ct-row--nowrap">
+          <input class="ct-input ct-input--num tabular" type="number" inputmode="numeric" min="1" max="1000" step="1" value="${esc(rx.tabletsGiven)}" data-given="${esc(rx.prescriptionId)}" aria-label="Tablets given, ${esc(who)}" aria-describedby="nb-given-${esc(rx.prescriptionId)}">
+          ${rx.tabletsGivenSet ? `<button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="given-reset" data-id="${esc(rx.prescriptionId)}" aria-label="Use the full course for ${esc(who)}">Full course</button>` : ''}</div>
+          <span class="small muted" id="nb-given-${esc(rx.prescriptionId)}">${rx.tabletsGivenSet ? 'Entered by a nurse' : 'Full course'}</span></td>
+        <td data-label="Last count">${lastCell}</td>
+        <td data-label="Next call"><label class="ct-check"><input type="checkbox" data-count-next="${esc(rx.prescriptionId)}" ${rx.countNext ? 'checked' : ''}><span>Ask the count</span></label></td></tr>`);
+    }
+  }
+  return rows.length ? rows.join('') : `<tr><td colspan="4">${empty('No courses to count yet.', 'list')}</td></tr>`;
+}
+
+async function saveGiven(input) {
+  const n = Number(input.value);
+  if (!Number.isInteger(n) || n < 1 || n > 1000) {
+    input.setAttribute('aria-invalid', 'true');
+    toast('Tablets given is a whole number from 1 to 1000', 'error');
+    return;
+  }
+  input.removeAttribute('aria-invalid');
+  try {
+    await api(`/api/prescriptions/${input.dataset.given}`, { method: 'PATCH', body: { tabletsGiven: n } });
+    toast(`Tablets given saved: ${n}`);
+  } catch (err) { toast(err.message, 'error'); }
+  refresh();
 }
 
 function verifyItem(p) {

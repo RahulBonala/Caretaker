@@ -53,6 +53,7 @@ let heardNote = '';         // why the last thing heard was ignored, shown under
 let heardNoteTimer = 0;
 let langBusy = false;       // a language change is being saved: a poll must not undo it on screen
 let writeGen = 0;           // bumps when a save starts and ends: a fetch begun before it is out of date
+let bootKind = null;        // the last patient's phone type, kept so the phone shows at once on the next visit
 // Everything the microphone heard and did not act on (echo, low confidence), for the call suite.
 const heardLog = (window.ctHeardLog = window.ctHeardLog || []);
 let capsFollow = true;      // the captions follow the newest line until the reader scrolls up
@@ -123,6 +124,12 @@ const CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3
 export function mount(root) {
   el = root;
   token += 1;
+  // The phone shows at once, on its lock screen, in the shape it had last time. Only on a first
+  // visit, when the shape is not known yet, does it wait for the patient (a keypad phone must not
+  // flash as a smartphone).
+  const remembered = store('ct.phone.kind');
+  bootKind = remembered === 'keypad' || remembered === 'touch' ? remembered : null;
+  call = null; phase = 'idle'; missedNote = null; summaryUntil = 0;
   const screen = `
             <div class="ct-phone__status"><span id="ph-time" class="tabular"></span>${STATUS_ICONS}</div>
             <div class="ct-lock" id="ph-lock">
@@ -153,7 +160,7 @@ export function mount(root) {
             <span class="ct-phone__homebar" aria-hidden="true"></span>`;
   el.innerHTML = `
   <div class="ct-phone-page">
-    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone" aria-busy="true"><p class="ct-phone-page__badge"><span class="ct-sample-badge">Sample data</span></p>${handset({ kind: 'touch', id: 'ph', live: true, screen })}</div>
+    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone" aria-busy="${bootKind ? 'false' : 'true'}"><p class="ct-phone-page__badge"><span class="ct-sample-badge">Sample data</span></p>${handset({ kind: bootKind || 'touch', id: 'ph', live: true, screen })}</div>
     <div class="ct-phone-page__side ct-stack">
         <div class="ct-stack"><div class="ct-row"><h1>Patient phone</h1><span id="ph-voice"></span></div><p class="muted">What the patient hears and says. Next slot rings the next dose now. Every key works, as on a real phone.</p><div id="ph-voicenote"></div><div id="ph-langnote"></div></div>
         <section class="ct-card">
@@ -275,6 +282,8 @@ export function mount(root) {
     clearTimeout(summaryTimer);
     renderPhone();
   });
+  // The lock screen, its clock and date, before any data arrives.
+  renderPhone();
   init(token);
 }
 
@@ -312,18 +321,24 @@ function cleanup() {
 }
 
 async function init(t) {
-  cfg = await config();
+  // Config, the patients and the last patient's latest call, all at once: one round trip, not four.
+  const stored = store('ct.phone.pid');
+  const [c, list, latest] = await Promise.all([
+    config(),
+    api('/api/patients'),
+    stored ? api(`/api/calls?patientId=${encodeURIComponent(stored)}&limit=1`).catch(() => undefined) : Promise.resolve(undefined),
+  ]);
+  cfg = c;
   const m = resolveMode(cfg.voice && cfg.voice.mode, location.search);
   pageMode = m.mode;
   voiceNote = m.notice;
   vx = createVoice('simulated');
-  patients = await api('/api/patients');
+  patients = list;
   if (t !== token) return;
-  const stored = store('ct.phone.pid');
   const first = patients.find((p) => p.verified) || patients[0];
   pid = patients.some((p) => p.id === stored) ? stored : first && first.id;
   renderSelect();
-  await selectPatient(pid);
+  await selectPatient(pid, { patients: list, latest: pid === stored ? latest : undefined });
 }
 
 // The language on screen: an open call's own (it can move during the call before the patient's
@@ -361,7 +376,8 @@ async function changeLanguage(code) {
   toast(`Language set to ${L.name} (${L.nativeName})`);
 }
 
-async function selectPatient(id) {
+// `ready` holds data already fetched (the first load), so it is not asked for again.
+async function selectPatient(id, ready) {
   if (!id) { renderPhone(); return; }
   if (phase !== 'idle' && phase !== 'ended' && pid !== id) { token += 1; cleanup(); }
   pid = id;
@@ -372,18 +388,18 @@ async function selectPatient(id) {
   lastChipState = 'none'; lastChipLabel = ''; lastChipCallId = null;
   micNote = voice.canRecognize() ? '' : (cfg.keys.sarvam ? 'This browser has no speech recognition. Sarvam speech to text will be used.' : 'This browser has no speech recognition. Use Chrome, or type the reply here.');
   renderSelect();
-  await refresh();
+  await refresh(ready);
 }
 
 // While a real phone call is live, the page follows it faster, so captions keep up with the call.
 let lastTwilioPoll = 0;
 export const pollFast = () => !!call && call.via === 'twilio' && call.status !== 'ended';
 
-export async function refresh() {
+export async function refresh(ready = {}) {
   if (!el || !pid) return;
   const t = token;
   const gen = writeGen;
-  const fresh = await api('/api/patients');
+  const fresh = ready.patients || await api('/api/patients');
   if (t !== token || langBusy || gen !== writeGen) return;
   patients = fresh;
   const p = patients.find((x) => x.id === pid);
@@ -393,7 +409,7 @@ export async function refresh() {
     lastTranscriptLen = -1;
   }
   renderSelect();
-  let latest = (await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
+  let latest = (ready.latest || await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
   // A real call placed without Twilio status reports: ask the server to check with Twilio (every 2 s at most).
   if (latest && latest.via === 'twilio' && latest.status !== 'ended' && latest.phone && latest.phone.poll && Date.now() - lastTwilioPoll >= 2000) {
     lastTwilioPoll = Date.now();
@@ -422,6 +438,7 @@ export async function refresh() {
 // A keypad phone or a smartphone, as chosen for the patient at the hospital desk.
 let kindWant = null;
 const kindOf = (p) => {
+  if (!p) return bootKind || 'touch';
   const type = p && kindWant && kindWant.pid === p.id ? kindWant.phoneType : p && p.phoneType;
   return type === 'keypad' ? 'keypad' : 'touch';
 };
@@ -435,7 +452,10 @@ function renderPhone() {
   const hs = el.querySelector('.ct-hs');
   // The patient's phone type from the hospital desk; the toggle beside the phone changes it.
   const kind = kindOf(p);
-  if (p) el.querySelector('#ph-device').setAttribute('aria-busy', 'false');
+  if (p) {
+    el.querySelector('#ph-device').setAttribute('aria-busy', 'false');
+    if (bootKind !== kind) { bootKind = kind; store('ct.phone.kind', kind); }
+  }
   el.querySelectorAll('#ph-kind [data-kind]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kind === kind)));
   if (hs.dataset.kind !== kind) {
     hs.classList.replace(`ct-hs--${hs.dataset.kind}`, `ct-hs--${kind}`);

@@ -17,6 +17,9 @@ function courseStats(db, rx) {
     missed: slots.filter((s) => MISSED.includes(s.status)).length,
     completionPct: total ? Math.round((taken / total) * 100) : 0,
     adherencePct: resolved ? Math.round((taken / resolved) * 100) : null,
+    // The weekly tablet count (see tabletCountDue in flow.js) and the nurse's settings for it.
+    tabletsGiven: M.tabletsGiven(rx), tabletsGivenSet: Math.round(Number(rx.dispensed)) >= 1,
+    countNext: rx.countAsk === 'next', lastCount: (rx.counts || []).at(-1) || null,
   };
 }
 

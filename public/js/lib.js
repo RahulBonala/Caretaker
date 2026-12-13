@@ -69,7 +69,7 @@ const INTENT_KIND = { taken: 'taken', yes: 'taken', key1: 'taken', later: 'later
 export const intentStatus = (intent, label) => status(INTENT_KIND[intent] || 'unclear', label);
 
 // Flag type -> pill
-const FLAG_KIND = { urgent: ['urgent', 'Urgent'], reading: ['later', 'Reading to review'], question: ['later', 'Health question'], checkTablet: ['pending', 'Check tablet'], stoppedEarly: ['stopped', 'Stopped early'], notReachable: ['missed', 'Not reachable'], nurse: ['later', 'Nurse to call'], missed: ['missed', 'Missed'] };
+const FLAG_KIND = { urgent: ['urgent', 'Urgent'], reading: ['later', 'Reading to review'], question: ['later', 'Health question'], checkTablet: ['pending', 'Check tablet'], stoppedEarly: ['stopped', 'Stopped early'], notReachable: ['missed', 'Not reachable'], nurse: ['later', 'Nurse to call'], tabletCount: ['later', 'Tablet count'], missed: ['missed', 'Missed'] };
 export const flagStatus = (f) => status(...(FLAG_KIND[f.type] || ['missed', f.type]));
 
 const IST = { timeZone: 'Asia/Kolkata' };
@@ -182,7 +182,8 @@ export async function busy(btn, fn) {
 
 // Shared config (languages, keys), loaded once.
 let configPromise = null;
-export const config = () => (configPromise ||= api('/api/config'));
+// A failed load is forgotten, so the next caller tries again.
+export const config = () => (configPromise ||= api('/api/config').catch((e) => { configPromise = null; throw e; }));
 export async function langInfo(code) {
   const c = await config();
   return c.langs.find((l) => l.code === code) || c.langs.find((l) => l.code === 'en');

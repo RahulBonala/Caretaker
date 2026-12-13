@@ -210,6 +210,27 @@ function createApp() {
     return p;
   }));
 
+  // The nurse's tablet count settings: tablets given for the course (null: the full course), and
+  // whether the next call asks for a count, whatever day of the course it is.
+  app.patch('/api/prescriptions/:id', act((req, d) => {
+    const rx = M.rxOf(d, req.params.id);
+    if (!rx) throw Object.assign(new Error('Prescription not found'), { status: 404 });
+    const b = req.body || {};
+    if (b.tabletsGiven !== undefined) {
+      if (b.tabletsGiven === null || b.tabletsGiven === '') delete rx.dispensed;
+      else {
+        const n = Number(b.tabletsGiven);
+        if (!Number.isInteger(n) || n < 1 || n > 1000) throw bad('Tablets given is a whole number from 1 to 1000');
+        rx.dispensed = n;
+      }
+    }
+    if (b.countNext !== undefined) {
+      if (typeof b.countNext !== 'boolean') throw bad('countNext is true or false');
+      if (b.countNext) rx.countAsk = 'next';
+      else delete rx.countAsk;
+    }
+    return courseStats(d, rx);
+  }));
   app.get('/api/prescriptions', (req, res) => {
     const list = db().prescriptions.filter((r) => !req.query.patientId || r.patientId === req.query.patientId);
     res.json(list);

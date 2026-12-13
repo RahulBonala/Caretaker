@@ -334,7 +334,7 @@ function tabletCountDue(db, call) {
 // not have been taken, so the count is a range: from all of them taken to none of them.
 function countRange(db, rx) {
   const per = tabletCount(rx);
-  const given = Number(rx.dispensed) || rx.days * rx.slots.length * per;
+  const given = M.tabletsGiven(rx);
   const due = db.slots.filter((x) => x.prescriptionId === rx.id && (x.status === 'taken' || (x.due <= db.clock && x.status !== 'cancelled')));
   const taken = due.filter((x) => x.status === 'taken').length;
   const unsure = due.length - taken;
@@ -352,7 +352,10 @@ function tabletCountReply(db, call, r, silence) {
     call.unclear += 1;
     if (call.unclear < 2 && r.intent !== 'unsure') return say(db, call, [again(db, call)], 'speech');
     rx.counts = [...(rx.counts || []), { at: db.clock, left: null, words: r.text || null, callId: call.id }];
-    if (n !== null) M.addFlag(db, { patientId: p.id, slotId: s.id, type: 'nurse', reason: `Tablet count: said ${n} ${rx.medicine} left, more than the ${range.given} given. Please check.`, words: r.text || null, intent: 'tabletCount' });
+    if (n !== null) {
+      countFlag(db, s, rx, range, n, 'above', r.text, `Said ${n} ${rx.medicine} left, more than the ${range.given} given.`,
+        `You said ${n} tablets are left. We gave ${range.given}. Can you count them with me?`);
+    }
     note(call, db, 'Tablet count: no number heard');
     return finish(db, call, 'taken', [lang.line(code, 'countOkay')]);
   }
@@ -362,14 +365,15 @@ function tabletCountReply(db, call, r, silence) {
   if (n > range.most) {
     // More tablets left than the logs allow: a dose logged as taken may not have been.
     const doses = Math.ceil((n - range.most) / range.per);
-    call.countFlag = { reason: `Tablet count: ${n} ${rx.medicine} left, expected ${expected} from the doses logged. About ${doses} dose${doses > 1 ? 's' : ''} logged as taken may have been missed.`, words: r.text || null };
+    call.countFlag = { n, doses, least: range.least, most: range.most, words: r.text || null, reason: `${n} ${rx.medicine} left, expected ${expected}. About ${doses} dose${doses > 1 ? 's' : ''} logged as taken may have been missed.` };
     note(call, db, `Tablet count: ${n} left, expected ${expected}`);
     call.stage = 'countWhen';
     return say(db, call, [q(db, call, 'countMissed', { count: doses })], 'speech');
   }
   if (n < range.least) {
     // Fewer than the logs allow: extra doses, or tablets lost or shared. The nurse asks, not Care Taker.
-    M.addFlag(db, { patientId: p.id, slotId: s.id, type: 'nurse', reason: `Tablet count: ${n} ${rx.medicine} left, expected ${expected} from the doses logged. Fewer than expected: please check.`, words: r.text || null, intent: 'tabletCount' });
+    countFlag(db, s, rx, range, n, 'fewer', r.text, `${n} ${rx.medicine} left, expected ${expected}. Fewer than expected: extra doses, or tablets lost or shared.`,
+      `As per our calculation, you have fewer tablets than expected. Did you take any extra?`);
     note(call, db, `Tablet count: ${n} left, expected ${expected}. Nurse told`);
     return finish(db, call, 'taken', [lang.line(code, 'tellingTeam')]);
   }
@@ -379,11 +383,25 @@ function tabletCountReply(db, call, r, silence) {
 
 // "Do you remember when?" Whatever is said is written down for the nurse, as said.
 function countWhenReply(db, call, r, silence) {
-  const { p, s } = ctx(db, call);
-  const said = silence ? '(no answer)' : `"${r.english || r.text}"`;
-  M.addFlag(db, { patientId: p.id, slotId: s.id, type: 'nurse', reason: `${call.countFlag.reason} When asked when: ${said}.`, words: call.countFlag.words, intent: 'tabletCount' });
+  const { s, rx } = ctx(db, call);
+  moreFlag(db, call, s, rx, silence ? null : (r.english || r.text || null));
   if (!silence && ['unwell', 'wantPerson', 'doubleDose'].includes(r.intent)) return urgent(db, call, r);
   return finish(db, call, 'taken', [lang.line(ctx(db, call).code, 'tellingTeam')]);
+}
+
+// A tablet count flag for the nurse: the numbers, the patient's words, and words the nurse can
+// use on the call back. Care Taker never says "you missed" itself; the nurse, who can ask, may.
+function countFlag(db, s, rx, range, n, kind, words, reason, say, extra = {}) {
+  return M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'tabletCount', intent: 'tabletCount', reason, words: words || null, say,
+    count: { left: n, least: range.least, most: range.most, given: range.given, taken: range.taken, unsure: range.unsure, per: range.per, kind, ...extra } });
+}
+function moreFlag(db, call, s, rx, when, ended = '') {
+  const f = call.countFlag;
+  const range = countRange(db, rx);
+  const doses = f.doses === 1 ? 'one dose' : `${f.doses} doses`;
+  return countFlag(db, s, rx, { ...range, least: f.least ?? range.least, most: f.most ?? range.most }, f.n, 'more', f.words,
+    `${f.reason}${ended ? ` ${ended}` : ''}`,
+    `As per our calculation, you missed ${doses}. Can you tell me when?`, { doses: f.doses, when });
 }
 
 // The call ended on the phone after the dose was logged: the dose stays logged.
@@ -391,7 +409,7 @@ function endAfterDose(db, call, why) {
   note(call, db, why);
   if (call.stage === 'countWhen' && call.countFlag) {
     const s = M.slot(db, call.slotId);
-    M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'nurse', reason: `${call.countFlag.reason} The call ended before they said when.`, words: call.countFlag.words, intent: 'tabletCount' });
+    moreFlag(db, call, s, M.rxOf(db, s.prescriptionId), null, 'The call ended before they said when.');
   }
   call.status = 'ended';
   call.stage = 'ended';
