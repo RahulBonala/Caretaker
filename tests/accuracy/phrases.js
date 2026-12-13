@@ -119,4 +119,17 @@ module.exports = [
   ['mr', 'अजून घेतली नाही', 'notTaken'],
   ['mr', 'चक्कर येतंय', 'unwell'],
   ['mr', 'हो', 'yes'],
+  // ---------- Mixed with English (code-mixed, as people really talk) ----------
+  ['te', 'tablet vesukunnanu', 'taken'],
+  ['te', 'నేను tablet వేసుకున్నాను', 'taken'],
+  ['te', 'inka tablet veyaledu', 'notTaken'],
+  ['te', 'vesukunna kani headache ga undi', 'unwell'],
+  ['te', 'two tablets vesukunna by mistake', 'doubleDose'],
+  ['te', 'tiffin cheyaledu inka', 'notEaten'],
+  ['te', 'stop the calls please', 'optOut'],
+  ['hi', 'maine medicine le li', 'taken'],
+  ['hi', 'I took it, lekin headache hai', 'unwell'],
+  ['hi', 'stop karo calls', 'optOut'],
+  ['hi', 'please baad me call karo', 'later'],
+  ['en', 'call me after lunch', 'later'],
 ];

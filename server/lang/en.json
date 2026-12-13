@@ -56,14 +56,21 @@
       "three tablets",
       "took two",
       "taken two",
-      "had two"
+      "had two",
+      "two tablets",
+      "two pills",
+      "2 tablets",
+      "by mistake"
     ],
     "optOut": [
       "stop calls",
       "stop calling",
       "dont call",
       "do not call",
-      "no more calls"
+      "no more calls",
+      "stop the calls",
+      "stop these calls",
+      "stop this call"
     ],
     "wantPerson": [
       "nurse",
@@ -139,7 +146,8 @@
       "did not take",
       "forgot",
       "not yet",
-      "missed it"
+      "missed it",
+      "missed"
     ],
     "taken": [
       "taken",
