@@ -81,7 +81,7 @@
 | Speech recognition fails, noisy room, or confidence `< 0.5` | Never guesses `taken`. Marks `unclear`, asks once more, then switches to keypad DTMF (`1` taken, `2` later, `3` nurse, `9` stop). |
 | Patient says `"took it"` AND mentions a symptom (`"le li, lekin chakkar"`) | `unwell` outranks `taken` in `PRIORITY`. Dose is **not** logged; raises an **Urgent** nurse flag with exact words. |
 | Browser has no Indic TTS voice or Sarvam API is down/unset | The prototype speaks lines with the browser voice or Sarvam TTS when a key is set, and otherwise shows native + English text on screen (recorded fallback `.mp3` clips are planned in Stage 1). |
-| Patient does not answer or declines | Retries up to 3 rings (10 minutes apart), then marks `missed` + flag; 2 missed slots in a row raise `Not reachable` with family contact details. |
+| Patient does not answer or declines | Rings once, the same on the screen phone and a real call, then marks `missed` + flag; 2 missed slots in a row raise `Not reachable` with family contact details. |
 | Patient postpones repeatedly | Allows up to 3 postpones (10 to 90 minutes, default 30); a 4th postpone marks `missed` and flags the nurse. |
 | Dialect phrase not in keyword list | Logged to **Misheard replies** on the Nurse board; optional keyed LLM can only suggest a fixed intent label for human review, never logs a dose or writes advice. |
 

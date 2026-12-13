@@ -67,7 +67,7 @@ function seed(now = new Date(), { realTime = false } = {}) {
       if (missed) {
         s.status = 'missed';
         const flag = M.addFlag(db, { patientId: patient.id, slotId: s.id, type: 'missed',
-          reason: 'Rang 3 times, no answer' });
+          reason: 'No answer, rang once' });
         flag.createdAt = T.addMinutes(s.due, 20);
         if (patient.name === 'Arjun') { flag.status = 'closed'; flag.closedAt = T.addMinutes(s.due, 600); flag.closedBy = 'Nurse Priya'; }
         return;

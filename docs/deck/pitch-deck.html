@@ -321,7 +321,7 @@ td:first-child { font-weight: 500; width: 36%; }
     <tr><th>What fails</th><th>What Care Taker does</th></tr>
     <tr><td>Noisy room, or speech confidence below 0.5</td><td>Marks <span class="pill p-unclear">Unclear</span>, asks once more, then switches to keypad: 1 taken, 2 later, 3 nurse, 9 stop.</td></tr>
     <tr><td>"Le li, lekin chakkar" (took it, but dizzy)</td><td>Unwell outranks taken. The dose is not logged, and an <span class="pill p-urgent">Urgent</span> flag carries the exact words.</td></tr>
-    <tr><td>No answer, or call declined</td><td>Up to 3 rings, 10 minutes apart, then <span class="pill p-later">Missed</span>. Two missed slots in a row raise <span class="pill p-missed">Not reachable</span> with family contacts.</td></tr>
+    <tr><td>No answer, or call declined</td><td>One ring, then <span class="pill p-later">Missed</span>. Two missed slots in a row raise <span class="pill p-missed">Not reachable</span> with family contacts.</td></tr>
     <tr><td>Patient keeps saying "later"</td><td>Up to 3 postpones of 10 to 90 minutes. The 4th marks the dose missed and flags the nurse.</td></tr>
     <tr><td>No Indic voice, or speech service down</td><td>Speaks with the browser voice, or shows the line on screen in the patient's script and English.</td></tr>
     <tr><td>A dialect phrase it does not know</td><td>Logged to Misheard replies for a person to review. An optional AI model may only suggest a label, never log a dose.</td></tr>

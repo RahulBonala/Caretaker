@@ -620,7 +620,7 @@ function renderPatientApp() {
       <div class="ct-stack">
         <div class="ct-card ct-stack">
           <div class="ct-row ct-row--between">
-            <strong>${ringing ? `${esc(ui.stCalling || 'Incoming call')} (${c.rings}/${cfg.maxRings})` : live ? esc(ui.tabCall || 'Active call') : esc(ui.tabCall || 'Dose call')}</strong>
+            <strong>${ringing ? `${esc(ui.stCalling || 'Incoming call')}${cfg.maxRings > 1 ? ` (${c.rings}/${cfg.maxRings})` : ''}` : live ? esc(ui.tabCall || 'Active call') : esc(ui.tabCall || 'Dose call')}</strong>
             <button type="button" class="ct-chip ct-chip--lang" data-tab="more">${icon('globe')}<span>${esc(l.nativeName)}, ${esc(l.name)}</span></button>
           </div>
           ${!c || c.status === 'ended' ? `
@@ -893,7 +893,7 @@ function renderKeypad(box) {
   const c = activeCall;
   const ringing = !!c && c.status === 'ringing';
   const live = !!c && c.status === 'active';
-  const sub = ringing ? `${ui.stCalling || 'Incoming call'} ${c.rings}/${cfg.maxRings}` : live ? 'On call' : (p.nextDue ? `Next call ${hm(p.nextDue)}` : 'No call due');
+  const sub = ringing ? `${ui.stCalling || 'Incoming call'}${cfg.maxRings > 1 ? ` ${c.rings}/${cfg.maxRings}` : ''}` : live ? 'On call' : (p.nextDue ? `Next call ${hm(p.nextDue)}` : 'No call due');
   const state = ringing ? `${icon('phone')}Press the green key to answer`
     : live ? `${icon('keypad')}Speak, or press 1, 2, 3 or 9`
       : `${icon('clock')}Ring this phone to start the call`;

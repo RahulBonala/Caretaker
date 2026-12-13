@@ -13,8 +13,10 @@ const { parse, LABELS, saysTwo, clearYes, DEFAULT_MINUTES, partOfDay, PART_TIMES
 const script = require('./script/dose-call');
 const { detect, shouldSwitch } = require('./langdetect');
 
-const MAX_RINGS = 3;      // rings before a slot is missed
-const RETRY_MINUTES = 10; // simulated gap between rings
+// One ring, the same as a real phone call: no answer or a decline marks the dose missed and tells
+// the care team at once. Raise MAX_RINGS to ring again RETRY_MINUTES later instead.
+const MAX_RINGS = 1;      // rings before a slot is missed
+const RETRY_MINUTES = 10; // simulated gap between rings, when MAX_RINGS is above 1
 const MAX_POSTPONES = 3;
 const OFFER_MINUTES = 20; // not taken yet: call back in 20 minutes
 // "When are you free? For example, say in 30 minutes." An "okay" to that question means the
@@ -104,7 +106,7 @@ function decline(db, call, why = 'Declined') {
     return call;
   }
   const s = M.slot(db, call.slotId);
-  missSlot(db, s, `Rang ${MAX_RINGS} times, no answer`);
+  missSlot(db, s, MAX_RINGS === 1 ? `${why}, rang once` : `Rang ${MAX_RINGS} times, no answer`);
   call.status = 'ended';
   call.outcome = 'missed';
   call.endedAt = db.clock;

@@ -12,7 +12,7 @@ const HOW = [
   {
     key: 'call', icon: 'phone', title: 'Call', lead: 'Care Taker calls at every dose time.',
     text: 'The patient just answers, on a keypad phone or a smartphone, and replies in the language they speak at home.',
-    points: ['Rings up to 3 times, 10 minutes apart', 'Listens only after it finishes speaking', 'Hears which language the patient answers in'],
+    points: ['Rings once. No answer tells the care team', 'Listens only after it finishes speaking', 'Hears which language the patient answers in'],
   },
   {
     key: 'confirm', icon: 'check', title: 'Confirm', lead: 'Nothing is logged until the patient says yes.',

@@ -66,7 +66,7 @@ test('halfway reminder from the middle day of the course', () => {
   assert.ok(!call2.turn.say.some((l) => l.lineId === 'progress'));
 });
 
-test('three rings without answer is missed, two in a row is not reachable', () => {
+test('a ring without answer is missed, two in a row is not reachable', () => {
   const db = fresh();
   const id = pid(db, 'Lakshmi');
   for (let slotN = 0; slotN < 2; slotN++) {
@@ -75,6 +75,23 @@ test('three rings without answer is missed, two in a row is not reachable', () =
     assert.equal(call.outcome, 'missed');
   }
   assert.ok(db.flags.some((f) => f.patientId === id && f.type === 'notReachable' && f.status === 'open'));
+});
+
+test('one ring: a single decline or no answer misses the dose, flags it, logs nothing and moves no clock', () => {
+  assert.equal(flow.MAX_RINGS, 1);
+  for (const why of ['Declined', 'No answer']) {
+    const db = fresh();
+    const id = pid(db, 'Meena');
+    const call = flow.startNext(db, id);
+    const clock = db.clock;
+    const logs = db.doseLogs.length;
+    flow.decline(db, call, why);
+    assert.equal(call.status, 'ended');
+    assert.equal(call.outcome, 'missed');
+    assert.equal(db.clock, clock);
+    assert.equal(db.doseLogs.length, logs);
+    assert.ok(db.flags.some((f) => f.slotId === call.slotId && f.type === 'missed' && f.reason === `${why}, rang once`));
+  }
 });
 
 test('later reschedules by the minutes heard, fourth postpone flags', () => {
