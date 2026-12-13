@@ -62,7 +62,7 @@ test('a phone call without Sarvam uses Twilio voice, and taken is logged only af
   const id = newCall('Arjun');
   const ans = await twilioPost(`/api/twilio/voice?callId=${id}`);
   assert.equal(ans.status, 200);
-  assert.match(ans.xml, /<Gather input="speech dtmf" numDigits="1" timeout="6" speechTimeout="auto" bargeIn="true"/);
+  assert.match(ans.xml, /<Gather input="speech dtmf" numDigits="1" timeout="6" speechTimeout="auto" bargeIn="false"/);
   assert.match(ans.xml, /<Say voice=/);
   const r1 = await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'haan le li', Confidence: '0.9' });
   assert.equal((await callOf(id)).stage, 'confirm', 'read back first');
@@ -517,7 +517,7 @@ test('Kannada uses the speech model from its language file, and falls back after
   store.save();
   const id = newCall('Meena');
   const first = (await twilioPost(`/api/twilio/voice?callId=${id}`)).xml;
-  assert.match(first, /<Gather input="speech dtmf" numDigits="1" timeout="6" speechTimeout="2" speechModel="deepgram_nova-3" bargeIn="true" language="kn"/);
+  assert.match(first, /<Gather input="speech dtmf" numDigits="1" timeout="6" speechTimeout="1" speechModel="deepgram_nova-3" bargeIn="false" language="kn"/);
   const second = (await twilioPost(`/api/twilio/gather?callId=${id}&silence=1`)).xml;
   assert.match(second, /speechTimeout="auto"/, 'after a silence: the default recognizer');
   assert.doesNotMatch(second, /speechModel=/);
@@ -527,7 +527,7 @@ test('Kannada uses the speech model from its language file, and falls back after
 test('Telugu and Hindi keep the default recognizer that works on live calls', async () => {
   for (const name of ['Arjun', 'Lakshmi']) {
     const xml = (await twilioPost(`/api/twilio/voice?callId=${newCall(name)}`)).xml;
-    assert.match(xml, /speechTimeout="auto" bargeIn="true"/, name);
+    assert.match(xml, /speechTimeout="auto" bargeIn="false"/, name);
     assert.doesNotMatch(xml, /speechModel=/, name);
   }
 });
@@ -542,4 +542,19 @@ test('every speech model in a language file is one Twilio accepts, with a langua
     assert.match(g.speechModel, allowed, c);
     assert.match(g.language, /^[a-z]{2}(-[A-Za-z]+)*$/, c);
   }
+});
+
+// Feedback, 13 Dec: a "no" said again during the pause after a reply was taken as the answer to
+// the next question. A spoken question has no barge-in, and an open question waits two seconds.
+test('no barge-in on spoken questions; a yes or no question waits one second, a time question two', async () => {
+  store.get().patients.find((x) => x.name.startsWith('Meena')).lang = 'ta';
+  store.save();
+  const id = newCall('Meena');
+  const first = (await twilioPost(`/api/twilio/voice?callId=${id}`)).xml;
+  assert.match(first, /bargeIn="false"/);
+  assert.match(first, /speechTimeout="1"/, 'identity is a yes or no question');
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'ஆமாம்', Confidence: '0.9' });
+  const when = (await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'இல்லை நான் பிஸியாக இருக்கிறேன்', Confidence: '0.9' })).xml;
+  assert.match(when, /speechTimeout="2"/, 'a time takes longer to say');
+  assert.match(when, /bargeIn="false"/);
 });

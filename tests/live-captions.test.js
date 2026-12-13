@@ -60,7 +60,7 @@ test('a speech turn on the default recognizer asks Twilio for partial results, w
   assert.ok(link, 'partialResultCallback is set');
   const seq = (await callOf(id)).turn.seq;
   assert.equal(link, `/api/twilio/partial?callId=${id}&t=${phoneVoice.callToken(id)}&seq=${seq}`);
-  assert.match(xml, /speechTimeout="auto" bargeIn="true"/, 'the recognizer settings are unchanged');
+  assert.match(xml, /speechTimeout="auto" bargeIn="false"/, 'the recognizer settings are unchanged');
   assert.doesNotMatch(xml, /partialResultCallbackMethod/, 'Twilio posts by default');
 });
 

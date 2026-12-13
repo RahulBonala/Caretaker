@@ -14,6 +14,9 @@ async function tts(text, speechCode, opts = {}) {
   const pace = Number(process.env.SARVAM_PACE) || Number(opts.pace) || undefined;
   const id = `${model}|${speaker || ''}|${pace || ''}|${speechCode}|${text}`;
   if (cache.has(id)) return cache.get(id);
+  // Made before by any server instance: no wait for the voice service.
+  const shared = await require('../store').getVoice(id);
+  if (shared && shared.audio) { remember(id, shared); return shared; }
   const res = await fetch(`${BASE}/text-to-speech`, {
     method: 'POST',
     headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, 'content-type': 'application/json' },
@@ -24,9 +27,13 @@ async function tts(text, speechCode, opts = {}) {
   const parts = (json.audios || []).map((a) => Buffer.from(a, 'base64'));
   if (!parts.length) throw new Error('Sarvam TTS returned no audio');
   const out = { audio: Buffer.concat(parts).toString('base64'), mime: 'audio/mpeg' };
+  remember(id, out);
+  await require('../store').setVoice(id, out);
+  return out;
+}
+function remember(id, out) {
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
   cache.set(id, out);
-  return out;
 }
 
 async function stt(buffer, mime, speechCode) {

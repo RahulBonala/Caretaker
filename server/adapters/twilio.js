@@ -159,14 +159,19 @@ function twiml(call, langInfo, said) {
   if (!call.turn || call.turn.expect === 'none') return `<?xml version="1.0" encoding="UTF-8"?><Response>${said}<Hangup/></Response>`;
   const base = publicBase();
   const q = esc(webhookQuery(call.id));
-  // Keys are always heard, even while a line plays (barge-in). Silence of 6 seconds counts.
+  // A keypad question stops for a key at once (barge-in). Silence of 6 seconds counts.
   const input = call.turn.expect === 'key' ? 'dtmf' : 'speech dtmf';
   // A language whose file names a speech model uses it (Twilio's default heard Kannada as silence).
   // A model needs a whole-second speechTimeout. After a silence, the call tries the default again.
   const model = call.turn.expect !== 'key' && !call.plainSpeech ? langInfo.gather : null;
+  // No barge-in on a spoken question: words said while the question plays are not taken as its
+  // answer. So a "no" said again during the pause after a reply never answers the next question.
+  // A yes or no question ends the reply after one second of quiet; an open one (a time, a reason)
+  // waits two, so a longer answer is not cut.
+  const quick = ['identity', 'consent', 'confirm', 'takeNow', 'stopConfirm'].includes(call.turn.stage);
   const speech = call.turn.expect === 'key' ? ''
-    : model ? ` speechTimeout="${style.modelSpeechTimeout}" speechModel="${esc(model.speechModel)}" bargeIn="true"`
-      : ' speechTimeout="auto" bargeIn="true"';
+    : model ? ` speechTimeout="${quick ? style.modelSpeechTimeoutShort : style.modelSpeechTimeout}" speechModel="${esc(model.speechModel)}" bargeIn="false"`
+      : ' speechTimeout="auto" bargeIn="false"';
   const language = model ? model.language : langInfo.speechCode;
   // Live captions: on a speech turn with the default recognizer, Twilio also posts what it hears
   // while the patient is still speaking. Display only (see /api/twilio/partial). Not with a speech
