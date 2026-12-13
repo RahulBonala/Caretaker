@@ -128,7 +128,7 @@ test('switching patient language to English updates existing call transcripts an
 test('all recorded MP4 voiceover clips are registered in /api/config and served cleanly', async () => {
   const cfg = await (await fetch(base + '/api/config')).json();
   const enLines = [
-    'askAgain', 'askCallbackWhen', 'askTaken', 'askWhyStopped', 'confirmed',
+    'askAgain', 'askTaken', 'askWhyStopped', 'confirmed', // askCallbackWhen: new words (13 Dec), clip removed
     'goodbye', 'goodbyeDone', 'greeting', 'keypad', 'noKey',
     'notTakenOffer', 'nurseComing', 'optOut', 'postponeLimit', 'postponeOk',
     'progress', 'readback', 'takeNow', 'tellingTeam', 'unclear',

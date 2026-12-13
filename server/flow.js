@@ -17,8 +17,8 @@ const MAX_RINGS = 3;      // rings before a slot is missed
 const RETRY_MINUTES = 10; // simulated gap between rings
 const MAX_POSTPONES = 3;
 const OFFER_MINUTES = 20; // not taken yet: call back in 20 minutes
-// "When should I call back? For example, in 30 minutes." A yes to that question means the example.
-// Keep it the same as the number in the askCallbackWhen line.
+// "When are you free? For example, say in 30 minutes." An "okay" to that question means the
+// example. Keep it the same as the number in the askWhenFree line.
 const WHEN_EXAMPLE_MINUTES = 30;
 const MAX_CALL_SECONDS = script.style.maxCallSeconds;
 
@@ -365,6 +365,7 @@ function askWhen(db, call, prefix = [], { count } = {}) {
   call.whenCounts = count !== undefined ? count : call.stage !== 'consent';
   call.pendingTaken = null;
   call.stage = 'callbackWhen';
+  call.whenStep = 0;
   call.unclear = 0;
   return say(db, call, [...prefix, q(db, call, 'askCallbackWhen')], 'speech');
 }
@@ -523,14 +524,27 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
       words: call.stopWords, why: r.text || '(no reason given)', intent: 'stopped' });
     return finish(db, call, 'stopped', [lang.line(code, 'tellingTeam')]);
   }
-  // "When should I call back?" A time said is used as said ("in 1 minute", "at night"); a yes
-  // or "okay" agrees to the example in the question (30 minutes); anything else asks once more.
+  // "Okay, can I reschedule this call? Let me know when you are free." A time said is used as
+  // said ("in 1 minute", "at night"). With no time, Care Taker asks once: "When are you free? For
+  // example, say in 30 minutes." Then an "okay" means the example; a no means no call back, and
+  // the nurse is told. A time is never guessed without asking.
   if (call.stage === 'callbackWhen' && !silence) {
     if (['unwell', 'wantPerson', 'doubleDose'].includes(r.intent)) return urgent(db, call, r);
     if (r.intent === 'optOut') return optOut(db, call, r);
     const count = !!call.whenCounts;
     if (r.minutesHeard) return postpone(db, call, r.minutes, { count });
+    if (!call.whenStep) {
+      call.whenStep = 1;
+      call.unclear = 0;
+      return say(db, call, [q(db, call, 'askWhenFree')], 'speech');
+    }
     if (['yes', 'goAhead', 'later', 'notEaten'].includes(r.intent)) return postpone(db, call, WHEN_EXAMPLE_MINUTES, { count });
+    if (r.intent === 'no' || r.intent === 'notTaken') {
+      const { s } = ctx(db, call);
+      missSlot(db, s, 'No call back wanted');
+      M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'nurse', reason: 'Busy, and did not want a call back for this dose', words: r.text || null, intent: r.intent });
+      return finish(db, call, 'missed', [lang.line(code, 'tellingTeam')]);
+    }
     call.unclear += 1;
     if (call.unclear >= 2) return postpone(db, call, WHEN_EXAMPLE_MINUTES, { count });
     return say(db, call, [again(db, call)], 'speech');

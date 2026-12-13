@@ -91,6 +91,7 @@ test('later reschedules by the minutes heard, fourth postpone flags', () => {
     // "Later" with no time: Care Taker asks when, and "haan" agrees to the example (30 minutes).
     flow.reply(db, call, { text: 'baad mein' });
     if (call.stage === 'callbackWhen') flow.reply(db, call, { text: 'haan' });
+    if (call.stage === 'callbackWhen') flow.reply(db, call, { text: 'haan' });
   }
   assert.equal(slot.status, 'missed');
   assert.ok(db.flags.some((f) => f.slotId === slot.id && /Postponed/.test(f.reason)));
@@ -160,6 +161,9 @@ test('busy with no time asks when; okay to the example means 30 minutes, as said
   assert.equal(call.stage, 'callbackWhen', 'asks when, never takes the yes alone');
   assert.equal(call.turn.say.at(-1).lineId, 'askCallbackWhen');
   flow.reply(db, call, { text: 'ம் சரிங்க' });
+  assert.equal(call.turn.say.at(-1).lineId, 'askWhenFree', 'okay with no time: asks for the time once');
+  assert.match(call.turn.say.at(-1).en, /For example, say in 30 minutes/);
+  flow.reply(db, call, { text: 'ம் சரிங்க' });
   assert.equal(call.outcome, 'postponed');
   assert.equal((Date.parse(M.slot(db, call.slotId).due) - Date.parse(before)) / 60000, 30);
   assert.match(call.turn.say.find((l) => l.lineId === 'postponeOk').en, /in 30 minutes/);
@@ -181,4 +185,17 @@ test('no, I am busy at the good-time question, then a time said: that time is us
     assert.equal(call.outcome, 'postponed', code);
     assert.equal((Date.parse(M.slot(db, call.slotId).due) - Date.parse(before)) / 60000, minutes, code);
   }
+});
+
+test('a no to "when are you free?" means no call back: missed, and the nurse is told', () => {
+  const db = fresh();
+  const p = db.patients.find((x) => x.name.startsWith('Meena'));
+  p.lang = 'en';
+  const call = flow.answer(db, flow.startNext(db, p.id));
+  for (const t of ['yes', 'no', 'no']) flow.reply(db, call, { text: t });
+  assert.equal(call.stage, 'callbackWhen', 'a second no (said again in the pause) never ends the call');
+  flow.reply(db, call, { text: 'no' });
+  assert.equal(call.outcome, 'missed');
+  assert.ok(db.flags.some((f) => f.slotId === call.slotId && /did not want a call back/.test(f.reason)));
+  assert.equal(db.doseLogs.filter((l) => l.callId === call.id).length, 0);
 });

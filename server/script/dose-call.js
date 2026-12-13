@@ -14,7 +14,8 @@ const review = Object.fromEntries(ORDER.map((c) => [c, REVIEW]));
 // Voice style for the phone: a slightly slow pace, and no dead air between lines.
 // pauseSeconds 0: lines follow each other with no added gap (a long gap can sound like a dropped call).
 // modelSpeechTimeout: seconds of quiet that end a reply when a language uses its own speech model.
-const style = { pauseSeconds: 0, pace: 0.9, slowPace: 0.75, maxCallSeconds: 120, silenceSeconds: 6, modelSpeechTimeout: 2 };
+// modelSpeechTimeoutShort: the same, for a yes or no question, so the next question comes sooner.
+const style = { pauseSeconds: 0, pace: 0.9, slowPace: 0.75, maxCallSeconds: 120, silenceSeconds: 6, modelSpeechTimeout: 2, modelSpeechTimeoutShort: 1 };
 
 const lines = {
   // D1. Greeting: who is calling, and that it is an automated assistant. Never names the medicine.
@@ -87,19 +88,33 @@ const lines = {
     pa: "ਕੀ ਇੱਕ ਮਿੰਟ ਗੱਲ ਕਰਨ ਲਈ ਇਹ ਠੀਕ ਸਮਾਂ ਹੈ?",
     'or': "ଏକ ମିନିଟ କଥା ହେବା ପାଇଁ ଏହା ଠିକ ସମୟ କି?",
   },
-  // D2. Busy, or someone else answered.
+  // D2. Busy, later, or someone else answered: offer to reschedule, and ask for a time.
   askCallbackWhen: {
-    te: "పర్వాలేదు. నేను ఎప్పుడు మళ్ళీ కాల్ చేయాలి? ఉదాహరణకు, 30 నిమిషాల్లో.",
-    en: "No problem. When should I call back? For example, in 30 minutes.",
-    hi: "कोई बात नहीं. मैं कब फिर से कॉल करूँ? जैसे, 30 मिनट में.",
-    ta: "பரவாயில்லை. நான் எப்போது மீண்டும் அழைக்கட்டும்? உதாரணமாக, 30 நிமிடத்தில்.",
-    kn: "ಪರವಾಗಿಲ್ಲ. ನಾನು ಯಾವಾಗ ಮತ್ತೆ ಕರೆ ಮಾಡಲಿ? ಉದಾಹರಣೆಗೆ, 30 ನಿಮಿಷಗಳಲ್ಲಿ.",
-    ml: "കുഴപ്പമില്ല. ഞാൻ എപ്പോൾ വീണ്ടും വിളിക്കണം? ഉദാഹരണത്തിന്, 30 മിനിറ്റിനുള്ളിൽ.",
-    mr: "काही हरकत नाही. मी पुन्हा कधी फोन करू? उदाहरणार्थ, 30 मिनिटांनी.",
-    bn: "কোনো অসুবিধা নেই। আমি কখন আবার ফোন করব? যেমন, 30 মিনিট পরে।",
-    gu: "કોઈ વાંધો નહીં. હું ફરી ક્યારે ફોન કરું? જેમ કે, 30 મિનિટમાં.",
-    pa: "ਕੋਈ ਗੱਲ ਨਹੀਂ। ਮੈਂ ਦੁਬਾਰਾ ਕਦੋਂ ਫ਼ੋਨ ਕਰਾਂ? ਜਿਵੇਂ, 30 ਮਿੰਟ ਵਿੱਚ।",
-    'or': "କିଛି ଅସୁବିଧା ନାହିଁ। ମୁଁ ପୁଣି କେବେ ଫୋନ କରିବି? ଯେମିତି, 30 ମିନିଟ ପରେ।",
+    te: "సరే, ఈ కాల్‌ను వేరే సమయానికి మార్చనా? మీరు ఎప్పుడు ఖాళీగా ఉంటారో చెప్పండి.",
+    en: "Okay, can I reschedule this call? Let me know when you are free.",
+    hi: "ठीक है, क्या मैं यह कॉल बाद में करूँ? बताइए आप कब फ्री होंगे.",
+    ta: "சரி, இந்த அழைப்பை வேறு நேரத்திற்கு மாற்றட்டுமா? நீங்கள் எப்போது ஃப்ரீயாக இருப்பீர்கள் என்று சொல்லுங்கள்.",
+    kn: "ಸರಿ, ಈ ಕರೆಯನ್ನು ಬೇರೆ ಸಮಯಕ್ಕೆ ಬದಲಾಯಿಸಲೇ? ನೀವು ಯಾವಾಗ ಫ್ರೀ ಇರುತ್ತೀರಿ ಎಂದು ಹೇಳಿ.",
+    ml: "ശരി, ഈ കോൾ മറ്റൊരു സമയത്തേക്ക് മാറ്റട്ടേ? നിങ്ങൾ എപ്പോൾ ഫ്രീ ആകുമെന്ന് പറയൂ.",
+    mr: "ठीक आहे, हा कॉल दुसऱ्या वेळी करू का? तुम्ही कधी मोकळे असाल ते सांगा.",
+    bn: "ঠিক আছে, এই কলটা অন্য সময়ে করব? আপনি কখন ফ্রি থাকবেন বলুন।",
+    gu: "ઠીક છે, આ કૉલ બીજા સમયે કરું? તમે ક્યારે ફ્રી હશો તે કહો.",
+    pa: "ਠੀਕ ਹੈ, ਕੀ ਮੈਂ ਇਹ ਕਾਲ ਕਿਸੇ ਹੋਰ ਸਮੇਂ ਕਰਾਂ? ਦੱਸੋ ਤੁਸੀਂ ਕਦੋਂ ਫ੍ਰੀ ਹੋਵੋਗੇ।",
+    'or': "ଠିକ ଅଛି, ଏହି କଲ ଅନ୍ୟ ସମୟରେ କରିବି କି? ଆପଣ କେବେ ଫ୍ରି ରହିବେ କୁହନ୍ତୁ।",
+  },
+  // D2. After an "okay" with no time: ask for the time once, with an example.
+  askWhenFree: {
+    te: "మీరు ఎప్పుడు ఖాళీగా ఉంటారు? ఉదాహరణకు, 30 నిమిషాల్లో అని చెప్పండి.",
+    en: "When are you free? For example, say in 30 minutes.",
+    hi: "आप कब फ्री होंगे? जैसे, 30 मिनट बाद कहिए.",
+    ta: "நீங்கள் எப்போது ஃப்ரீயாக இருப்பீர்கள்? உதாரணமாக, 30 நிமிடத்தில் என்று சொல்லுங்கள்.",
+    kn: "ನೀವು ಯಾವಾಗ ಫ್ರೀ ಇರುತ್ತೀರಿ? ಉದಾಹರಣೆಗೆ, 30 ನಿಮಿಷದ ನಂತರ ಎಂದು ಹೇಳಿ.",
+    ml: "നിങ്ങൾ എപ്പോൾ ഫ്രീ ആകും? ഉദാഹരണത്തിന്, 30 മിനിറ്റ് കഴിഞ്ഞ് എന്ന് പറയൂ.",
+    mr: "तुम्ही कधी मोकळे असाल? उदाहरणार्थ, 30 मिनिटांनी असे सांगा.",
+    bn: "আপনি কখন ফ্রি থাকবেন? যেমন, 30 মিনিট পরে বলুন।",
+    gu: "તમે ક્યારે ફ્રી હશો? જેમ કે, 30 મિનિટ પછી એમ કહો.",
+    pa: "ਤੁਸੀਂ ਕਦੋਂ ਫ੍ਰੀ ਹੋਵੋਗੇ? ਜਿਵੇਂ, 30 ਮਿੰਟ ਬਾਅਦ ਕਹੋ।",
+    'or': "ଆପଣ କେବେ ଫ୍ରି ରହିବେ? ଯେମିତି, 30 ମିନିଟ ପରେ ବୋଲି କୁହନ୍ତୁ।",
   },
   // D2 and D3. Reschedule logged.
   postponeOk: {
