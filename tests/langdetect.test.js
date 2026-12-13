@@ -26,11 +26,13 @@ test('a call switches language when the patient answers in another one', () => {
   const p = db.patients.find((x) => x.name === 'Arjun');
   const call = flow.answer(db, flow.startNext(db, p.id));
   flow.reply(db, call, { text: 'நான் எடுத்துட்டேன்' });
-  assert.equal(p.lang, 'ta');
   assert.equal(call.lang, 'ta');
+  assert.equal(p.lang, 'hi', 'one reply moves the call, not yet the patient');
   assert.equal(call.stage, 'confirm');
   assert.equal(call.turn.say[0].lang, 'ta', 'read-back is now in Tamil');
   assert.ok(call.transcript.some((t) => t.who === 'system' && /switched from Hindi to Tamil/.test(t.text)));
+  flow.reply(db, call, { text: 'ஆமாம்' });
+  assert.equal(p.lang, 'ta', 'a second Tamil reply: Tamil for the next calls too');
 });
 
 test('naming a language re-asks the question in it without counting as unclear', () => {

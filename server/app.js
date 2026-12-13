@@ -469,7 +469,8 @@ function createApp() {
   const FINAL_STATUSES = ['completed', 'busy', 'no-answer', 'canceled', 'failed'];
   const HANGUP = '<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>';
   const twimlReply = async (res, c) => {
-    const L = lang.get(M.patient(db(), c.patientId).lang);
+    // The call's own language: it may have moved during the call before the patient's record did.
+    const L = lang.get(c.lang || M.patient(db(), c.patientId).lang);
     const { verbs, fellBack } = await phoneVoice.turnVerbs(c, L);
     if (fellBack && !c.voiceFallback) {
       await store.change(() => {
@@ -593,7 +594,7 @@ function createApp() {
   app.get('/api/twilio/audio', async (req, res) => {
     try {
       const c = call(db(), req.query.callId);
-      const audio = await phoneVoice.lineAudio(c, lang.get(M.patient(db(), c.patientId).lang), req.query);
+      const audio = await phoneVoice.lineAudio(c, lang.get(c.lang || M.patient(db(), c.patientId).lang), req.query);
       if (!audio) return res.status(404).end();
       res.type('audio/mpeg').send(audio);
     } catch (err) { res.status(404).end(); }

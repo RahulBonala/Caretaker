@@ -164,7 +164,8 @@ function ctx(db, call) {
   const p = M.patient(db, call.patientId);
   const s = M.slot(db, call.slotId);
   const rx = M.rxOf(db, s.prescriptionId);
-  return { p, s, rx, code: p.lang };
+  // The call's own language: it can move during the call before the patient's record does.
+  return { p, s, rx, code: call.lang || p.lang };
 }
 
 function say(db, call, lines, expect) {
@@ -480,22 +481,35 @@ function withPartOfDay(r, text, stage, clock) {
   return { ...r, intent: 'later', reason: undefined, partOfDay: part, minutes, minutesHeard: true };
 }
 
+// The new language becomes the patient's own, for this and every later call.
+function keepLanguage(db, call, p, code) {
+  call.langPending = null;
+  if (p.lang === code) return;
+  p.lang = code;
+  p.langChangedAt = db.clock;
+  note(call, db, `${lang.get(code).name} saved as the patient's language for the next calls`);
+}
+
 function reply(db, call, { text = '', confidence, silence = false, live = false, via = 'voice', understood = null } = {}) {
   if (call.status !== 'active') throw new FlowError('Call is not active');
   if (call.stage === 'keypad') throw new FlowError('Waiting for a key press');
   let { p, code } = ctx(db, call);
-  // The patient may answer in another language. Care Taker follows them, and remembers it.
+  // The patient may answer in another language. The call follows them at once. The patient's own
+  // language (and so their next calls) changes only when they ask for it by name, or answer in the
+  // new language a second time: one line said to someone nearby does not move every future call.
   let switched = false;
   if (!silence && text) {
     const d = detect(text, { current: code });
     if (shouldSwitch(d, code)) {
       const from = lang.get(code).name;
-      p.lang = d.lang;
-      p.langChangedAt = db.clock;
       call.lang = d.lang;
       code = d.lang;
       switched = true;
       note(call, db, `Language switched from ${from} to ${lang.get(d.lang).name} (${d.by === 'name' ? 'asked for it' : d.by === 'script' ? 'answered in its script' : 'answered in its words'})`);
+      if (d.by === 'name') keepLanguage(db, call, p, d.lang);
+      else call.langPending = d.lang;
+    } else if (call.langPending && d && d.lang === call.langPending && call.lang === call.langPending) {
+      keepLanguage(db, call, p, d.lang);
     }
   }
   const parsed = silence ? { text: '', heard: '', intent: 'unclear', reason: 'silence', confidence: null } : parse(text, { lang: code, confidence });

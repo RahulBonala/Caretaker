@@ -27,4 +27,8 @@ require('./helpers').intentSuite('hi', [
   ['अभी व्यस्त हूँ', 'later'],
   ['अभी फ्री नहीं हूँ', 'later'],
   ['abhi free nahi hoon', 'later'],
+  // Outside, away from home: ask when to call back (13 Dec, language switch on a call).
+  ['mai bahar hu', 'later'],
+  ['main bahar hoon', 'later'],
+  ['मैं बाहर हूँ', 'later'],
 ]);

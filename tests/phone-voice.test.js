@@ -536,11 +536,13 @@ test('every speech model in a language file is one Twilio accepts, with a langua
   const lang = require('../server/lang');
   const allowed = /^(default|numbers_and_commands|phone_call|experimental_conversations|experimental_utterances|googlev2_(long|short|telephony|telephony_short|chirp_3)|deepgram_nova-[23])$/;
   const withModel = lang.codes().filter((c) => lang.get(c).gather);
-  assert.deepEqual(withModel.sort(), ['bn', 'gu', 'kn', 'ml', 'mr', 'or', 'pa', 'ta']);
+  assert.deepEqual(withModel.sort(), ['bn', 'en', 'gu', 'kn', 'ml', 'mr', 'or', 'pa', 'ta']);
   for (const c of withModel) {
     const g = lang.get(c).gather;
     assert.match(g.speechModel, allowed, c);
-    assert.match(g.language, /^[a-z]{2}(-[A-Za-z]+)*$/, c);
+    // multi: one recognizer for English and Hindi together, Deepgram Nova-3 only.
+    assert.match(g.language, g.language === 'multi' ? /^multi$/ : /^[a-z]{2}(-[A-Za-z]+)*$/, c);
+    if (g.language === 'multi') assert.equal(g.speechModel, 'deepgram_nova-3', c);
   }
 });
 
@@ -557,4 +559,47 @@ test('no barge-in on spoken questions; a yes or no question waits one second, a 
   const when = (await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'இல்லை நான் பிஸியாக இருக்கிறேன்', Confidence: '0.9' })).xml;
   assert.match(when, /speechTimeout="2"/, 'a time takes longer to say');
   assert.match(when, /bargeIn="false"/);
+});
+
+// 13 Dec: a patient on an English call steps out and answers in Hindi. The English call listens for
+// English and Hindi together, so the Hindi is heard; the call goes on in Hindi; the patient's own
+// language changes only on a second Hindi reply, or at once when they name the language.
+test('an English call hears Hindi, moves to Hindi, and saves Hindi only on a second Hindi reply', async () => {
+  const meena = () => store.get().patients.find((x) => x.name.startsWith('Meena'));
+  meena().lang = 'en';
+  store.save();
+  const id = newCall('Meena');
+  const first = (await twilioPost(`/api/twilio/voice?callId=${id}`)).xml;
+  assert.match(first, /speechModel="deepgram_nova-3" bargeIn="false" language="multi"/, 'English and Hindi in one recognizer');
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'yes', Confidence: '0.9' });
+  const switched = (await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'मैं अभी बाहर हूँ, बाद में कॉल करो', Confidence: '0.9' })).xml;
+  let c = await callOf(id);
+  assert.equal(c.lang, 'hi', 'the call is in Hindi now');
+  assert.equal(c.turn.say.at(-1).lineId, 'askCallbackWhen', 'busy with no time: asks when');
+  assert.match(switched, /language="hi-IN"/, 'the next question listens in Hindi');
+  assert.doesNotMatch(switched, /speechModel=/, 'with the Hindi recognizer that works on live calls');
+  assert.equal(meena().lang, 'en', 'one Hindi line does not change the patient yet');
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'दस मिनट बाद कॉल करना', Confidence: '0.9' });
+  c = await callOf(id);
+  assert.equal(c.outcome, 'postponed');
+  assert.equal(meena().lang, 'hi', 'a second Hindi reply: Hindi from now on');
+  assert.ok(c.transcript.some((t) => /Hindi saved as the patient's language/.test(t.text || '')));
+});
+
+test('one Hindi line and then English keeps the patient in English; naming Hindi saves it at once', async () => {
+  const meena = () => store.get().patients.find((x) => x.name.startsWith('Meena'));
+  meena().lang = 'en';
+  store.save();
+  const id = newCall('Meena');
+  await twilioPost(`/api/twilio/voice?callId=${id}`);
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'haan main hi hoon, bolo', Confidence: '0.9' });
+  assert.equal((await callOf(id)).lang, 'hi');
+  assert.equal(meena().lang, 'en', 'not saved after one line');
+  const named = newCall('Meena');
+  await twilioPost(`/api/twilio/voice?callId=${named}`);
+  assert.equal((await callOf(named)).lang, 'en', 'the next call starts in the patient\'s own language');
+  await twilioPost(`/api/twilio/gather?callId=${named}`, { SpeechResult: 'Hindi mein baat karo', Confidence: '0.9' });
+  assert.equal(meena().lang, 'hi', 'asked for Hindi by name: saved at once');
+  meena().lang = 'ta';
+  store.save();
 });

@@ -23,4 +23,7 @@ require('./helpers').intentSuite('en', [
   ['yes but I am busy, call me after some time', 'later'],
   ['yeah this is me but I am outside, call me later', 'later'],
   ["I'm busy right now", 'later'],
+  // Outside, away from home: ask when to call back.
+  ['I am outside', 'later'],
+  ["I'm outside right now", 'later'],
 ]);

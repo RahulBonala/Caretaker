@@ -3,6 +3,10 @@
   "name": "English",
   "nativeName": "English",
   "speechCode": "en-IN",
+  "gather": {
+    "speechModel": "deepgram_nova-3",
+    "language": "multi"
+  },
   "reviewedByNativeSpeaker": false,
   "twilioVoice": "Google.en-IN-Standard-A",
   "slots": {
@@ -137,7 +141,9 @@
       "call me after",
       "call after",
       "call later",
-      "call me later"
+      "call me later",
+      "i am outside",
+      "im outside"
     ],
     "notTaken": [
       "not taken",

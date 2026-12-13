@@ -326,13 +326,17 @@ async function init(t) {
   await selectPatient(pid);
 }
 
+// The language on screen: an open call's own (it can move during the call before the patient's
+// record does), else the patient's record.
+const langNow = (p) => (call && call.status !== 'ended' && call.patientId === pid && call.lang) || (p && p.lang);
+
 function renderSelect() {
   const sel = el.querySelector('#ph-patient');
   fillSelect(sel, patients.map((p) => ({ value: p.id, disabled: !p.verified, label: `${p.name}${p.verified ? '' : ' (not verified yet)'}${p.callsStopped ? ' (calls stopped)' : ''}` })), pid);
   const langSel = el.querySelector('#ph-lang');
   if (langSel && cfg && cfg.langs && !langSel.matches(':focus')) {
     const p = patients.find((x) => x.id === pid);
-    const curLang = (p && p.lang) || (L && L.code) || 'en';
+    const curLang = langNow(p) || (L && L.code) || 'en';
     const lopts = cfg.langs.map((l) => `<option value="${esc(l.code)}">${esc(l.name)} (${esc(l.nativeName)})</option>`).join('');
     if (langSel.dataset.html !== lopts) { langSel.innerHTML = lopts; langSel.dataset.html = lopts; }
     if (langSel.value !== curLang) langSel.value = curLang;
@@ -383,8 +387,9 @@ export async function refresh() {
   if (t !== token || langBusy || gen !== writeGen) return;
   patients = fresh;
   const p = patients.find((x) => x.id === pid);
-  if (p && cfg && (!L || L.code !== p.lang)) {
-    L = cfg.langs.find((l) => l.code === p.lang) || cfg.langs[0];
+  const want = langNow(p);
+  if (p && cfg && want && (!L || L.code !== want)) {
+    L = cfg.langs.find((l) => l.code === want) || cfg.langs[0];
     lastTranscriptLen = -1;
   }
   renderSelect();
