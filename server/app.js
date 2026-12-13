@@ -301,10 +301,12 @@ function createApp() {
   const readByModel = async (callId, text) => {
     if (!text || !llm.liveOn()) return null;
     const c = db().calls.find((x) => x.id === callId);
-    if (!c || c.status !== 'active' || !['identity', 'consent', 'ask', 'takeNow', 'confirm'].includes(c.stage)) return null;
+    if (!c || c.status !== 'active' || !['identity', 'consent', 'ask', 'takeNow', 'confirm', 'callbackWhen'].includes(c.stage)) return null;
     const k = intents.parse(text, { lang: c.lang });
+    // At "when are you free" the model is asked only for a time the words did not give.
+    if (c.stage === 'callbackWhen' && (k.minutesHeard || !['unclear', 'later'].includes(k.intent))) return null;
     const words = (k.heard || '').split(' ').filter(Boolean).length;
-    if (k.intent !== 'unclear' && words < 5) return null;
+    if (k.intent !== 'unclear' && words < 5 && c.stage !== 'callbackWhen') return null;
     if (['unwell', 'doubleDose', 'optOut', 'wantPerson'].includes(k.intent)) return null;
     const s = M.slot(db(), c.slotId);
     const question = c.q ? lang.line('en', c.q.lineId, c.q.vars || {}).en : '';

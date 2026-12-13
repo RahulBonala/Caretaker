@@ -36,16 +36,30 @@ function langsFor(code) {
   return list;
 }
 
-const MINUTE_UNIT = '(?:min|mins|minute|minutes|minat|minit|nimish\\S*|nimid\\S*|मिनट\\S*|నిమిష\\S*|நிமி\\S*)';
-const HOUR_UNIT = '(?:hour|hours|hr|hrs|ghanta|ghante|ganta\\S*|gante\\S*|mani|घंट\\S*|గంట\\S*|மணி\\S*)';
+// Each language's own word for minutes and hours, and the English words as the Indian-language
+// recognisers write them in their own script ("आफ्टर 2 मिनिट्स", "2 మినిట్స్", "1 ऑवर").
+const MINUTE_UNIT = '(?:min|mins|minute|minutes|minat|minit|nimish\\S*|nimid\\S*|मिनट\\S*|मिनिट\\S*|నిమిష\\S*|మినిట\\S*|நிமி\\S*|மினிட\\S*|'
+  + 'ನಿಮಿಷ\\S*|ಮಿನಿಟ\\S*|মিনিট\\S*|મિનિટ\\S*|ਮਿੰਟ\\S*|ਮਿਨਟ\\S*|മിനിറ്റ\\S*|മിനുട്ട\\S*|ମିନିଟ\\S*)';
+const HOUR_UNIT = '(?:hour|hours|hr|hrs|ghanta|ghante|ganta\\S*|gante\\S*|mani|घंट\\S*|घण्ट\\S*|आवर\\S*|ऑवर\\S*|तास\\S*|గంట\\S*|అవర\\S*|'
+  + 'மணி\\S*|ಗಂಟೆ\\S*|ಅವರ್\\S*|ঘণ্টা\\S*|ঘন্টা\\S*|કલાક\\S*|ਘੰਟ\\S*|മണിക്കൂ\\S*|ଘଣ୍ଟ\\S*)';
+// "2 minutes ago", "10 मिनट पहले": a time past, never a time to call back.
+const PAST = /(?:^| )(?:ago|back|before|pehle|pahle|पहले|पहिले|आधी|ముందు|முன்பு|ಹಿಂದೆ|আগে|પહેલા|ਪਹਿਲਾਂ|മുമ്പ്|ପୂର୍ବରୁ)(?: |$)/;
 
 // "Call me in a minute" is honoured: 1 minute at least, 90 at most.
 function clamp(n) { return Math.min(90, Math.max(1, n)); }
 
-// Minutes heard in a reply, clamped to 1..90. Returns null when no time is mentioned.
-function extractMinutes(text, list) {
+// Minutes heard in a reply, clamped to 1..90, and whether a unit was said with them.
+// Returns null when no time is mentioned.
+function readMinutes(text, list) {
   // "in a minute" is one minute.
   let t = (' ' + normalize(text) + ' ').replace(/ an? (min|mins|minute) /g, ' 1 minute ');
+  // English number words in the language's script ("टू मिनिट्स"), only right before a unit:
+  // inside other words ("अटेन्ड", "जीवन") they are not numbers.
+  const unitNumbers = {};
+  for (const L of list) Object.assign(unitNumbers, L.unitNumbers || {});
+  for (const word of Object.keys(unitNumbers).sort((a, b) => b.length - a.length)) {
+    t = t.replace(new RegExp('(^| )' + normalize(word) + ' ?(?=' + MINUTE_UNIT + '|' + HOUR_UNIT + ')', 'g'), '$1' + unitNumbers[word] + ' ');
+  }
   const numbers = {};
   for (const L of list) Object.assign(numbers, L.numbers || {});
   // Longest phrases first, so "aadha ghanta" wins over "ghanta".
@@ -55,12 +69,16 @@ function extractMinutes(text, list) {
     else t = t.split(k).join(' ' + numbers[word] + ' ');
   }
   let m = t.match(new RegExp('(\\d{1,3})\\s*' + MINUTE_UNIT));
-  if (m) return clamp(Number(m[1]));
+  if (m) return { minutes: clamp(Number(m[1])), unit: true };
   m = t.match(new RegExp('(\\d{1,2})\\s*' + HOUR_UNIT));
-  if (m) return clamp(Number(m[1]) * 60);
+  if (m) return { minutes: clamp(Number(m[1]) * 60), unit: true };
   m = t.match(/(\d{1,3})/);
-  if (m && Number(m[1]) >= 5 && Number(m[1]) <= 180) return clamp(Number(m[1]));
+  if (m && Number(m[1]) >= 5 && Number(m[1]) <= 180) return { minutes: clamp(Number(m[1])), unit: false };
   return null;
+}
+function extractMinutes(text, list) {
+  const r = readMinutes(text, list);
+  return r ? r.minutes : null;
 }
 
 function parse(text, opts = {}) {
@@ -90,6 +108,10 @@ function parse(text, opts = {}) {
       }
     }
   }
+  // No keyword, but a number with a unit ("2 మినిట్స్", "आफ्टर 2 मिनिट्स"): a time to call back.
+  // A bare number is not enough, and a time past ("2 minutes ago") is not one.
+  const said = readMinutes(text, list);
+  if (said && said.unit && !PAST.test(heard)) return { ...base, intent: 'later', matched: 'time said', minutesHeard: true, minutes: said.minutes };
   return { ...base, intent: 'unclear', reason: 'no rule matched' };
 }
 

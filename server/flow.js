@@ -454,11 +454,17 @@ const MODEL_LABELS = new Set([...Object.keys(LABELS)]);
 function withModel(r, understood, stage) {
   if (!understood || !understood.intent || !MODEL_LABELS.has(understood.intent)) return r;
   const out = { ...r, english: understood.english || undefined, modelSaid: understood.intent, by: 'keywords' };
+  const modelMinutes = Number.isFinite(understood.minutes) && understood.minutes >= 1 ? Math.min(MAX_LATER_MINUTES, Math.round(understood.minutes)) : null;
+  // A time the model heard and the words did not ("in fifteen or so"): used for a later, and at
+  // "when are you free" only that, never a yes, a no or a taken.
+  const timeOnly = understood.intent === 'later' && modelMinutes && !r.minutesHeard && ['unclear', 'later'].includes(r.intent);
+  if (timeOnly && (stage === 'callbackWhen' || r.intent === 'later')) {
+    return { ...out, intent: 'later', by: understood.by || 'model', reason: undefined, minutes: modelMinutes, minutesHeard: true, minutesFromModel: true };
+  }
   if (understood.intent === 'unclear' || understood.intent === r.intent) return out;
   if (KEEP_KEYWORD.includes(r.intent)) return out;
   if (stage === 'confirm' && ['yes', 'taken', 'tookOtherTime', 'goAhead'].includes(understood.intent)) return out;
   if (['callbackWhen', 'reason', 'stopConfirm'].includes(stage)) return out;
-  const modelMinutes = Number.isFinite(understood.minutes) && understood.minutes >= 1 ? Math.min(MAX_LATER_MINUTES, Math.round(understood.minutes)) : null;
   const minutes = r.minutesHeard ? r.minutes : (modelMinutes || r.minutes || DEFAULT_MINUTES);
   return { ...out, intent: understood.intent, by: understood.by || 'model', reason: undefined, matched: undefined, minutes, minutesHeard: !!(r.minutesHeard || modelMinutes), minutesFromModel: !r.minutesHeard && !!modelMinutes };
 }
