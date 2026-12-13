@@ -22,4 +22,8 @@ require('./helpers').intentSuite('bn', [
   ["nah", "no"],
   ["হ্যাঁ", "yes"],
   ["thik ache", "yes"],
+  // Busy, not free, or after a while, said with or without a yes (live Tamil call, 13 Dec): never a plain yes.
+  ['হ্যাঁ কিন্তু আমি এখন ব্যস্ত', 'later'],
+  ['আমি বিজি আছি', 'later'],
+  ['এখন ফ্রি নেই', 'later'],
 ]);

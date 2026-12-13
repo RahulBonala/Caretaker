@@ -16,4 +16,10 @@ require('./helpers').intentSuite('ta', [
   // Fresh-eyes check, 12 Dec: the test scripts ask testers to type these in Latin letters.
   ['thalai suthuthu', 'unwell'], ['thala suthuthu', 'unwell'], ['aamaam', 'yes'],
   ['maathirai pottuten aana thalai suthuthu', 'unwell'],
+  // Busy, not free, or after a while, said with or without a yes (live Tamil call, 13 Dec): never a plain yes.
+  ['ஆமாம் பட் ஆனால் எனக்கு பிஸியாக இருக்கேன் கொஞ்சம் நாள் கழிச்சு நான் கால் பண்ணுங்கள்', 'later'],
+  ['இல்லை நான் பிஸியாக இருக்கிறேன்', 'later'],
+  ['ம் சரிங்க', 'yes'],
+  ['கொஞ்சம் கழித்து கூப்பிடுங்க', 'later'],
+  ['naan busy ah irukken', 'later'],
 ]);

@@ -24,4 +24,8 @@ require('./helpers').intentSuite('mr', [
   ["barobar", "yes"],
   // Found by the accuracy set: spoken short form.
   ["चक्कर येतंय", "unwell"],
+  // Busy, not free, or after a while, said with or without a yes (live Tamil call, 13 Dec): never a plain yes.
+  ['हो पण मी बिझी आहे', 'later'],
+  ['मी व्यस्त आहे', 'later'],
+  ['आता फ्री नाही', 'later'],
 ]);

@@ -104,12 +104,12 @@ test('the model may raise a reply to a safety one the keywords missed', () => {
   assert.equal(call.outcome, 'urgent');
 });
 
-test('a model "later" with no minutes heard uses the default wait', () => {
+test('a model "later" with no time named asks when, never guesses one', () => {
   const db = fresh();
   const call = ringAndAnswer(db, 'Meena');
   flow.reply(db, call, { text: 'abhi bahar hoon baad mein karo na', understood: { intent: 'later', by: 'gemini' } });
-  assert.equal(call.outcome, 'postponed');
-  assert.ok(!Number.isNaN(Date.parse(M.slot(db, call.slotId).due)));
+  assert.equal(call.stage, 'callbackWhen');
+  assert.equal(call.turn.say.at(-1).lineId, 'askCallbackWhen');
 });
 
 test('an unknown model label is ignored', () => {

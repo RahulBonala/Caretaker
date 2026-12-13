@@ -25,4 +25,8 @@ require('./helpers').intentSuite('kn', [
   // Found by the accuracy set: spoken short forms.
   ["ತಗೊಂಡೆ", "taken"],
   ["innu tagondilla", "notTaken"],
+  // Busy, not free, or after a while, said with or without a yes (live Tamil call, 13 Dec): never a plain yes.
+  ['ಹೌದು ಆದರೆ ನಾನು ಬ್ಯುಸಿ ಇದ್ದೀನಿ', 'later'],
+  ['ನಾನು ಬಿಜಿ', 'later'],
+  ['ಈಗ ಫ್ರೀ ಇಲ್ಲ', 'later'],
 ]);

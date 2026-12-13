@@ -19,4 +19,9 @@ require('./helpers').intentSuite('te', [
   // The one miss in the accuracy set: "wait a while and call". A while ago is still taken.
   ['konchem sepu aagi call cheyandi', 'later'], ['కొంచెం సేపు ఆగి కాల్ చేయండి', 'later'],
   ['konchem sepu mundu vesukunnanu', 'taken'],
+  // Busy, not free, or after a while, said with or without a yes (live Tamil call, 13 Dec): never a plain yes.
+  ['అవును కానీ నేను బిజీగా ఉన్నాను తర్వాత కాల్ చేయండి', 'later'],
+  ['నేను బిజీ', 'later'],
+  ['ఇప్పుడు ఖాళీ లేదు', 'later'],
+  ['ఫ్రీగా లేను', 'later'],
 ]);

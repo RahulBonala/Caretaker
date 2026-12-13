@@ -21,4 +21,10 @@ require('./helpers').intentSuite('hi', [
   ['हां जी, मैं वह टैबलेट दो ले लिया। थोड़ा चक्कर आ रहा है।', 'unwell'],
   // Off-script mentor reply, 13 Dec: a consent request.
   ['band karo ye calls', 'optOut'],
+  // Busy, not free, or after a while, said with or without a yes (live Tamil call, 13 Dec): never a plain yes.
+  ['हाँ लेकिन मैं अभी बिज़ी हूँ', 'later'],
+  ['मैं बिजी हूँ', 'later'],
+  ['अभी व्यस्त हूँ', 'later'],
+  ['अभी फ्री नहीं हूँ', 'later'],
+  ['abhi free nahi hoon', 'later'],
 ]);

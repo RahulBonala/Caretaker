@@ -17,6 +17,9 @@ const MAX_RINGS = 3;      // rings before a slot is missed
 const RETRY_MINUTES = 10; // simulated gap between rings
 const MAX_POSTPONES = 3;
 const OFFER_MINUTES = 20; // not taken yet: call back in 20 minutes
+// "When should I call back? For example, in 30 minutes." A yes to that question means the example.
+// Keep it the same as the number in the askCallbackWhen line.
+const WHEN_EXAMPLE_MINUTES = 30;
 const MAX_CALL_SECONDS = script.style.maxCallSeconds;
 
 class FlowError extends Error {}
@@ -356,6 +359,17 @@ function wrongPerson(db, call, r) {
   return finish(db, call, 'wrongPerson', [lang.line(code, 'wrongPerson')], { bye: false });
 }
 
+// "Call me later" with no time: ask when, never guess one. A wait asked for during the dose
+// question counts toward the limit of postpones; one asked for before it does not.
+function askWhen(db, call, prefix = [], { count } = {}) {
+  call.whenCounts = count !== undefined ? count : call.stage !== 'consent';
+  call.pendingTaken = null;
+  call.stage = 'callbackWhen';
+  call.unclear = 0;
+  return say(db, call, [...prefix, q(db, call, 'askCallbackWhen')], 'speech');
+}
+const laterNoTime = (r) => (r.intent === 'later' || r.intent === 'notEaten') && !r.minutesHeard;
+
 // A health question is never answered: the nurse gets it, and the call goes on.
 function healthQuestion(db, call, r) {
   const { s, code } = ctx(db, call);
@@ -509,10 +523,17 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
       words: call.stopWords, why: r.text || '(no reason given)', intent: 'stopped' });
     return finish(db, call, 'stopped', [lang.line(code, 'tellingTeam')]);
   }
+  // "When should I call back?" A time said is used as said ("in 1 minute", "at night"); a yes
+  // or "okay" agrees to the example in the question (30 minutes); anything else asks once more.
   if (call.stage === 'callbackWhen' && !silence) {
     if (['unwell', 'wantPerson', 'doubleDose'].includes(r.intent)) return urgent(db, call, r);
     if (r.intent === 'optOut') return optOut(db, call, r);
-    return postpone(db, call, r.minutes || OFFER_MINUTES, { count: false });
+    const count = !!call.whenCounts;
+    if (r.minutesHeard) return postpone(db, call, r.minutes, { count });
+    if (['yes', 'goAhead', 'later', 'notEaten'].includes(r.intent)) return postpone(db, call, WHEN_EXAMPLE_MINUTES, { count });
+    call.unclear += 1;
+    if (call.unclear >= 2) return postpone(db, call, WHEN_EXAMPLE_MINUTES, { count });
+    return say(db, call, [again(db, call)], 'speech');
   }
 
   // Only asked to change language: ask the same question again, now in that language.
@@ -540,8 +561,9 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
       call.stopWords = r.text;
       return say(db, call, [q(db, call, 'askWhyStopped')], 'speech');
     case 'someoneElse':
-      call.stage = 'callbackWhen';
-      return say(db, call, [q(db, call, 'askCallbackWhen')], 'speech');
+      if (r.minutesHeard) return postpone(db, call, r.minutes, { count: false });
+      // The patient is not on the line: this wait never counts as a postpone.
+      return askWhen(db, call, [], { count: false });
     default: break;
   }
 
@@ -561,8 +583,7 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
     if (r.intent === 'yes') return askDose(db, call);
     if (r.intent === 'no' || r.intent === 'later' || r.intent === 'notEaten') {
       if (r.intent !== 'no' && r.minutesHeard) return postpone(db, call, r.minutes, { count: false });
-      call.stage = 'callbackWhen';
-      return say(db, call, [q(db, call, 'askCallbackWhen')], 'speech');
+      return askWhen(db, call);
     }
   }
   if (call.stage === 'confirm') {
@@ -577,6 +598,7 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
         return logDose(db, call, `${call.pendingTaken.words} (did not know the tablet)`, via);
       }
     }
+    if (laterNoTime(r)) return askWhen(db, call);
     if (r.intent === 'notEaten' || r.intent === 'later') { call.pendingTaken = null; return postpone(db, call, r.minutes); }
     call.pendingTaken = null;
     // A no at the read-back: ask the dose question again.
@@ -589,7 +611,8 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
     if (r.intent === 'taken') return confirmStep(db, call, r.text);
     if (r.intent === 'tookOtherTime') return confirmStep(db, call, r.text, [], { otherTime: true, english: r.english });
     if (r.intent === 'yes') return postpone(db, call, OFFER_MINUTES);
-    if (r.intent === 'later' || r.intent === 'notEaten') return postpone(db, call, r.minutes || OFFER_MINUTES);
+    if (laterNoTime(r)) return askWhen(db, call);
+    if (r.intent === 'later' || r.intent === 'notEaten') return postpone(db, call, r.minutes);
     if (r.intent === 'no' || r.intent === 'notTaken') {
       const { s } = ctx(db, call);
       missSlot(db, s, 'Not taking this dose now');
@@ -602,6 +625,7 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
   if (r.intent === 'tookOtherTime') return confirmStep(db, call, r.text, [], { otherTime: true, english: r.english });
   // D3 (and a dose answer given early, at the identity or consent question).
   if (r.intent === 'taken' || (r.intent === 'yes' && call.stage === 'ask')) return confirmStep(db, call, r.text);
+  if (laterNoTime(r)) return askWhen(db, call);
   if (r.intent === 'notEaten' || r.intent === 'later') return postpone(db, call, r.minutes);
   if (r.intent === 'notTaken' || (r.intent === 'no' && call.stage === 'ask')) {
     call.stage = 'takeNow';

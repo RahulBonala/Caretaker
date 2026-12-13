@@ -88,7 +88,9 @@ test('later reschedules by the minutes heard, fourth postpone flags', () => {
   assert.equal(Date.parse(slot.due) - Date.parse(before), 30 * 60000);
   for (let i = 0; i < 3; i++) {
     call = flow.answer(db, flow.startNext(db, id));
+    // "Later" with no time: Care Taker asks when, and "haan" agrees to the example (30 minutes).
     flow.reply(db, call, { text: 'baad mein' });
+    if (call.stage === 'callbackWhen') flow.reply(db, call, { text: 'haan' });
   }
   assert.equal(slot.status, 'missed');
   assert.ok(db.flags.some((f) => f.slotId === slot.id && /Postponed/.test(f.reason)));
@@ -143,5 +145,40 @@ test('two tablets prescribed: took two is the dose, took it twice or again is a 
       assert.ok(db.flags.some((f) => f.callId === call.id || (f.slotId === call.slotId && f.intent === 'doubleDose')), `${text}: double dose flag raised`);
     }
     assert.equal(db.doseLogs.length, logs, `${text}: nothing logged`);
+  }
+});
+
+// Live Tamil call, 13 Dec. "Yes, but I am busy, call after a while" was heard as a plain yes, and
+// "mm, okay" to "For example, in 30 minutes" rescheduled the call to 20 minutes.
+test('busy with no time asks when; okay to the example means 30 minutes, as said (Tamil)', () => {
+  const db = fresh();
+  const p = db.patients.find((x) => x.name.startsWith('Meena'));
+  p.lang = 'ta';
+  const call = flow.answer(db, flow.startNext(db, p.id));
+  const before = db.clock;
+  flow.reply(db, call, { text: 'ஆமாம் பட் ஆனால் எனக்கு பிஸியாக இருக்கேன் கொஞ்சம் நாள் கழிச்சு நான் கால் பண்ணுங்கள்' });
+  assert.equal(call.stage, 'callbackWhen', 'asks when, never takes the yes alone');
+  assert.equal(call.turn.say.at(-1).lineId, 'askCallbackWhen');
+  flow.reply(db, call, { text: 'ம் சரிங்க' });
+  assert.equal(call.outcome, 'postponed');
+  assert.equal((Date.parse(M.slot(db, call.slotId).due) - Date.parse(before)) / 60000, 30);
+  assert.match(call.turn.say.find((l) => l.lineId === 'postponeOk').en, /in 30 minutes/);
+});
+
+test('no, I am busy at the good-time question, then a time said: that time is used', () => {
+  for (const [code, busy, when, minutes] of [['ta', 'இல்லை நான் பிஸியாக இருக்கிறேன்', '10 நிமிடம்', 10], ['en', 'no I am busy', 'call me in 1 minute', 1],
+    ['hi', 'नहीं, अभी बिज़ी हूँ', 'aadha ghanta baad', 30], ['te', 'లేదు బిజీగా ఉన్నాను', 'ఒక గంట తర్వాత', 60]]) {
+    const db = fresh();
+    const p = db.patients.find((x) => x.name.startsWith('Meena'));
+    p.lang = code;
+    const call = flow.answer(db, flow.startNext(db, p.id));
+    flow.reply(db, call, { text: code === 'ta' ? 'ஆமாம்' : code === 'hi' ? 'haan' : code === 'te' ? 'అవును' : 'yes' });
+    assert.equal(call.stage, 'consent', code);
+    flow.reply(db, call, { text: busy });
+    assert.equal(call.stage, 'callbackWhen', code);
+    const before = db.clock;
+    flow.reply(db, call, { text: when });
+    assert.equal(call.outcome, 'postponed', code);
+    assert.equal((Date.parse(M.slot(db, call.slotId).due) - Date.parse(before)) / 60000, minutes, code);
   }
 });

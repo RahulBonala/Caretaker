@@ -22,4 +22,8 @@ require('./helpers').intentSuite('pa', [
   ["ਨਾ", "no"],
   ["ਹਾਂ", "yes"],
   ["haanji", "yes"],
+  // Busy, not free, or after a while, said with or without a yes (live Tamil call, 13 Dec): never a plain yes.
+  ['ਹਾਂ ਪਰ ਮੈਂ ਬਿਜ਼ੀ ਹਾਂ', 'later'],
+  ['ਮੈਂ ਰੁੱਝਿਆ ਹੋਇਆ ਹਾਂ', 'later'],
+  ['ਹੁਣ ਫ੍ਰੀ ਨਹੀਂ ਹਾਂ', 'later'],
 ]);

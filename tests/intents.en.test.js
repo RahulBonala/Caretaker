@@ -19,4 +19,8 @@ require('./helpers').intentSuite('en', [
   ['my son will answer', 'someoneElse'],
   // A plain yes with "I will answer" must stay taken, not someone else.
   ['yes I took it, I will answer', 'taken'],
+  // Busy, not free, or after a while, said with or without a yes (live Tamil call, 13 Dec): never a plain yes.
+  ['yes but I am busy, call me after some time', 'later'],
+  ['yeah this is me but I am outside, call me later', 'later'],
+  ["I'm busy right now", 'later'],
 ]);
