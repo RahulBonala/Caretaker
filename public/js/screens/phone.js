@@ -685,7 +685,10 @@ function captionItems(c) {
       const t = x.patient;
       const conf = typeof t.confidence === 'number' ? ` (${t.confidence.toFixed(2)})` : '';
       const said = t.via === 'silence' ? '(silence)' : (t.text || '(silence)');
-      return `<li class="ct-caption ct-caption--patient"><span class="ct-caption__who">Patient</span><p>${esc(said)}</p><p class="ct-caption__en">Understood: ${esc(t.label || 'Unclear')}${esc(conf)}</p></li>`;
+      // The English gist and the model's name show when a language model read the reply.
+      const gist = t.english ? `<p class="ct-caption__en">In English: ${esc(t.english)}</p>` : '';
+      const by = t.by ? `, read by ${esc(t.by === 'chatgpt' ? 'ChatGPT' : t.by === 'gemini' ? 'Gemini' : t.by === 'claude' ? 'Claude' : t.by)}` : '';
+      return `<li class="ct-caption ct-caption--patient"><span class="ct-caption__who">Patient</span><p>${esc(said)}</p>${gist}<p class="ct-caption__en">Understood: ${esc(t.label || 'Unclear')}${esc(conf)}${by}</p></li>`;
     }
     const en = code !== 'en' ? `<p class="ct-caption__en">${esc(x.en.join(' '))}</p>` : '';
     return `<li class="ct-caption ct-caption--bot"><span class="ct-caption__who">Care Taker</span><p lang="${esc(code)}">${esc(x.text.join(' '))}</p>${en}</li>`;

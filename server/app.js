@@ -7,6 +7,7 @@ const store = require('./store');
 const T = require('./time');
 const M = require('./model');
 const flow = require('./flow');
+const intents = require('./intents');
 const lang = require('./lang');
 const { parseRx } = require('./rxparse');
 const { report, measures, courseStats } = require('./report');
@@ -294,10 +295,29 @@ function createApp() {
   };
   app.post('/api/calls/:id/answer', act((req, d) => flow.answer(d, onScreen(call(d, req.params.id)))));
   app.post('/api/calls/:id/decline', act((req, d) => flow.decline(d, onScreen(call(d, req.params.id)), (req.body || {}).reason || 'Declined')));
-  app.post('/api/calls/:id/reply', act((req, d) => {
+  // A long reply, or one the keyword rules could not read, is also read by a language model
+  // (Gemini, ChatGPT or Claude, whichever key is set). That happens before the store is changed,
+  // so a slow model never holds the store; after a short wait the keyword rules decide alone.
+  const readByModel = async (callId, text) => {
+    if (!text || !llm.liveOn()) return null;
+    const c = db().calls.find((x) => x.id === callId);
+    if (!c || c.status !== 'active' || !['identity', 'consent', 'ask', 'takeNow', 'confirm'].includes(c.stage)) return null;
+    const k = intents.parse(text, { lang: c.lang });
+    const words = (k.heard || '').split(' ').filter(Boolean).length;
+    if (k.intent !== 'unclear' && words < 5) return null;
+    if (['unwell', 'doubleDose', 'optOut', 'wantPerson'].includes(k.intent)) return null;
+    const s = M.slot(db(), c.slotId);
+    const question = c.q ? lang.line('en', c.q.lineId, c.q.vars || {}).en : '';
+    return llm.understand({ text, langName: lang.get(c.lang).name, question, slot: s ? s.slot : '', now: T.twelve(db().clock) });
+  };
+  app.post('/api/calls/:id/reply', async (req, res, next) => {
+    const b = req.body || {};
+    try { req.understood = b.silence ? null : await readByModel(req.params.id, String(b.text || '')); } catch { req.understood = null; }
+    next();
+  }, act((req, d) => {
     const b = req.body || {};
     return flow.reply(d, call(d, req.params.id), { text: String(b.text || ''), confidence: typeof b.confidence === 'number' ? b.confidence : undefined,
-      silence: !!b.silence, live: b.live === true, via: b.via === 'typed' ? 'typed' : 'voice' });
+      silence: !!b.silence, live: b.live === true, via: b.via === 'typed' ? 'typed' : 'voice', understood: req.understood });
   }));
   app.post('/api/calls/:id/key', act((req, d) => flow.key(d, call(d, req.params.id), (req.body || {}).key ?? null)));
   // End on the page's phone: a simulated call hangs up here; a real call is ended through Twilio.
@@ -491,6 +511,11 @@ function createApp() {
   app.post('/api/twilio/gather', twilioOnly, async (req, res) => {
     try {
       let stale = false;
+      const said = (req.body || {}).SpeechResult;
+      let understood = null;
+      if (said && !(req.body || {}).Digits && !req.query.silence) {
+        try { understood = await readByModel(req.query.callId, String(said)); } catch { understood = null; }
+      }
       const out = await store.change(() => {
         const c = call(db(), req.query.callId);
         const b = req.body || {};
@@ -504,7 +529,7 @@ function createApp() {
           if (lang.get(c.lang).gather && !['keypad', 'stopConfirm'].includes(c.stage)) c.plainSpeech = !c.plainSpeech;
           return ['keypad', 'stopConfirm'].includes(c.stage) ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
         }
-        return flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined, live: true });
+        return flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined, live: true, understood });
       });
       const b = req.body || {};
       console.log(`twilio gather call=${req.query.callId} lang=${out.lang || '-'} stt=${lang.get(out.lang).gather && !out.plainSpeech ? lang.get(out.lang).gather.speechModel : 'default'} digits=${b.Digits ? 'yes' : 'no'} speech=${b.SpeechResult ? 'yes' : 'no'}${b.Confidence ? ` confidence=${Number(b.Confidence).toFixed(2)}` : ''} stage=${out.stage}`);

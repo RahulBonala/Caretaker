@@ -116,11 +116,28 @@ function clearYes(r, code, { via = 'voice' } = {}) {
   return words.every((w) => ok.has(w));
 }
 
+// "I will take it at night": a part of the day named in a reply, in any of the languages or in
+// English as people mix it in. Only parts still ahead today: a call cannot be moved to the past.
+const PARTS_OF_DAY = {
+  night: ['night', 'tonight', 'nite', 'raat', 'raath', 'ratri', 'raatri', 'rathri', 'रात', 'नाइट', 'రాత్రి', 'నైట్', 'இரவு', 'ராத்திரி', 'நைட்',
+    'ರಾತ್ರಿ', 'ನೈಟ್', 'രാത്രി', 'നൈറ്റ്', 'रात्री', 'রাতে', 'রাত', 'নাইট', 'રાત્રે', 'રાતે', 'નાઇટ', 'ਰਾਤ', 'ਨਾਈਟ', 'ରାତି', 'ନାଇଟ'],
+  evening: ['evening', 'shaam', 'sham', 'saayantram', 'sayantram', 'शाम', 'ईवनिंग', 'సాయంత్రం', 'ఈవినింగ్', 'மாலை', 'ஈவினிங்', 'ಸಂಜೆ',
+    'വൈകുന്നേരം', 'संध्याकाळी', 'সন্ধ্যা', 'সন্ধ্যায়', 'સાંજે', 'ਸ਼ਾਮ', 'ସନ୍ଧ୍ୟା'],
+};
+const PART_TIMES = { evening: '18:30', night: '21:00' };
+function partOfDay(text) {
+  const heard = normalize(text);
+  if (!heard) return null;
+  for (const part of ['night', 'evening']) if (PARTS_OF_DAY[part].some((k) => contains(heard, k))) return part;
+  return null;
+}
+
 const LABELS = {
   unwell: 'Feels unwell', doubleDose: 'Double dose', optOut: 'Stop calls', wantPerson: 'Wants a person', someoneElse: 'Someone else answered',
   stopped: 'Stopped the medicine', notEaten: 'Not eaten yet', later: 'Call later', notTaken: 'Not taken',
   taken: 'Taken', no: 'No', yes: 'Yes', goAhead: 'Yes, go ahead', unclear: 'Unclear',
   wrongPerson: 'Wrong person', question: 'Health question', unsure: 'Not sure',
+  tookOtherTime: 'Took it at another time',
 };
 
 // "I took two": the number two in the words that matched, in the reply's language or English.
@@ -134,4 +151,4 @@ function saysTwo(r, code) {
   return words.some((w) => contains(m, w));
 }
 
-module.exports = { clearYes, TAKEN_MIN_CONFIDENCE, saysTwo, parse, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };
+module.exports = { partOfDay, PART_TIMES, PARTS_OF_DAY, clearYes, TAKEN_MIN_CONFIDENCE, saysTwo, parse, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };

@@ -135,7 +135,7 @@ export function callLine(t, code = 'en') {
     const sub = !isEn && t.en && t.en !== main ? `<span class="ct-phone__line-en">${esc(t.en)}</span>` : '';
     return `<p class="ct-phone__line ct-phone__line--bot" lang="${esc(code)}">${esc(main)}${sub}</p>`;
   }
-  return `<p class="ct-phone__line ct-phone__line--patient">${esc(t.text || '(silence)')}<span class="ct-phone__line-en">${esc(t.label || '')}</span></p>`;
+  return `<p class="ct-phone__line ct-phone__line--patient">${esc(t.text || '(silence)')}<span class="ct-phone__line-en">${esc(t.label || '')}${t.english ? `: ${esc(t.english)}` : ''}</span></p>`;
 }
 
 // Polled screens rewrite a node only when its markup changed, so hover, focus and scroll survive.

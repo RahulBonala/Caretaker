@@ -9,7 +9,7 @@
 const T = require('./time');
 const M = require('./model');
 const lang = require('./lang');
-const { parse, LABELS, saysTwo, clearYes } = require('./intents');
+const { parse, LABELS, saysTwo, clearYes, DEFAULT_MINUTES, partOfDay, PART_TIMES } = require('./intents');
 const script = require('./script/dose-call');
 const { detect, shouldSwitch } = require('./langdetect');
 
@@ -255,11 +255,12 @@ function askDose(db, call, prefix = []) {
 }
 
 // D4: confirm the tablet by its colour, shape, strip and box, or read the dose back.
-function confirmStep(db, call, words, prefix = []) {
+function confirmStep(db, call, words, prefix = [], { otherTime = false, english } = {}) {
   const { s, rx, code } = ctx(db, call);
   call.stage = 'confirm';
   call.unclear = 0;
-  call.pendingTaken = { at: db.clock, words };
+  call.pendingTaken = { at: db.clock, words, ...(otherTime ? { otherTime: true, english: english || null } : {}) };
+  if (otherTime) return say(db, call, [...prefix, q(db, call, 'readbackOtherTime', { slot: s.slot, count: tabletCount(rx) })], expectNow(call));
   const t = tabletVars(rx);
   if (t) return say(db, call, [...prefix, lang.line(code, 'justToBeSure'), q(db, call, 'tabletCheck', t)], expectNow(call));
   return say(db, call, [...prefix, q(db, call, 'readback', { slot: s.slot, at: db.clock, count: tabletCount(rx) })], expectNow(call));
@@ -277,7 +278,20 @@ function logDose(db, call, confirmWords, via, prefix = []) {
   });
   note(call, db, 'Logged: Taken (self reported)');
   const { p, rx } = ctx(db, call);
-  return finish(db, call, 'taken', [...prefix, lang.line(code, 'confirmed', { name: p.name.split(' ')[0], medicine: rx.medicine })]);
+  const done = lang.line(code, 'confirmed', { name: p.name.split(' ')[0], medicine: rx.medicine });
+  if (call.pendingTaken.otherTime) {
+    // Taken at another time than the schedule: logged as said, and the nurse checks the timing.
+    // Care Taker says nothing about whether that is all right: that is for the nurse.
+    db.doseLogs[db.doseLogs.length - 1].otherTime = true;
+    const sameDay = db.slots.filter((x) => x.patientId === s.patientId && x.id !== s.id && x.day === s.day && x.status === 'taken').map((x) => x.slot);
+    const gist = call.pendingTaken.english ? ` Said: "${call.pendingTaken.english}".` : '';
+    const also = sameDay.length ? ` Also logged as taken today: ${sameDay.join(', ')}.` : '';
+    M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'nurse', reason: `Took the ${s.slot} dose at another time than scheduled.${gist}${also}`,
+      words: call.pendingTaken.words || null, intent: 'tookOtherTime' });
+    note(call, db, 'Nurse told: dose taken at another time');
+    return finish(db, call, 'taken', [...prefix, done, lang.line(code, 'tellingTeam')]);
+  }
+  return finish(db, call, 'taken', [...prefix, done]);
 }
 
 function postpone(db, call, minutes, { count = true, lineId = 'postponeOk', prefix = [] } = {}) {
@@ -288,11 +302,23 @@ function postpone(db, call, minutes, { count = true, lineId = 'postponeOk', pref
   }
   if (count) s.postpones += 1;
   s.status = 'postponed';
+  s.scheduledDue = s.scheduledDue || s.due;
   s.due = T.addMinutes(db.clock, minutes);
   // Remembered so the call-back rings by itself when due, on a real phone if this call was one.
   s.callBack = { at: s.due, via: call.via === 'twilio' ? 'twilio' : 'browser' };
   note(call, db, `Rescheduled to ${T.twelve(s.due)}`);
-  return finish(db, call, 'postponed', [...prefix, lang.line(code, lineId, { minutes })]);
+  // Moved far from its time ("at night" for a lunch dose): the nurse checks the timing. Facts only.
+  const late = Math.round((Date.parse(s.due) - Date.parse(s.scheduledDue)) / 60000);
+  if (late > 120) {
+    const next = db.slots.filter((x) => x.patientId === s.patientId && x.id !== s.id && x.prescriptionId === s.prescriptionId
+      && (x.status === 'pending' || x.status === 'postponed') && x.due <= s.due).sort((a, b) => a.due.localeCompare(b.due))[0];
+    const clash = next ? ` That is at or after the next dose (${next.slot}, ${T.twelve(next.due)}).` : '';
+    M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'nurse',
+      reason: `Will take the ${s.slot} dose at about ${T.twelve(s.due)}, later than scheduled (${T.twelve(s.scheduledDue)}).${clash}`, intent: 'later' });
+  }
+  // A short wait is said in minutes; a longer one as a time of day: "tonight at 9:00 pm".
+  const said = minutes > 90 && lineId === 'postponeOk' ? lang.line(code, 'postponeAt', { at: s.due, ref: db.clock }) : lang.line(code, lineId, { minutes });
+  return finish(db, call, 'postponed', [...prefix, said]);
 }
 
 // A wrong dose, a different tablet, side effects or a wish to talk to a person: never logged as
@@ -401,7 +427,43 @@ function rightCount(db, call, r) {
 }
 
 // A spoken (or typed) reply.
-function reply(db, call, { text = '', confidence, silence = false, live = false, via = 'voice' } = {}) {
+// What a language model read in the reply (see adapters/llm.js), combined with the keyword rules.
+// The keyword rules keep the last word on safety: a model never turns "unwell", "stop calls" or a
+// wish for a nurse into anything else, and never says yes to the read-back. A model's "taken"
+// only leads to the read-back question, so a dose is still logged only after a spoken yes.
+const KEEP_KEYWORD = ['unwell', 'doubleDose', 'optOut', 'wantPerson', 'wrongPerson', 'stopped', 'question'];
+const MODEL_LABELS = new Set([...Object.keys(LABELS)]);
+function withModel(r, understood, stage) {
+  if (!understood || !understood.intent || !MODEL_LABELS.has(understood.intent)) return r;
+  const out = { ...r, english: understood.english || undefined, modelSaid: understood.intent, by: 'keywords' };
+  if (understood.intent === 'unclear' || understood.intent === r.intent) return out;
+  if (KEEP_KEYWORD.includes(r.intent)) return out;
+  if (stage === 'confirm' && ['yes', 'taken', 'tookOtherTime', 'goAhead'].includes(understood.intent)) return out;
+  if (['callbackWhen', 'reason', 'stopConfirm'].includes(stage)) return out;
+  const modelMinutes = Number.isFinite(understood.minutes) && understood.minutes >= 1 ? Math.min(MAX_LATER_MINUTES, Math.round(understood.minutes)) : null;
+  const minutes = r.minutesHeard ? r.minutes : (modelMinutes || r.minutes || DEFAULT_MINUTES);
+  return { ...out, intent: understood.intent, by: understood.by || 'model', reason: undefined, matched: undefined, minutes, minutesHeard: !!(r.minutesHeard || modelMinutes), minutesFromModel: !r.minutesHeard && !!modelMinutes };
+}
+
+// "I will take it at night", "నేను నైట్ తీసుకుంటాను", "मैं नाइट ले लूँगा": the call moves to that part
+// of the day. Minutes said in the reply ("in one hour") win over it. Never past the end of today.
+const MAX_LATER_MINUTES = 16 * 60;
+function minutesUntil(part, clock) {
+  const target = T.at(T.dateOf(clock), PART_TIMES[part]);
+  const diff = Math.round((Date.parse(target) - Date.parse(clock)) / 60000);
+  return diff >= 10 ? Math.min(MAX_LATER_MINUTES, diff) : null;
+}
+function withPartOfDay(r, text, stage, clock) {
+  if (!['consent', 'ask', 'takeNow', 'callbackWhen', 'confirm'].includes(stage)) return r;
+  if (!['unclear', 'later', 'notTaken', 'notEaten'].includes(r.intent) || r.reason === 'low confidence' || r.reason === 'silence') return r;
+  if (r.minutesHeard && !r.minutesFromModel && r.intent !== 'unclear') return r;
+  const part = partOfDay(text);
+  const minutes = part && minutesUntil(part, clock);
+  if (!minutes) return r;
+  return { ...r, intent: 'later', reason: undefined, partOfDay: part, minutes, minutesHeard: true };
+}
+
+function reply(db, call, { text = '', confidence, silence = false, live = false, via = 'voice', understood = null } = {}) {
   if (call.status !== 'active') throw new FlowError('Call is not active');
   if (call.stage === 'keypad') throw new FlowError('Waiting for a key press');
   let { p, code } = ctx(db, call);
@@ -419,13 +481,20 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
       note(call, db, `Language switched from ${from} to ${lang.get(d.lang).name} (${d.by === 'name' ? 'asked for it' : d.by === 'script' ? 'answered in its script' : 'answered in its words'})`);
     }
   }
-  const r = silence ? { text: '', heard: '', intent: 'unclear', reason: 'silence', confidence: null } : parse(text, { lang: code, confidence });
+  const parsed = silence ? { text: '', heard: '', intent: 'unclear', reason: 'silence', confidence: null } : parse(text, { lang: code, confidence });
+  // A model reading is used only when the recogniser was not unsure of the words.
+  const lowConfidence = parsed.reason === 'low confidence';
+  const r = silence || lowConfidence ? parsed : withPartOfDay(withModel(parsed, understood, call.stage), text, call.stage, db.clock);
   // A yes that would move toward "taken" must be a clear yes, heard with confidence. Anything
   // else ("yeah talk", or a yes the recogniser was unsure of) asks the question again.
+  // A model's reading of a long reply is not a yes by itself: it only leads to the read-back,
+  // where the clear yes is still needed.
+  const byModel = r.by && r.by !== 'keywords';
   const towardTaken = r.intent === 'taken' || (r.intent === 'yes' && ['ask', 'confirm'].includes(call.stage));
-  if (towardTaken && !clearYes(r, code, { via })) { r.intent = 'unclear'; r.reason = 'not a clear yes'; }
+  if (towardTaken && !(byModel && call.stage !== 'confirm') && !clearYes(r, code, { via })) { r.intent = 'unclear'; r.reason = 'not a clear yes'; }
   call.transcript.push({ who: 'patient', text: r.text, heard: r.heard, intent: r.intent, label: LABELS[r.intent],
-    minutes: r.minutes || null, confidence: r.confidence, reason: r.reason || null, via: silence ? 'silence' : via, at: db.clock });
+    minutes: r.minutes || null, confidence: r.confidence, reason: r.reason || null, via: silence ? 'silence' : via, at: db.clock,
+    english: r.english || undefined, by: byModel ? r.by : undefined });
 
   // After one press of 9, anything but a second 9 goes back to the question.
   if (call.stage === 'stopConfirm') {
@@ -518,6 +587,7 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
   // "Shall I call again in 20 minutes?" Yes: logged as later. No: missed, and the nurse is told.
   if (call.stage === 'takeNow') {
     if (r.intent === 'taken') return confirmStep(db, call, r.text);
+    if (r.intent === 'tookOtherTime') return confirmStep(db, call, r.text, [], { otherTime: true, english: r.english });
     if (r.intent === 'yes') return postpone(db, call, OFFER_MINUTES);
     if (r.intent === 'later' || r.intent === 'notEaten') return postpone(db, call, r.minutes || OFFER_MINUTES);
     if (r.intent === 'no' || r.intent === 'notTaken') {
@@ -528,6 +598,8 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
     }
     return say(db, call, [again(db, call)], expectNow(call));
   }
+  // "Not at lunch, I took it this morning": read back that the dose was taken at another time.
+  if (r.intent === 'tookOtherTime') return confirmStep(db, call, r.text, [], { otherTime: true, english: r.english });
   // D3 (and a dose answer given early, at the identity or consent question).
   if (r.intent === 'taken' || (r.intent === 'yes' && call.stage === 'ask')) return confirmStep(db, call, r.text);
   if (r.intent === 'notEaten' || r.intent === 'later') return postpone(db, call, r.minutes);
