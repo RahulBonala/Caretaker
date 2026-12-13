@@ -68,6 +68,9 @@ test('a phone call without Sarvam uses Twilio voice, and taken is logged only af
   assert.equal((await callOf(id)).stage, 'confirm', 'read back first');
   assert.match(r1.xml, /<Gather/);
   await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'haan', Confidence: '0.9' });
+  // Day 15 of the course: the weekly tablet count follows the logged dose.
+  assert.equal((await callOf(id)).stage, 'tabletCount');
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: '46 बची हैं', Confidence: '0.9' });
   const c = await callOf(id);
   assert.equal(c.outcome, 'taken');
 });

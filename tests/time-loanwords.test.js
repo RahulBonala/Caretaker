@@ -42,7 +42,7 @@ test('an English number word in Devanagari counts only right before a unit', () 
 });
 
 test('"2 minutes ago" is not a time to call back', () => {
-  for (const text of ['2 मिनिट्स पहले', '2 minit ago']) {
+  for (const text of ['2 मिनिट्स पहले', '2 minit ago', 'I took it 10 minutes ago', '10 मिनट पहले ले ली', 'took it an hour ago']) {
     const r = parse(text, { lang: 'hi' });
     assert.notEqual(r.intent, 'later', text);
   }

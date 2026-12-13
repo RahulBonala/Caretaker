@@ -132,4 +132,13 @@ module.exports = [
   ['hi', 'stop karo calls', 'optOut'],
   ['hi', 'please baad me call karo', 'later'],
   ['en', 'call me after lunch', 'later'],
+  // English as the Hindi, Telugu and Tamil recognisers write it, from real calls.
+  ['hi', 'नो आई एम योर ब्रदर अर्जुन वेंट आउटसाइड', 'someoneElse'],
+  ['hi', 'आफ्टर 2 मिनिट्स', 'later'],
+  ['hi', 'बाद में कॉल करो इन 2 मिनिट्स', 'later'],
+  ['hi', 'आई डिडंट टेक इट', 'notTaken'],
+  ['te', 'ఐ యామ్ బిజీ', 'later'],
+  ['te', 'నేను outside ఉన్నాను', 'later'],
+  ['ta', 'ஐ வாஸ் பிஸி', 'later'],
+  ['en', 'I took it 10 minutes ago', 'taken'],
 ];

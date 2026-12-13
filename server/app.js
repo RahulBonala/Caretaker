@@ -472,7 +472,8 @@ function createApp() {
   const HANGUP = '<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>';
   const twimlReply = async (res, c) => {
     // The call's own language: it may have moved during the call before the patient's record did.
-    const L = lang.get(c.lang || M.patient(db(), c.patientId).lang);
+    const p = M.patient(db(), c.patientId);
+    const L = lang.get(c.lang || p.lang);
     const { verbs, fellBack } = await phoneVoice.turnVerbs(c, L);
     if (fellBack && !c.voiceFallback) {
       await store.change(() => {
@@ -483,7 +484,8 @@ function createApp() {
         return x;
       });
     }
-    res.type('text/xml').send(twilio.twiml(c, L, verbs));
+    // Lines are said in the call's language; the reply is heard with listenLang (flow.js).
+    res.type('text/xml').send(twilio.twiml(c, lang.get(flow.listenLang(c, p)), verbs));
   };
   const twilioOnly = (req, res, next) => {
     const check = phoneVoice.checkRequest(req);
@@ -529,13 +531,14 @@ function createApp() {
         if (b.Digits) return flow.key(db(), c, b.Digits);
         if (req.query.silence || !b.SpeechResult) {
           // Silence may mean the speech model could not hear this language: switch recognizer for the next turn.
-          if (lang.get(c.lang).gather && !['keypad', 'stopConfirm'].includes(c.stage)) c.plainSpeech = !c.plainSpeech;
+          if (lang.get(flow.listenLang(c, M.patient(db(), c.patientId))).gather && !['keypad', 'stopConfirm'].includes(c.stage)) c.plainSpeech = !c.plainSpeech;
           return ['keypad', 'stopConfirm'].includes(c.stage) ? flow.key(db(), c, null) : flow.reply(db(), c, { silence: true, live: true });
         }
         return flow.reply(db(), c, { text: b.SpeechResult, confidence: b.Confidence ? Number(b.Confidence) : undefined, live: true, understood });
       });
       const b = req.body || {};
-      console.log(`twilio gather call=${req.query.callId} lang=${out.lang || '-'} stt=${lang.get(out.lang).gather && !out.plainSpeech ? lang.get(out.lang).gather.speechModel : 'default'} digits=${b.Digits ? 'yes' : 'no'} speech=${b.SpeechResult ? 'yes' : 'no'}${b.Confidence ? ` confidence=${Number(b.Confidence).toFixed(2)}` : ''} stage=${out.stage}`);
+      const heardIn = lang.get(flow.listenLang(out, M.patient(db(), out.patientId)));
+      console.log(`twilio gather call=${req.query.callId} lang=${out.lang || '-'} listen=${heardIn.code} stt=${heardIn.gather && !out.plainSpeech ? heardIn.gather.speechModel : 'default'} digits=${b.Digits ? 'yes' : 'no'} speech=${b.SpeechResult ? 'yes' : 'no'}${b.Confidence ? ` confidence=${Number(b.Confidence).toFixed(2)}` : ''} stage=${out.stage}`);
       if (stale) return res.type('text/xml').send(HANGUP);
       await twimlReply(res, out);
     } catch (err) {

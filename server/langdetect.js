@@ -3,9 +3,11 @@
 //   1. the patient names a language ("Tamil", "తెలుగు లో మాట్లాడండి"),
 //   2. the script the words are written in (Telugu, Tamil, Bengali ... Devanagari is Hindi or Marathi),
 //   3. romanised words that match one language's reply keywords ("vesukunnanu" is Telugu).
-// English mixed into an Indian language is normal, so English alone never switches a call away.
+// English mixed into an Indian language is normal, so English words alone never switch a call
+// away. A reply said wholly in English does, even when the recogniser wrote it in Devanagari or
+// Telugu script ("आफ्टर 2 मिनिट्स"): see saidInEnglish in intents.js.
 const langs = require('./lang');
-const { normalize, contains } = require('./intents');
+const { normalize, contains, saidInEnglish } = require('./intents');
 
 const SCRIPTS = [
   ['te', /[ఀ-౿]/g], ['ta', /[஀-௿]/g], ['kn', /[ಀ-೿]/g], ['ml', /[ഀ-ൿ]/g],
@@ -36,6 +38,8 @@ function detect(input, { current } = {}) {
     if ((L.aliases || []).some((a) => contains(text, a))) return { lang: L.code, by: 'name', confidence: 0.95 };
   }
 
+  if (current && current !== 'en' && saidInEnglish(raw, current)) return { lang: 'en', by: 'english', confidence: 0.8 };
+
   let best = null;
   for (const [code, re] of SCRIPTS) {
     const n = (raw.match(re) || []).length;
@@ -64,7 +68,7 @@ function detect(input, { current } = {}) {
 // Should a call in `current` move to the detected language?
 function shouldSwitch(d, current) {
   if (!d || d.lang === current) return false;
-  if (d.by === 'name') return true;
+  if (d.by === 'name' || d.by === 'english') return true;
   if (d.lang === 'en') return false; // English words inside an Indian language are normal
   return d.confidence >= 0.6;
 }

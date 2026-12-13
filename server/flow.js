@@ -9,7 +9,7 @@
 const T = require('./time');
 const M = require('./model');
 const lang = require('./lang');
-const { parse, LABELS, saysTwo, clearYes, DEFAULT_MINUTES, partOfDay, PART_TIMES } = require('./intents');
+const { parse, LABELS, saysTwo, clearYes, DEFAULT_MINUTES, partOfDay, PART_TIMES, readCount } = require('./intents');
 const script = require('./script/dose-call');
 const { detect, shouldSwitch } = require('./langdetect');
 
@@ -22,6 +22,7 @@ const OFFER_MINUTES = 20; // not taken yet: call back in 20 minutes
 // "When are you free? For example, say in 30 minutes." An "okay" to that question means the
 // example. Keep it the same as the number in the askWhenFree line.
 const WHEN_EXAMPLE_MINUTES = 30;
+const COUNT_EVERY_DAYS = 7; // the tablet count is asked about once a week (see tabletCountDue)
 const MAX_CALL_SECONDS = script.style.maxCallSeconds;
 
 class FlowError extends Error {}
@@ -120,6 +121,7 @@ function phoneEnded(db, call, report) {
   const r = typeof report === 'string' ? { status: report } : (report || {});
   const status = r.status || '';
   if (call.status === 'ended') return call;
+  if (call.doseLogged) return endAfterDose(db, call, 'Hung up after the dose was logged');
   const why = call.answered ? 'Hung up before confirming'
     : ({ busy: 'Declined on the phone', 'no-answer': 'Not answered on the phone', canceled: 'Call cancelled', failed: 'Call could not connect',
       // Twilio says the call was picked up, but our call script never reached it, so nothing was
@@ -212,6 +214,12 @@ function nextDoseLine(db, code, next) {
 
 function finish(db, call, outcome, lines, { bye = true } = {}) {
   const { p, code } = ctx(db, call);
+  // A dose already logged in this call stays the call's outcome; how it ended is noted.
+  if (call.doseLogged && outcome !== 'taken') {
+    note(call, db, `Ended as ${outcome}, after the dose was logged`);
+    call.endedAs = outcome;
+    outcome = 'taken';
+  }
   const next = p.callsStopped ? null : nextSlotFor(db, p.id);
   let close = [];
   if (bye && !p.callsStopped) {
@@ -297,7 +305,99 @@ function logDose(db, call, confirmWords, via, prefix = []) {
     note(call, db, 'Nurse told: dose taken at another time');
     return finish(db, call, 'taken', [...prefix, done, lang.line(code, 'tellingTeam')]);
   }
+  call.doseLogged = true;
+  if (tabletCountDue(db, call)) {
+    call.stage = 'tabletCount';
+    call.unclear = 0;
+    note(call, db, 'Weekly tablet count asked');
+    return say(db, call, [...prefix, done, q(db, call, 'askTabletsLeft', { medicine: rx.medicine })], 'speech');
+  }
   return finish(db, call, 'taken', [...prefix, done]);
+}
+
+// ---- the weekly tablet count ----------------------------------------------------------
+// Nobody sees a dose taken, so about once a week, after a dose is confirmed, the patient is asked
+// how many tablets are left. The count is checked against the doses logged. A count that does not
+// fit goes to the nurse; Care Taker never changes a log because of it, and never says a dose was
+// missed, only that it may have been. Not on a keypad call, which cannot say a number.
+function tabletCountDue(db, call) {
+  const { p, s, rx } = ctx(db, call);
+  if (call.keypadMode || p.callsStopped || !rx || rx.countAsk === false) return false;
+  if (rx.countAsk === 'next') return true; // the nurse asked for a count on the next call
+  const last = (rx.counts || []).at(-1);
+  const today = T.dateOf(db.clock);
+  if (last) return T.daysBetween(T.dateOf(last.at), today) >= COUNT_EVERY_DAYS;
+  return s.day > COUNT_EVERY_DAYS;
+}
+
+// The tablets that should be left, from the doses logged. Doses not logged as taken may or may
+// not have been taken, so the count is a range: from all of them taken to none of them.
+function countRange(db, rx) {
+  const per = tabletCount(rx);
+  const given = Number(rx.dispensed) || rx.days * rx.slots.length * per;
+  const due = db.slots.filter((x) => x.prescriptionId === rx.id && (x.status === 'taken' || (x.due <= db.clock && x.status !== 'cancelled')));
+  const taken = due.filter((x) => x.status === 'taken').length;
+  const unsure = due.length - taken;
+  return { given, per, taken, unsure, most: given - per * taken, least: Math.max(0, given - per * (taken + unsure)) };
+}
+
+function tabletCountReply(db, call, r, silence) {
+  const { p, s, rx, code } = ctx(db, call);
+  if (!silence && ['unwell', 'wantPerson', 'doubleDose'].includes(r.intent)) return urgent(db, call, r);
+  if (!silence && r.intent === 'optOut') return optOut(db, call, r);
+  const n = silence ? null : readCount(r.text, code);
+  const range = countRange(db, rx);
+  if (n === null || n > range.given) {
+    // Not a number, or more than were given: asked once more, then left. Never a guess.
+    call.unclear += 1;
+    if (call.unclear < 2 && r.intent !== 'unsure') return say(db, call, [again(db, call)], 'speech');
+    rx.counts = [...(rx.counts || []), { at: db.clock, left: null, words: r.text || null, callId: call.id }];
+    if (n !== null) M.addFlag(db, { patientId: p.id, slotId: s.id, type: 'nurse', reason: `Tablet count: said ${n} ${rx.medicine} left, more than the ${range.given} given. Please check.`, words: r.text || null, intent: 'tabletCount' });
+    note(call, db, 'Tablet count: no number heard');
+    return finish(db, call, 'taken', [lang.line(code, 'countOkay')]);
+  }
+  rx.counts = [...(rx.counts || []), { at: db.clock, left: n, most: range.most, least: range.least, words: r.text || null, callId: call.id }];
+  if (rx.countAsk === 'next') rx.countAsk = undefined;
+  const expected = range.most === range.least ? `${range.most}` : `${range.least} to ${range.most}`;
+  if (n > range.most) {
+    // More tablets left than the logs allow: a dose logged as taken may not have been.
+    const doses = Math.ceil((n - range.most) / range.per);
+    call.countFlag = { reason: `Tablet count: ${n} ${rx.medicine} left, expected ${expected} from the doses logged. About ${doses} dose${doses > 1 ? 's' : ''} logged as taken may have been missed.`, words: r.text || null };
+    note(call, db, `Tablet count: ${n} left, expected ${expected}`);
+    call.stage = 'countWhen';
+    return say(db, call, [q(db, call, 'countMissed', { count: doses })], 'speech');
+  }
+  if (n < range.least) {
+    // Fewer than the logs allow: extra doses, or tablets lost or shared. The nurse asks, not Care Taker.
+    M.addFlag(db, { patientId: p.id, slotId: s.id, type: 'nurse', reason: `Tablet count: ${n} ${rx.medicine} left, expected ${expected} from the doses logged. Fewer than expected: please check.`, words: r.text || null, intent: 'tabletCount' });
+    note(call, db, `Tablet count: ${n} left, expected ${expected}. Nurse told`);
+    return finish(db, call, 'taken', [lang.line(code, 'tellingTeam')]);
+  }
+  note(call, db, `Tablet count: ${n} left, matches the doses logged`);
+  return finish(db, call, 'taken', [lang.line(code, 'countMatches')]);
+}
+
+// "Do you remember when?" Whatever is said is written down for the nurse, as said.
+function countWhenReply(db, call, r, silence) {
+  const { p, s } = ctx(db, call);
+  const said = silence ? '(no answer)' : `"${r.english || r.text}"`;
+  M.addFlag(db, { patientId: p.id, slotId: s.id, type: 'nurse', reason: `${call.countFlag.reason} When asked when: ${said}.`, words: call.countFlag.words, intent: 'tabletCount' });
+  if (!silence && ['unwell', 'wantPerson', 'doubleDose'].includes(r.intent)) return urgent(db, call, r);
+  return finish(db, call, 'taken', [lang.line(ctx(db, call).code, 'tellingTeam')]);
+}
+
+// The call ended on the phone after the dose was logged: the dose stays logged.
+function endAfterDose(db, call, why) {
+  note(call, db, why);
+  if (call.stage === 'countWhen' && call.countFlag) {
+    const s = M.slot(db, call.slotId);
+    M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'nurse', reason: `${call.countFlag.reason} The call ended before they said when.`, words: call.countFlag.words, intent: 'tabletCount' });
+  }
+  call.status = 'ended';
+  call.stage = 'ended';
+  call.outcome = 'taken';
+  call.endedAt = db.clock;
+  return call;
 }
 
 function postpone(db, call, minutes, { count = true, lineId = 'postponeOk', prefix = [] } = {}) {
@@ -336,7 +436,7 @@ const URGENT_REASON = {
 };
 function urgent(db, call, r, prefix = []) {
   const { s, code } = ctx(db, call);
-  s.status = 'flagged';
+  if (!call.doseLogged) s.status = 'flagged'; // a dose already logged stays logged
   let reason = URGENT_REASON[r.intent] || 'Asked to talk to a person';
   if ((r.also || []).includes('doubleDose') && !rightCount(db, call, { matched: r.alsoMatched })) reason += '. Also says they took more than prescribed';
   M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'urgent', reason, words: r.text || null, intent: r.intent });
@@ -350,7 +450,7 @@ function optOut(db, call, r) {
   p.callsStopped = true;
   p.callsStoppedAt = db.clock;
   for (const x of db.slots) if (x.patientId === p.id && (x.status === 'pending' || x.status === 'postponed')) x.status = 'cancelled';
-  s.status = 'cancelled';
+  if (!call.doseLogged) s.status = 'cancelled';
   M.addFlag(db, { patientId: p.id, slotId: s.id, type: 'stoppedEarly', reason: 'Asked to stop the calls', words: r.text || null, intent: 'optOut' });
   return finish(db, call, 'optOut', [lang.line(code, 'optOut')]);
 }
@@ -416,6 +516,7 @@ function unreachable(db, call, why) {
 function timeUp(db, call) {
   if (call.status !== 'active') return call;
   const { s, code } = ctx(db, call);
+  if (call.doseLogged) return finish(db, call, 'taken', [lang.line(code, 'countOkay')]);
   missSlot(db, s, `Call reached ${MAX_CALL_SECONDS / 60} minutes`);
   return finish(db, call, 'missed', [lang.line(code, 'timeUp')]);
 }
@@ -424,6 +525,7 @@ function timeUp(db, call) {
 function hangUp(db, call) {
   if (call.status === 'ended') return call;
   if (call.status === 'ringing') return decline(db, call, 'Declined');
+  if (call.doseLogged) return endAfterDose(db, call, 'Hung up after the dose was logged');
   const why = 'Hung up before confirming';
   note(call, db, why);
   missSlot(db, M.slot(db, call.slotId), why);
@@ -487,6 +589,15 @@ function withPartOfDay(r, text, stage, clock) {
   return { ...r, intent: 'later', reason: undefined, partOfDay: part, minutes, minutesHeard: true };
 }
 
+// The recogniser a turn listens with. A patient whose own language is Indian and who moved into
+// English is still heard with their own language's recogniser: it writes English words in its
+// script, which Care Taker reads back as English, and it still hears them if they move back.
+// An English recogniser cannot hear Telugu or Tamil at all.
+function listenLang(call, p) {
+  const speaking = call.lang || p.lang;
+  return speaking === 'en' && p.lang !== 'en' ? p.lang : speaking;
+}
+
 // The new language becomes the patient's own, for this and every later call.
 function keepLanguage(db, call, p, code) {
   call.langPending = null;
@@ -511,9 +622,12 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
       call.lang = d.lang;
       code = d.lang;
       switched = true;
-      note(call, db, `Language switched from ${from} to ${lang.get(d.lang).name} (${d.by === 'name' ? 'asked for it' : d.by === 'script' ? 'answered in its script' : 'answered in its words'})`);
+      note(call, db, `Language switched from ${from} to ${lang.get(d.lang).name} (${d.by === 'name' ? 'asked for it' : d.by === 'english' ? 'answered in English' : d.by === 'script' ? 'answered in its script' : 'answered in its words'})`);
       if (d.by === 'name') keepLanguage(db, call, p, d.lang);
-      else call.langPending = d.lang;
+      // English said on an Indian-language call is for this call only: people move into English
+      // and back all the time. Only asking for English by name changes the next calls.
+      else if (d.lang !== 'en') call.langPending = d.lang;
+      else call.langPending = null;
     } else if (call.langPending && d && d.lang === call.langPending && call.lang === call.langPending) {
       keepLanguage(db, call, p, d.lang);
     }
@@ -533,6 +647,8 @@ function reply(db, call, { text = '', confidence, silence = false, live = false,
     minutes: r.minutes || null, confidence: r.confidence, reason: r.reason || null, via: silence ? 'silence' : via, at: db.clock,
     english: r.english || undefined, by: byModel ? r.by : undefined });
 
+  if (call.stage === 'tabletCount') return tabletCountReply(db, call, r, silence);
+  if (call.stage === 'countWhen') return countWhenReply(db, call, r, silence);
   // After one press of 9, anything but a second 9 goes back to the question.
   if (call.stage === 'stopConfirm') {
     resumeFromStop(call);
@@ -688,6 +804,11 @@ function key(db, call, k) {
     return unreachable(db, call, 'Unreachable: no reply by voice or keypad');
   }
   k = String(k);
+  // A key at the tablet count: one key cannot say how many are left, so the count is left there.
+  if (['tabletCount', 'countWhen'].includes(call.stage) && k !== '3' && k !== '9') {
+    if (call.stage === 'countWhen') return countWhenReply(db, call, { text: `Pressed ${k}` }, true);
+    return finish(db, call, 'taken', [lang.line(code, 'countOkay')]);
+  }
   if (k === '9') {
     if (call.stage === 'stopConfirm') return optOut(db, call, { text: 'Pressed 9 twice' });
     call.stopFrom = call.stage;
@@ -719,4 +840,4 @@ function key(db, call, k) {
   throw new FlowError(`Key ${k} does nothing here`);
 }
 
-module.exports = { tabletVars, startNext, dueCallbacks, startCallBack, callBackNotPlaced, decline, phoneEnded, answer, reply, key, timeUp, hangUp, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES, OFFER_MINUTES, MAX_CALL_SECONDS };
+module.exports = { listenLang, tabletVars, startNext, dueCallbacks, startCallBack, callBackNotPlaced, decline, phoneEnded, answer, reply, key, timeUp, hangUp, nextSlotFor, activeCall, FlowError, MAX_RINGS, MAX_POSTPONES, RETRY_MINUTES, OFFER_MINUTES, MAX_CALL_SECONDS };
