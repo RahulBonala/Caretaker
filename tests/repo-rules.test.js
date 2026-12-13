@@ -7,9 +7,11 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('vercel.json pins region to bom1', () => {
+// The functions run next to the shared store (Upstash, iad1) and Twilio's call servers (us1):
+// a call turn makes several store round trips, so the store's region matters more than the patient's.
+test('vercel.json pins the functions to iad1, next to the shared store and Twilio', () => {
   const vercel = JSON.parse(read('vercel.json'));
-  assert.deepEqual(vercel.regions, ['bom1']);
+  assert.deepEqual(vercel.regions, ['iad1']);
 });
 
 test('tokens.css defines motion duration and stagger tokens', () => {

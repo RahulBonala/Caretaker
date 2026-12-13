@@ -74,6 +74,15 @@ function validRequest(req) { return checkRequest(req).ok; }
 function lineToken(callId, seq, i) {
   return crypto.createHmac('sha256', process.env.TWILIO_AUTH_TOKEN || '').update(`${callId}:${seq}:${i}`).digest('hex').slice(0, 24);
 }
+// The same for a line's own address: only a link this server gave out plays.
+function voiceToken(key) {
+  return crypto.createHmac('sha256', process.env.TWILIO_AUTH_TOKEN || '').update(`voice:${key}`).digest('hex').slice(0, 24);
+}
+function validVoiceToken(key, token) {
+  const a = Buffer.from(String(token || ''));
+  const b = Buffer.from(voiceToken(key));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 function validLineToken(callId, seq, i, token) {
   const a = Buffer.from(String(token || ''));
   const b = Buffer.from(lineToken(callId, seq, i));
@@ -108,9 +117,11 @@ async function turnVerbs(call, langInfo, { waitMs = TTS_WAIT_MS } = {}) {
     if (clip) return `<Play>${esc(clip)}</Play>`;
     if (!has('SARVAM_API_KEY')) return twilioSay(l);
     try {
-      await within(sarvam.tts(l.text, langInfo.speechCode, { pace: paceOf(l) }), waitMs);
-      const q = `callId=${encodeURIComponent(call.id)}&seq=${call.turn.seq}&i=${i}&t=${lineToken(call.id, call.turn.seq, i)}`;
-      return `<Play>${esc(`${base()}/api/twilio/audio?${q}`)}</Play>`;
+      const out = await within(sarvam.tts(l.text, langInfo.speechCode, { pace: paceOf(l) }), waitMs);
+      // The line's own address (no call state to load), which Twilio and the CDN may keep.
+      const key = sarvam.voiceKey(l.text, langInfo.speechCode, { pace: paceOf(l) });
+      sarvam.keep(key, out);
+      return `<Play>${esc(`${base()}/api/twilio/line/${key}.mp3?t=${voiceToken(key)}`)}</Play>`;
     } catch (err) {
       fellBack = err.message;
       return twilioSay(l);
@@ -119,7 +130,15 @@ async function turnVerbs(call, langInfo, { waitMs = TTS_WAIT_MS } = {}) {
   return { verbs: verbs.join(PAUSE()), fellBack };
 }
 
-// The mp3 for one line of the current turn, for Twilio's <Play>.
+// The mp3 for a line's own address, or null. Never loads the call state.
+async function voiceLine(key, token) {
+  if (!/^[0-9a-f]{40}$/.test(String(key)) || !validVoiceToken(key, token)) return null;
+  const out = await sarvam.byVoiceKey(key);
+  return out && out.audio ? Buffer.from(out.audio, 'base64') : null;
+}
+
+// The mp3 for one line of the current turn, for Twilio's <Play> (links given out before the
+// line addresses above; kept so a call in progress during an update still plays).
 async function lineAudio(call, langInfo, { seq, i, t }) {
   if (!call.turn || String(call.turn.seq) !== String(seq)) return null;
   if (!validLineToken(call.id, call.turn.seq, Number(i), t)) return null;
@@ -129,4 +148,4 @@ async function lineAudio(call, langInfo, { seq, i, t }) {
   return Buffer.from(out.audio, 'base64');
 }
 
-module.exports = { sayVerb, PAUSE, publicBase, callToken, signature, signatureFromPairs, checkRequest, validRequest, lineToken, validLineToken, turnVerbs, lineAudio };
+module.exports = { sayVerb, PAUSE, publicBase, callToken, signature, signatureFromPairs, checkRequest, validRequest, lineToken, validLineToken, turnVerbs, lineAudio, voiceLine, voiceToken };

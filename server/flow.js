@@ -390,7 +390,7 @@ function countWhenReply(db, call, r, silence) {
 }
 
 // A tablet count flag for the nurse: the numbers, the patient's words, and words the nurse can
-// use on the call back. Care Taker never says "you missed" itself; the nurse, who can ask, may.
+// use on the call back. Neither the call nor the nurse's line says "you missed": a count can be wrong.
 function countFlag(db, s, rx, range, n, kind, words, reason, say, extra = {}) {
   return M.addFlag(db, { patientId: s.patientId, slotId: s.id, type: 'tabletCount', intent: 'tabletCount', reason, words: words || null, say,
     count: { left: n, least: range.least, most: range.most, given: range.given, taken: range.taken, unsure: range.unsure, per: range.per, kind, ...extra } });
@@ -398,10 +398,10 @@ function countFlag(db, s, rx, range, n, kind, words, reason, say, extra = {}) {
 function moreFlag(db, call, s, rx, when, ended = '') {
   const f = call.countFlag;
   const range = countRange(db, rx);
-  const doses = f.doses === 1 ? 'one dose' : `${f.doses} doses`;
+  const doses = f.doses === 1 ? 'one dose may have been' : `${f.doses} doses may have been`;
   return countFlag(db, s, rx, { ...range, least: f.least ?? range.least, most: f.most ?? range.most }, f.n, 'more', f.words,
     `${f.reason}${ended ? ` ${ended}` : ''}`,
-    `As per our calculation, you missed ${doses}. Can you tell me when?`, { doses: f.doses, when });
+    `As per our calculation, ${doses} missed. Can you tell me when?`, { doses: f.doses, when });
 }
 
 // The call ended on the phone after the dose was logged: the dose stays logged.

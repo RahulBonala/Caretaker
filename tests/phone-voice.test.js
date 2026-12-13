@@ -110,9 +110,18 @@ test('with Sarvam, lines play the natural voice through signed audio links', asy
     assert.ok(!/<Say/.test(ans.xml));
     const u = new URL(links[0]);
     assert.equal(u.origin, process.env.PUBLIC_URL);
+    assert.match(u.pathname, /^\/api\/twilio\/line\/[0-9a-f]{40}\.mp3$/, 'each line has its own address, no call state needed');
     const audio = await fetch(base + u.pathname + u.search);
     assert.equal(audio.status, 200);
     assert.equal(audio.headers.get('content-type'), 'audio/mpeg');
+    assert.match(audio.headers.get('cache-control'), /immutable/, 'Twilio and the CDN may keep the sound');
+    assert.equal(Buffer.from(await audio.arrayBuffer()).toString(), 'mp3-bytes');
+    // The same words on another call have the same address, so Twilio fetches them once.
+    const again = await twilioPost(`/api/twilio/voice?callId=${newCall('Lakshmi')}`);
+    const links2 = [...again.xml.matchAll(/<Play>([^<]+)<\/Play>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+    assert.equal(links2[0], links[0]);
+    const other = await fetch(base + u.pathname.replace(/[0-9a-f]{40}/, 'a'.repeat(40)) + u.search);
+    assert.equal(other.status, 404, 'a token is good for its own line only');
     const wrong = await fetch(base + u.pathname + u.search.replace(/t=[0-9a-f]+/, 't=000000000000000000000000'));
     assert.equal(wrong.status, 404, 'a link without the right token plays nothing');
   } finally {

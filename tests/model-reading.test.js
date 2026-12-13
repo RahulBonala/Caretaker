@@ -237,3 +237,50 @@ test('the model gives minutes only for later', () => {
   assert.equal(llm.read('{"label":"taken","minutes":450}').minutes, undefined);
   assert.equal(llm.read('{"label":"later","minutes":99999}').minutes, undefined);
 });
+
+test('on a live call all models together get a short budget, then the keyword rules decide', async () => {
+  const saved = { g: process.env.GEMINI_API_KEY, o: process.env.OPENAI_API_KEY, l: process.env.LLM_API_KEY, f: global.fetch };
+  try {
+    process.env.GEMINI_API_KEY = 'test-g';
+    process.env.OPENAI_API_KEY = 'test-o';
+    delete process.env.LLM_API_KEY;
+    const asked = [];
+    global.fetch = (url, opts) => new Promise((resolve, reject) => {
+      asked.push(String(url));
+      opts.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+    });
+    const t0 = Date.now();
+    assert.equal(await llm.understand({ text: 'x' }, { budgetMs: 400 }), null);
+    const took = Date.now() - t0;
+    assert.ok(took < 900, `gave up after ${took} ms`);
+    assert.equal(asked.length, 1, 'no time left for a second model');
+  } finally {
+    for (const [k, v] of [['GEMINI_API_KEY', saved.g], ['OPENAI_API_KEY', saved.o], ['LLM_API_KEY', saved.l]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    global.fetch = saved.f;
+  }
+});
+
+test('Gemini is asked without thinking, and asked again plainly if it refuses that setting', async () => {
+  const saved = { g: process.env.GEMINI_API_KEY, o: process.env.OPENAI_API_KEY, l: process.env.LLM_API_KEY, f: global.fetch };
+  try {
+    process.env.GEMINI_API_KEY = 'test-g';
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.LLM_API_KEY;
+    const bodies = [];
+    global.fetch = async (url, opts) => {
+      const b = JSON.parse(opts.body);
+      bodies.push(b);
+      if (b.generationConfig.thinkingConfig) return { ok: false, status: 400, json: async () => ({}) };
+      return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"label":"notTaken","english":"not yet"}' }] } }] }) };
+    };
+    const out = await llm.understand({ text: 'x' }, { budgetMs: 2000 });
+    assert.equal(out.intent, 'notTaken');
+    assert.deepEqual(bodies[0].generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.equal(bodies[1].generationConfig.thinkingConfig, undefined);
+    await llm.understand({ text: 'y' });
+    assert.equal(bodies.length, 3, 'the refused setting is not sent again');
+  } finally {
+    for (const [k, v] of [['GEMINI_API_KEY', saved.g], ['OPENAI_API_KEY', saved.o], ['LLM_API_KEY', saved.l]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    global.fetch = saved.f;
+  }
+});

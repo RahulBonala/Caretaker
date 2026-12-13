@@ -58,6 +58,17 @@ function createApp() {
 
   const db = () => store.get();
   // Shared mode: each /api request works on its own copy of the state, loaded fresh (see store.js).
+  // A spoken line for a real call, by its own address. Before the shared store on purpose: no call
+  // state is loaded, so Twilio starts playing sooner. The same words always have the same address,
+  // so Twilio and the CDN may keep the sound for a year.
+  app.get('/api/twilio/line/:key.mp3', async (req, res) => {
+    try {
+      const audio = await phoneVoice.voiceLine(req.params.key, req.query.t);
+      if (!audio) return res.status(404).end();
+      res.set('cache-control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+      res.type('audio/mpeg').send(audio);
+    } catch { res.status(404).end(); }
+  });
   app.use('/api', store.middleware());
 
   // Wraps a mutating handler: run, save, reply. Errors become 400 (or 503 for "key not set").
@@ -331,7 +342,7 @@ function createApp() {
     if (['unwell', 'doubleDose', 'optOut', 'wantPerson'].includes(k.intent)) return null;
     const s = M.slot(db(), c.slotId);
     const question = c.q ? lang.line('en', c.q.lineId, c.q.vars || {}).en : '';
-    return llm.understand({ text, langName: lang.get(c.lang).name, question, slot: s ? s.slot : '', now: T.twelve(db().clock) });
+    return llm.understand({ text, langName: lang.get(c.lang).name, question, slot: s ? s.slot : '', now: T.twelve(db().clock) }, { budgetMs: llm.LIVE_BUDGET_MS });
   };
   app.post('/api/calls/:id/reply', async (req, res, next) => {
     const b = req.body || {};

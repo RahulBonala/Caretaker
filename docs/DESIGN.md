@@ -174,7 +174,7 @@ A list beside the phone, one `ct-caption` bubble per turn: `--bot` (Care Taker, 
 </li>
 ```
 
-A Tablet count flag (`tabletCount`, marigold "later" status) adds a `ct-dl` with the numbers (said left, expected range, what it was worked out from, when the patient says they missed) and a `ct-notice` headed "On the call back:" with a line the nurse can say. The call itself never says it; the nurse, who can ask, may.
+A Tablet count flag (`tabletCount`, marigold "later" status) adds a `ct-dl` with the numbers (said left, expected range, what it was worked out from, when the patient says they missed) and a `ct-notice` headed "On the call back:" with a line the nurse can say ("As per our calculation, one dose may have been missed. Can you tell me when?"). Neither the call nor the line says "you missed".
 
 ### `ct-metric`
 ```html

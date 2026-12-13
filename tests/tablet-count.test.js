@@ -81,18 +81,18 @@ test('more tablets left than logged: asked when, the nurse is told, no log chang
   assert.match(f.reason, /About 2 doses logged as taken may have been missed/);
   assert.equal(f.count.when, 'परसों रात भूल गया था', 'their answer to "when", as said');
   assert.deepEqual([f.count.left, f.count.least, f.count.most, f.count.given, f.count.doses, f.count.kind], [48, 45, 46, 60, 2, 'more']);
-  assert.equal(f.say, 'As per our calculation, you missed 2 doses. Can you tell me when?', 'words for the nurse to use');
+  assert.equal(f.say, 'As per our calculation, 2 doses may have been missed. Can you tell me when?', 'words for the nurse to use');
   assert.equal(ctx.db.doseLogs.length, logs, 'no log removed');
   assert.equal(ctx.db.slots.filter((s) => s.status === 'taken').length, taken, 'no slot changed');
 });
 
-test('one more than logged says one dose, singular; the nurse is given "you missed one dose"', () => {
+test('one more than logged says one dose, singular; the nurse is given "one dose may have been missed"', () => {
   const ctx = arjun('en');
   toCount(ctx);
   flow.reply(ctx.db, ctx.call, { text: 'forty seven tablets left' });
   assert.match(ctx.call.turn.say.at(-1).en, /By our count, 1 dose may have been missed/);
   flow.reply(ctx.db, ctx.call, { text: 'I think Tuesday night' });
-  assert.equal(nurseFlags(ctx.db, ctx.p)[0].say, 'As per our calculation, you missed one dose. Can you tell me when?');
+  assert.equal(nurseFlags(ctx.db, ctx.p)[0].say, 'As per our calculation, one dose may have been missed. Can you tell me when?');
 });
 
 test('fewer tablets than possible: the nurse is told, and the patient is not questioned', () => {

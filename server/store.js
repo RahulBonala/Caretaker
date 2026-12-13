@@ -211,14 +211,20 @@ async function getPartials(callIds) {
 // play it at once instead of making it again. Never part of the state above. Lines expire after
 // 30 days. Without a shared store this does nothing (the voice adapter keeps its own copy).
 const VOICE_SECONDS = 30 * 24 * 3600;
-const keyVoice = (id) => `${PREFIX}voice:${require('crypto').createHash('sha256').update(id).digest('hex').slice(0, 40)}`;
+const voiceHash = (id) => require('crypto').createHash('sha256').update(id).digest('hex').slice(0, 40);
+const keyVoice = (id) => `${PREFIX}voice:${voiceHash(id)}`;
 async function getVoice(id) {
   if (!SHARED) return null;
   try { const v = await redis(['GET', keyVoice(id)]); return v ? JSON.parse(v) : null; } catch { return null; }
+}
+// The same line by its key alone (see sarvam.voiceKey), for the audio link Twilio plays.
+async function getVoiceByKey(key) {
+  if (!SHARED || !/^[0-9a-f]{40}$/.test(String(key))) return null;
+  try { const v = await redis(['GET', `${PREFIX}voice:${key}`]); return v ? JSON.parse(v) : null; } catch { return null; }
 }
 async function setVoice(id, value) {
   if (!SHARED) return;
   try { await redis(['SET', keyVoice(id), JSON.stringify(value), 'EX', String(VOICE_SECONDS)]); } catch { /* a cache miss next time, nothing more */ }
 }
 
-module.exports = { load, save, reset, get, refresh, commit, change, middleware, migrate, setPartial, getPartials, getVoice, setVoice, SHARED, StoreConflict, FILE, KEY_DB, KEY_VER };
+module.exports = { load, save, reset, get, refresh, commit, change, middleware, migrate, setPartial, getPartials, getVoice, getVoiceByKey, setVoice, SHARED, StoreConflict, FILE, KEY_DB, KEY_VER };

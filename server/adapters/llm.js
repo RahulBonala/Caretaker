@@ -15,6 +15,9 @@ const { PRIORITY } = require('../intents');
 // tookOtherTime: the patient says they took this dose, but at another time than asked about.
 const LABELS = [...PRIORITY, 'tookOtherTime', 'unclear'];
 const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS) || 4000;
+// On a live call the patient is waiting in silence: every model together gets this long, then the
+// keyword rules decide. The nurse's misheard list has no such hurry.
+const LIVE_BUDGET_MS = Number(process.env.LLM_LIVE_BUDGET_MS) || 2500;
 
 const MEANINGS = {
   unwell: 'feels unwell, pain, side effects', doubleDose: 'took more than prescribed', optOut: 'wants no more calls',
@@ -58,36 +61,46 @@ function read(raw) {
   return { intent, english, ...(intent === 'later' && minutes ? { minutes } : {}) };
 }
 
-async function post(url, headers, body) {
+async function post(url, headers, body, ms = TIMEOUT_MS) {
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const t = setTimeout(() => ctl.abort(), Math.max(1, Math.min(ms, TIMEOUT_MS)));
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctl.signal });
-    if (!res.ok) throw new Error(`request failed with ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`request failed with ${res.status}`), { status: res.status });
     return await res.json();
   } finally { clearTimeout(t); }
 }
 
+// A label needs no long thinking: Gemini answers sooner with it off. A model that refuses the
+// setting is asked again without it, and never with it again.
+let geminiThinkingOff = String(process.env.GEMINI_THINKING || '').trim().toLowerCase() !== 'on';
+
 const PROVIDERS = [
-  { name: 'gemini', key: 'GEMINI_API_KEY', async ask(p) {
+  { name: 'gemini', key: 'GEMINI_API_KEY', async ask(p, ms) {
     const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
-    const j = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    const send = (off) => post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       { 'x-goog-api-key': process.env.GEMINI_API_KEY },
       { systemInstruction: { parts: [{ text: p.system }] }, contents: [{ role: 'user', parts: [{ text: p.user }] }],
-        generationConfig: { temperature: 0, responseMimeType: 'application/json' } });
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', ...(off ? { thinkingConfig: { thinkingBudget: 0 } } : {}) } }, ms());
+    let j;
+    try { j = await send(geminiThinkingOff); } catch (err) {
+      if (!(geminiThinkingOff && err.status === 400)) throw err;
+      geminiThinkingOff = false;
+      j = await send(false);
+    }
     const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
     return parts.map((x) => x.text || '').join('');
   } },
-  { name: 'chatgpt', key: 'OPENAI_API_KEY', async ask(p) {
+  { name: 'chatgpt', key: 'OPENAI_API_KEY', async ask(p, ms) {
     const j = await post('https://api.openai.com/v1/chat/completions', { authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
       { model: process.env.OPENAI_MODEL || 'gpt-4o-mini', temperature: 0, response_format: { type: 'json_object' },
-        messages: [{ role: 'system', content: p.system }, { role: 'user', content: p.user }] });
+        messages: [{ role: 'system', content: p.system }, { role: 'user', content: p.user }] }, ms());
     return (((j.choices || [])[0] || {}).message || {}).content || '';
   } },
-  { name: 'claude', key: 'LLM_API_KEY', async ask(p) {
+  { name: 'claude', key: 'LLM_API_KEY', async ask(p, ms) {
     const j = await post(process.env.LLM_API_URL || 'https://api.anthropic.com/v1/messages',
       { 'x-api-key': process.env.LLM_API_KEY, 'anthropic-version': '2023-06-01' },
-      { model: process.env.LLM_MODEL || 'claude-haiku-5-5', max_tokens: 200, system: p.system, messages: [{ role: 'user', content: p.user }] });
+      { model: process.env.LLM_MODEL || 'claude-haiku-5-5', max_tokens: 200, system: p.system, messages: [{ role: 'user', content: p.user }] }, ms());
     return ((j.content || [])[0] || {}).text || '';
   } },
 ];
@@ -97,11 +110,16 @@ const available = () => PROVIDERS.filter((x) => has(x.key));
 const liveOn = () => String(process.env.LLM_LIVE || '').trim().toLowerCase() !== 'off' && available().length > 0;
 
 // { intent, english, by } from the first model that answers, or null (no key, all failed or too slow).
-async function understand(input) {
+// With budgetMs (a live call), all models together get that long; a model is not asked at all
+// once less than a quarter of a second is left.
+async function understand(input, { budgetMs } = {}) {
   const p = prompt(input);
+  const end = budgetMs ? Date.now() + budgetMs : Infinity;
+  const ms = () => Math.min(TIMEOUT_MS, end - Date.now());
   for (const prov of available()) {
+    if (ms() < 250) { console.error(`llm ${prov.name} skipped: no time left on the call`); break; }
     try {
-      const out = read(await prov.ask(p));
+      const out = read(await prov.ask(p, ms));
       return { ...out, by: prov.name };
     } catch (err) {
       console.error(`llm ${prov.name} failed: ${err.name === 'AbortError' ? 'too slow' : err.message}`);
@@ -117,4 +135,4 @@ async function suggestIntent(text, langName) {
   return out ? out.intent : 'unclear';
 }
 
-module.exports = { understand, suggestIntent, liveOn, available, read, prompt, LABELS };
+module.exports = { understand, suggestIntent, liveOn, available, read, prompt, LABELS, LIVE_BUDGET_MS };
