@@ -1,7 +1,7 @@
 'use strict';
 // Optional real phone call through Twilio. Runs only with TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM
 // and a PUBLIC_URL that Twilio can reach for the speech webhooks. The call uses the same flow engine.
-const { has, KeyNotSet } = require('./keys');
+const { has, KeyNotSet, twilioApiKey, markTwilioKeyRefused } = require('./keys');
 const { publicBase, callToken, sayVerb, PAUSE } = require('./phone-voice');
 const { style } = require('../script/dose-call');
 
@@ -35,9 +35,9 @@ async function placeCall(to, callId) {
   for (const [i, pairs] of sets.entries()) {
     const names = pairs.map(([k]) => k).filter((k, j, a) => a.indexOf(k) === j);
     console.log(`twilio calls.create call=${callId} try=${i + 1} params=${names.join(',')}`);
-    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
+    const res = await twilioFetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
       method: 'POST',
-      headers: { authorization: auth(), 'content-type': 'application/x-www-form-urlencoded' },
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(pairs),
     });
     if (res.ok) {
@@ -50,7 +50,7 @@ async function placeCall(to, callId) {
     const detail = [e.code && `code ${e.code}`, e.message && hideNumbers(e.message)].filter(Boolean).join(': ');
     // 401 (code 20003) means Twilio refused our keys, usually an auth token rotated in Twilio
     // but not updated in the host.
-    const hint = res.status === 401 ? '. Check TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN in the host, then redeploy' : '';
+    const hint = res.status === 401 ? '. Check TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN (and the API key, if set) in the host, then redeploy' : '';
     last = `Twilio call failed with ${res.status}${detail ? ` (${detail})` : ''}${hint}`;
     console.error(`twilio calls.create call=${callId} try=${i + 1} refused: ${last}`);
     const paramsRefused = res.status === 400 && /parameter/i.test(String(e.message || ''));
@@ -61,7 +61,23 @@ async function placeCall(to, callId) {
 
 const STATUS_EVENTS = ['initiated', 'ringing', 'answered', 'completed'];
 
-const auth = () => 'Basic ' + Buffer.from(`${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
+const basic = (user, pass) => 'Basic ' + Buffer.from(`${user}:${pass}`).toString('base64');
+// Every request to Twilio signs in with the API key when one is set, else with the auth token. If
+// Twilio refuses the key (401), the same request is sent once more with the auth token, and the key
+// is left out from then on, so a wrong key never stops a call.
+async function twilioFetch(url, init = {}) {
+  const key = twilioApiKey();
+  const token = basic(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+  const tries = key ? [basic(key.sid, key.secret), token] : [token];
+  let res = null;
+  for (const [i, authorization] of tries.entries()) {
+    res = await fetch(url, { ...init, headers: { ...(init.headers || {}), authorization } });
+    if (res.status !== 401 || i === tries.length - 1) return res;
+    markTwilioKeyRefused();
+    console.error('twilio: the API key was refused (401), signing in with the auth token instead');
+  }
+  return res;
+}
 const shortSid = (sid) => (sid ? `...${String(sid).slice(-6)}` : null);
 const num = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
@@ -79,7 +95,7 @@ function eventFacts(b = {}) {
 
 async function twilioGet(pathAndQuery) {
   if (!has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN')) throw new KeyNotSet('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN');
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}${pathAndQuery}`, { headers: { authorization: auth() } });
+  const res = await twilioFetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}${pathAndQuery}`);
   if (!res.ok) throw Object.assign(new Error(`Twilio lookup failed with ${res.status}`), { userError: true });
   return res.json();
 }
@@ -103,7 +119,7 @@ async function callDetails(sid) {
 // Twilio's Monitor alerts for one call: the error code, the address Twilio asked for and the
 // start of the reply it got. This is what the Debugger shows, read through the API.
 async function monitorGet(pathAndQuery) {
-  const res = await fetch(`https://monitor.twilio.com/v1${pathAndQuery}`, { headers: { authorization: auth() } });
+  const res = await twilioFetch(`https://monitor.twilio.com/v1${pathAndQuery}`);
   if (!res.ok) throw Object.assign(new Error(`Twilio alerts lookup failed with ${res.status}`), { userError: true });
   return res.json();
 }
@@ -132,9 +148,9 @@ async function recentCalls(limit = 5) {
 async function hangupCall(sid, { answered = false } = {}) {
   if (!has('TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN')) throw new KeyNotSet('TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN');
   const url = `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Calls/${encodeURIComponent(sid)}.json`;
-  const send = (status) => fetch(url, {
+  const send = (status) => twilioFetch(url, {
     method: 'POST',
-    headers: { authorization: auth(), 'content-type': 'application/x-www-form-urlencoded' },
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams([['Status', status]]),
     signal: AbortSignal.timeout(5000),
   });
