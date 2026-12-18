@@ -146,7 +146,7 @@ function createApp() {
   app.get('/api/clock', (req, res) => res.json({ clock: db().clock, date: T.dateOf(db().clock), time: T.timeOf(db().clock), realTime: !!db().realTime }));
 
   // ---- patients and prescriptions
-  const RX_STATUS_ORDER = { active: 0, draft_unverified: 1, converted: 2, cancelled: 3 };
+  const RX_STATUS_ORDER = { active: 0, draft_unverified: 1, listed: 2, converted: 3, cancelled: 4 };
   function patientView(d, p) {
     const rxs = d.prescriptions
       .filter((r) => r.patientId === p.id)
@@ -165,10 +165,10 @@ function createApp() {
     const p = M.patient(db(), req.params.id);
     return p ? res.json(patientView(db(), p)) : res.status(404).json({ error: 'Patient not found' });
   });
+  // Typed words are kept as words, at a length a screen can show.
+  const text = (v, max) => String(v === null || v === undefined || typeof v === 'object' ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
   app.post('/api/patients', act((req, d) => {
     const b = req.body || {};
-    // Typed words are kept as words, at a length a screen can show.
-    const text = (v, max) => String(v === null || v === undefined || typeof v === 'object' ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
     const name = text(b.name, 80);
     if (!name) throw bad('Name is required');
     if (!lang.codes().includes(b.lang)) throw bad('Choose a language');
@@ -261,6 +261,16 @@ function createApp() {
     if (req.body.lang !== undefined) {
       if (!lang.codes().includes(req.body.lang)) throw bad('Unknown language');
       syncPatientLanguage(d, p, req.body.lang);
+    }
+    // The desk corrects a patient's details: each field given is cleaned the same way as when the
+    // patient was registered, and a name is never emptied.
+    const b = req.body;
+    if (b.name !== undefined) { const name = text(b.name, 80); if (!name) throw bad('Name is required'); p.name = name; }
+    if (b.age !== undefined) { const age = Math.round(Number(b.age)); p.age = age > 0 && age <= 120 ? age : null; }
+    if (b.phone !== undefined) p.phone = text(b.phone, 24);
+    if (b.notes !== undefined) p.notes = text(b.notes, 400);
+    if (b.family && typeof b.family === 'object') {
+      p.family = { ...(p.family || {}), name: text(b.family.name, 60), relation: text(b.family.relation, 40), phone: text(b.family.phone, 24) };
     }
     return p;
   }));
@@ -380,16 +390,19 @@ function createApp() {
   app.post('/api/triage/severity', (req, res) => res.json(intents.classifySeverity(req.body || {}, { lang: (req.body || {}).lang })));
 
   // Only verified patients and verified prescriptions get slots. Accepts patientId or prescriptionId.
-  app.post('/api/verify/:id', act((req, d) => {
-    const byRx = M.rxOf(d, req.params.id);
-    const p = byRx ? M.patient(d, byRx.patientId) : M.patient(d, req.params.id);
+  // One medicine (or, with a patient's id, all of that patient's) confirmed by a nurse. body is
+  // what the nurse sent for it: who, corrections, the tick, and for something put on whether the
+  // patient wants reminders.
+  function verifyOne(req, d, id, body = {}) {
+    const byRx = M.rxOf(d, id);
+    const p = byRx ? M.patient(d, byRx.patientId) : M.patient(d, id);
     if (!p) throw bad('Patient not found');
     if (!p.consent || !p.consent.calls || !p.consent.stopInfo) throw bad('Consent is not recorded for this patient');
     const rxs = byRx ? [byRx] : d.prescriptions.filter((r) => r.patientId === p.id && r.status !== 'cancelled');
     if (!rxs.length) throw bad('Add a prescription before verifying');
-    const nurse = String((req.body && req.body.nurse) || 'Nurse on duty');
+    const nurse = String(body.nurse || 'Nurse on duty');
     // A nurse may correct a draft against the sheet while checking it. Every change is kept.
-    const edits = byRx && req.body && req.body.edits;
+    const edits = byRx && body.edits;
     if (edits && typeof edits === 'object' && (!byRx.verified || byRx.status === 'draft_unverified')) {
       const next = {};
       if (edits.medicine !== undefined) { next.medicine = String(edits.medicine).trim(); if (!next.medicine) throw bad('Enter the medicine name'); }
@@ -418,20 +431,29 @@ function createApp() {
     // that paper, and its reading came back through the patient's own phone.
     const mustCheck = (rx) => !!rx.scanId && rx.status === 'draft_unverified' && ((rx.unclear || []).length > 0 || rx.highRiskFlag || S.FROM_PATIENT.includes(rx.source)
       || (rx.confidence !== null && rx.confidence !== undefined && Number(rx.confidence) < 0.85));
-    const acked = !!(req.body && req.body.ack === true);
-    const starting = rxs.filter((rx) => !rx.verified || rx.status === 'draft_unverified');
+    const acked = body.ack === true;
+    const fresh = rxs.filter((rx) => !rx.verified || rx.status === 'draft_unverified');
+    // Something put on the skin or hair gets reminders only if the patient wants them. With
+    // remind false it is checked and listed for the patient, and nothing is called for it.
+    // It still needs the nurse's tick where the line was hard to read: it is shown to the patient.
+    const listed = fresh.filter((rx) => rx.optional && body.remind === false);
+    const starting = fresh.filter((rx) => !listed.includes(rx));
     // A line read with no time of day has no slots: the nurse chooses them, the app never guesses.
     const noTimes = starting.find((rx) => !(rx.slots || []).length);
     if (noTimes) throw bad(`Choose the times of day for ${noTimes.medicine} first: the sheet does not say them`);
     const noDays = starting.find((rx) => rx.daysNeeded);
     if (noDays) throw bad(`Enter the number of days for ${noDays.medicine} first: the sheet does not say`);
-    if (starting.some((rx) => mustCheck(rx)) && !acked) throw bad('Tick each unclear or high-risk line as checked against the photo first');
+    if (fresh.some((rx) => mustCheck(rx)) && !acked) throw bad('Tick each unclear or high-risk line as checked against the photo first');
     // A doubt about the whole sheet (another person's name on it, an old date) is settled once, by a nurse.
-    const sheets = [...new Set(starting.map((rx) => rx.scanId).filter(Boolean))].map((id) => S.scanOf(d, id)).filter(Boolean);
+    const sheets = [...new Set(fresh.map((rx) => rx.scanId).filter(Boolean))].map((id) => S.scanOf(d, id)).filter(Boolean);
     const doubted = sheets.filter((scan) => (scan.warnings || []).some((w) => w.level === 'stop') && !scan.confirmed);
-    if (doubted.length && !(req.body && req.body.ackSheet === true)) throw bad(`${doubted[0].warnings.find((w) => w.level === 'stop').text} Tick the box to say you checked this.`);
+    if (doubted.length && body.ackSheet !== true) throw bad(`${doubted[0].warnings.find((w) => w.level === 'stop').text} Tick the box to say you checked this.`);
     for (const scan of doubted) scan.confirmed = { by: nurse, at: d.clock };
-    for (const rx of starting) if (mustCheck(rx)) rx.checked = { by: nurse, at: d.clock, fields: rx.unclear || [], highRisk: !!rx.highRiskFlag };
+    for (const rx of fresh) if (mustCheck(rx)) rx.checked = { by: nurse, at: d.clock, fields: rx.unclear || [], highRisk: !!rx.highRiskFlag };
+    for (const rx of listed) {
+      Object.assign(rx, { verified: true, status: 'listed', remind: false, verifiedAt: d.clock, verifiedBy: nurse, needsReview: false });
+      S.retireScan(d, req, rx);
+    }
     // The hospital on the newest checked sheet becomes the patient's hospital; each medicine keeps
     // the hospital of its own sheet, and that is the name its calls use (see M.hospitalFor).
     const named = starting.filter((rx) => rx.hospital).pop();
@@ -439,36 +461,88 @@ function createApp() {
     p.verified = true;
     p.verifiedAt = d.clock;
     p.verifiedBy = nurse;
-    for (const rx of rxs) {
-      if (!rx.verified || rx.status === 'draft_unverified') {
-        rx.verified = true;
-        rx.status = 'active';
-        rx.verifiedAt = d.clock;
-        rx.verifiedBy = nurse;
-        rx.needsReview = false;
-        if (rx.convertedFrom) {
-          const prev = M.rxOf(d, rx.convertedFrom);
-          if (prev && prev.id !== rx.id) {
-            prev.status = 'converted';
-            for (const s of d.slots) {
-              if (s.prescriptionId === prev.id && (s.status === 'pending' || s.status === 'postponed')) {
-                s.status = 'cancelled';
-                delete s.callBack;
-              }
+    for (const rx of starting) {
+      rx.verified = true;
+      rx.status = 'active';
+      if (rx.optional) rx.remind = true;
+      rx.verifiedAt = d.clock;
+      rx.verifiedBy = nurse;
+      rx.needsReview = false;
+      if (rx.convertedFrom) {
+        const prev = M.rxOf(d, rx.convertedFrom);
+        if (prev && prev.id !== rx.id) {
+          prev.status = 'converted';
+          for (const s of d.slots) {
+            if (s.prescriptionId === prev.id && (s.status === 'pending' || s.status === 'postponed')) {
+              s.status = 'cancelled';
+              delete s.callBack;
             }
           }
         }
-        // A course verified after today's last slot time starts tomorrow.
-        const lastToday = T.at(rx.startDate, T.SLOT_TIMES[rx.slots[rx.slots.length - 1]]);
-        if (lastToday < d.clock && rx.startDate === T.dateOf(d.clock)) rx.startDate = T.addDays(rx.startDate, 1);
-        M.generateSlots(d, rx);
-        // Slots already in the past on the first day are not called.
-        for (const s of d.slots) if (s.prescriptionId === rx.id && s.due < d.clock) s.status = 'cancelled';
-        S.retireScan(d, req, rx);
       }
+      startCourse(d, rx);
+      S.retireScan(d, req, rx);
     }
     const view = patientView(d, p);
     return byRx ? { ...view, prescription: byRx, status: byRx.status } : view;
+  }
+  // The dose times of a course that starts now. A course confirmed after today's last dose time
+  // starts tomorrow, and dose times already past on the first day are not called. On the real-time
+  // clock one thing differs: a dose time that passed in the last few hours is still today's, so a
+  // patient registered in the evening can be asked about tonight's dose, not tomorrow morning's.
+  const LATE_FIRST_MINUTES = 240;
+  function startCourse(d, rx) {
+    const late = d.realTime ? T.addMinutes(d.clock, -LATE_FIRST_MINUTES) : d.clock;
+    const times = T.SLOT_ORDER.filter((x) => (rx.slots || []).includes(x)).map((x) => T.at(rx.startDate, T.SLOT_TIMES[x]));
+    if (times.length && times[times.length - 1] < late && rx.startDate === T.dateOf(d.clock)) rx.startDate = T.addDays(rx.startDate, 1);
+    M.generateSlots(d, rx);
+    const past = d.slots.filter((x) => x.prescriptionId === rx.id && x.status === 'pending' && x.due < d.clock).sort((a, b) => a.due.localeCompare(b.due));
+    const keep = d.realTime && past.length && past[past.length - 1].due >= late ? past[past.length - 1] : null;
+    for (const x of past) if (x !== keep) x.status = 'cancelled';
+  }
+  app.post('/api/verify/:id', act((req, d) => verifyOne(req, d, req.params.id, req.body || {})));
+  // A whole sheet confirmed in one request: every id with its own corrections, one tick for the
+  // lines that needed a second look, one answer about reminders for the things that are put on.
+  // All of it happens or none of it does, so the board never shows a sheet half confirmed.
+  app.post('/api/verify-many', act((req, d) => {
+    const b = req.body || {};
+    const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((id, n, all) => all.indexOf(id) === n).slice(0, 40);
+    if (!ids.length) throw bad('Nothing to confirm');
+    const edits = b.edits && typeof b.edits === 'object' ? b.edits : {};
+    const bodyFor = (id) => ({ nurse: b.nurse, edits: edits[id], ack: b.ack === true, ackSheet: b.ackSheet === true, remind: b.remind });
+    // First on a copy: a line that cannot be confirmed (no times chosen, a tick missing) stops the
+    // whole sheet here, before anything real has changed.
+    const trial = structuredClone(d);
+    const quiet = { dropPhotos: [], dropDocs: [] };
+    for (const id of ids) {
+      if (!M.rxOf(trial, id)) throw bad('Prescription not found');
+      verifyOne(quiet, trial, id, bodyFor(id));
+    }
+    let view = null;
+    for (const id of ids) view = verifyOne(req, d, id, bodyFor(id));
+    return { ...view, confirmed: ids.length };
+  }));
+  // Reminders for something put on the skin or hair, switched on or off after the nurse has
+  // checked it: by the nurse, or by the patient on their own phone. It is the patient's choice,
+  // and it changes no medicine: only whether Care Taker calls about it.
+  app.post('/api/prescriptions/:id/reminders', act((req, d) => {
+    const rx = M.rxOf(d, req.params.id);
+    if (!rx) throw bad('Prescription not found');
+    if (!rx.optional || !rx.verified || !['active', 'listed'].includes(rx.status)) throw bad('Reminders can be switched only for something put on that a nurse has checked');
+    const on = !!(req.body && req.body.on === true);
+    const by = String((req.body && req.body.by) || 'Patient').slice(0, 60);
+    if (on === (rx.status === 'active')) return { prescription: rx, status: rx.status };
+    (rx.audit = rx.audit || []).push({ at: d.clock, by, field: 'reminders', from: !on, to: on });
+    if (on) {
+      if (!(rx.slots || []).length) throw bad('Choose the times of day first');
+      Object.assign(rx, { status: 'active', remind: true });
+      if (!d.slots.some((x) => x.prescriptionId === rx.id)) { rx.startDate = T.dateOf(d.clock); startCourse(d, rx); }
+      else for (const x of d.slots) if (x.prescriptionId === rx.id && x.status === 'cancelled' && x.offByChoice && x.due >= d.clock) { x.status = 'pending'; delete x.offByChoice; }
+    } else {
+      Object.assign(rx, { status: 'listed', remind: false });
+      for (const x of d.slots) if (x.prescriptionId === rx.id && ['pending', 'postponed'].includes(x.status)) { x.status = 'cancelled'; x.offByChoice = true; delete x.callBack; }
+    }
+    return { prescription: rx, status: rx.status };
   }));
 
   // ---- slots and calls
@@ -491,7 +565,7 @@ function createApp() {
     try { now = await store.getPartials(live.map((c) => c.id)); } catch { now = {}; }
     res.json(list.map((c) => {
       const p = now[c.id];
-      return p && p.text && c.status !== 'ended' && c.turn && p.seq === c.turn.seq ? { ...c, partial: { text: p.text, at: p.at } } : c;
+      return p && p.text && c.status !== 'ended' && c.turn && p.seq === c.turn.seq ? { ...c, partial: { text: p.text, at: p.at, heard: !!p.heard } } : c;
     }));
   });
   const call = (d, id) => {
@@ -750,7 +824,12 @@ function createApp() {
       const said = (req.body || {}).SpeechResult;
       let understood = null;
       if (said && !(req.body || {}).Digits && !req.query.silence) {
+        // What was heard goes to the page at once, as a caption, while the model works out what
+        // it means: the patient sees their own words without waiting for the reply to be ready.
+        const now = db().calls.find((x) => x.id === req.query.callId);
+        const shown = now && now.turn ? store.setPartial(String(req.query.callId), { seq: Number(now.turn.seq) || 0, text: String(said).replace(/\s+/g, ' ').trim().slice(0, 200), at: Date.now(), heard: true }).catch(() => {}) : null;
         try { understood = await readByModel(req.query.callId, String(said)); } catch { understood = null; }
+        await shown;
       }
       const out = await store.change(() => {
         const c = call(db(), req.query.callId);

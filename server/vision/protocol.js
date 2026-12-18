@@ -18,7 +18,7 @@ const SHEET = [
   `1. ${LOOK}`,
   '2. Copy before you interpret. Put every line you can see into "transcript", top to bottom, exactly as written and in its own script. Write [?] where a word cannot be read. Do not fix spellings here.',
   '3. Read the printed parts first, they are the most reliable: the letterhead (the hospital or clinic name, every doctor named on it), the printed patient block (name, age, sex, date) and the footer (for example "valid for 15 days"). '
-    + 'hospital is the name as printed, in its own script. hospital_latin is the same name in English letters. doctor is the one doctor who wrote this sheet if that is clear (one doctor on the letterhead, a printed doctor name or a stamp), else null.',
+    + 'hospital is the name of the hospital or clinic as printed, in its own script: the name alone, the way a person would say it (for example "Viswasa Clinic"), without the line of specialties, the slogan or the address printed beside it. hospital_latin is the same name in English letters. doctor is the one doctor who wrote this sheet if that is clear (one doctor on the letterhead, a printed doctor name or a stamp), else null.',
   '4. Then read the handwriting, one line at a time. Use how prescriptions are written in India: numbered lines; Tab. or T., Cap. or C., Syp., Inj., Oint.; dose marks such as 1-0-1 for morning, noon and night, or two marks with a line between them for morning and night; '
     + 'letters such as M, A, E, N, HS, OD, BD, TDS, SOS, AF or PC (after food), BF or AC (before food); "x 10 days", "x 1 month"; a bracket or brace beside several lines with one number of days applies to each of those lines; '
     + 'a circled number is usually how many to buy. '

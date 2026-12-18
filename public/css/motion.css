@@ -1,0 +1,205 @@
+/* Motion that says what just happened. One file, so every screen moves the same way.
+
+   The rule for all of it: a movement is here only when it answers one of four questions.
+     Is it working?        progress on a read, a call, a held button
+     Did it take?          a press, a tick, a field that was refused
+     Where did it go?      rows that arrive, pages that stack, a list that empties
+     What comes next?      the step forward from one screen to the next
+
+   Nothing loops for decoration, and nothing here carries meaning by movement alone: every state
+   is also said in words. Under prefers-reduced-motion the movement goes and the words stay. */
+
+/* ---- Did it take? A press answers at once ------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .ct-btn, .ct-pill, .ct-tile, .ct-segmented__item {
+    transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-1) ease-out, border-color var(--dur-1) ease-out, box-shadow var(--dur-1) ease-out, color var(--dur-1) ease-out;
+  }
+  .ct-btn:active:not(:disabled):not([aria-disabled="true"]), .ct-pill:active, .ct-tile:active { transform: scale(0.97); }
+  /* A choice chip changes colour only: its label sits under the real checkbox, and a label that
+     moved while it was pressed would come out from under it and take the release of the press. */
+  .ct-choice span { transition: background-color var(--dur-1) ease-out, border-color var(--dur-1) ease-out, color var(--dur-1) ease-out; }
+  /* A field the form refused: one short nudge, then it rests. The message beside it says why. */
+  .ct-input[aria-invalid="true"], .ct-select[aria-invalid="true"], .ct-verify__slots--needed { animation: ct-nudge var(--dur-3) var(--ease-out); }
+  .ct-field__error:not(:empty) { animation: ct-rise var(--dur-2) var(--ease-out); }
+}
+@keyframes ct-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(calc(-1 * var(--space-1))); }
+  75% { transform: translateX(var(--space-1)); }
+}
+@keyframes ct-rise {
+  from { opacity: 0; transform: translateY(var(--space-2)); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A tick that draws itself: the ring first, then the mark. Used where something was confirmed. */
+.ct-tick { flex: none; width: 1.75em; height: 1.75em; fill: none; stroke: var(--status-taken); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ct-tick__ring, .ct-tick__mark { stroke-dasharray: 1; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ct-tick__ring { stroke-dashoffset: 1; animation: ct-draw var(--dur-3) var(--ease-out) forwards; }
+  .ct-tick__mark { stroke-dashoffset: 1; animation: ct-draw var(--dur-2) var(--ease-out) var(--dur-2) forwards; }
+}
+@keyframes ct-draw { to { stroke-dashoffset: 0; } }
+
+/* A few dots leave the tick and fade: once, where a whole job is done (a sheet confirmed, a dose
+   logged). Small on purpose: this is a ward tool, not a game. Never shown under reduced motion. */
+.ct-burst { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.ct-burst i { position: absolute; top: 50%; left: 50%; width: var(--space-1); height: var(--space-1); margin: calc(var(--space-1) / -2); border-radius: 50%; background: var(--status-taken); opacity: 0; animation: ct-burst 620ms var(--ease-out) forwards; }
+.ct-burst i:nth-child(3n) { background: var(--color-accent); }
+.ct-burst i:nth-child(3n + 1) { background: var(--color-primary); }
+@keyframes ct-burst {
+  0% { opacity: 1; transform: rotate(var(--a, 0deg)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a, 0deg)) translateY(calc(-1 * var(--d, 2rem))) scale(0.4); }
+}
+
+/* ---- Is it working? ------------------------------------------------------------------------ */
+/* Steps of a read: a thin bar fills by the steps done (data-p, 0 to 4), so a half-minute wait
+   shows how far it has come. While a step is in flight a soft sheen crosses the part still to come. */
+.ct-progress-steps { position: relative; height: var(--space-1); border-radius: var(--radius-pill); background: var(--color-border); overflow: hidden; }
+.ct-progress-steps__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--color-primary); transform: scaleX(0.06); transform-origin: left; transition: transform var(--dur-3) var(--ease-out); }
+.ct-progress-steps[data-p="1"] .ct-progress-steps__fill { transform: scaleX(0.3); }
+.ct-progress-steps[data-p="2"] .ct-progress-steps__fill { transform: scaleX(0.55); }
+.ct-progress-steps[data-p="3"] .ct-progress-steps__fill { transform: scaleX(0.8); }
+.ct-progress-steps[data-p="4"] .ct-progress-steps__fill { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .ct-progress-steps--live::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--color-primary-soft), transparent); transform: translateX(-100%); animation: ct-sheen 1.4s var(--ease-in-out) infinite; }
+}
+@keyframes ct-sheen { to { transform: translateX(100%); } }
+
+/* The photo being read: a soft band travels down it, so the wait is tied to the page itself. */
+.ct-sheet { position: relative; }
+@media (prefers-reduced-motion: no-preference) {
+  .ct-rxread--reading .ct-sheet::after, .ct-scanning::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 18%; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--color-primary-soft)); border-bottom: 2px solid var(--color-primary); opacity: 0.75;
+    animation: ct-scan 2.2s var(--ease-in-out) infinite;
+  }
+}
+@keyframes ct-scan { 0% { transform: translateY(-100%); } 100% { transform: translateY(560%); } }
+
+/* Hold to confirm: for the two buttons that wipe everything. The fill grows while the button is
+   held and the action runs only when it is full; letting go early undoes it. */
+.ct-hold { position: relative; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.ct-hold::before { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0.16; transform: scaleX(0); transform-origin: left; transition: transform var(--dur-1) ease-out; pointer-events: none; }
+.ct-hold.is-holding::before { transform: scaleX(1); transition: transform var(--hold-ms, 1400ms) linear; }
+.ct-hold.is-armed { border-color: var(--status-urgent); color: var(--status-urgent); }
+@media (prefers-reduced-motion: reduce) {
+  .ct-hold::before { transform: none; opacity: 0; transition: opacity var(--dur-1) ease-out; }
+  .ct-hold.is-holding::before { opacity: 0.22; transition: opacity var(--hold-ms, 1400ms) linear; }
+}
+
+/* A real call as four steps, so "is it ringing?" has an answer on the page. */
+.ct-steps { display: flex; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--color-ink-muted); }
+.ct-steps li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.ct-steps li::before { content: ""; height: var(--space-1); border-radius: var(--radius-pill); background: var(--color-border); transition: background-color var(--dur-2) ease-out; }
+.ct-steps li.is-done::before { background: var(--color-primary); }
+.ct-steps li.is-now { color: var(--color-ink); font-weight: var(--weight-medium); }
+.ct-steps li.is-now::before { background: var(--color-accent); }
+.ct-steps li.is-failed::before { background: var(--status-urgent); }
+@media (prefers-reduced-motion: no-preference) { .ct-steps li.is-now::before { animation: ct-breathe 1.2s var(--ease-in-out) infinite; } }
+@keyframes ct-breathe { 50% { opacity: 0.45; } }
+
+/* The patient is speaking: three dots after the words heard so far. */
+.ct-caption--partial .ct-caption__who::after { content: " ..."; letter-spacing: 0.1em; }
+@media (prefers-reduced-motion: no-preference) { .ct-caption--partial .ct-caption__who::after { animation: ct-breathe 1s var(--ease-in-out) infinite; } }
+
+/* ---- Where did it go? ---------------------------------------------------------------------- */
+/* Rows that arrive after a wait come in one after another, top first, so the eye is led down the
+   list instead of meeting it all at once. Used for the lines of a sheet that has just been read. */
+@media (prefers-reduced-motion: no-preference) {
+  .ct-arrive > * { animation: ct-rise var(--dur-3) var(--ease-out) both; }
+  .ct-arrive > :nth-child(2) { animation-delay: var(--stagger); }
+  .ct-arrive > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+  .ct-arrive > :nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+  .ct-arrive > :nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+  .ct-arrive > :nth-child(6) { animation-delay: calc(var(--stagger) * 5); }
+  .ct-arrive > :nth-child(7) { animation-delay: calc(var(--stagger) * 6); }
+  .ct-arrive > :nth-child(n + 8) { animation-delay: calc(var(--stagger) * 7); }
+}
+
+/* Several photos chosen at once sit as one pile while they are read: the first on top, the rest
+   showing behind it, with the count in words beside them. */
+.ct-pile { position: relative; display: grid; margin: 0 var(--space-4) var(--space-4) 0; }
+.ct-pile > * { grid-area: 1 / 1; transition: transform var(--dur-3) var(--ease-out); }
+.ct-pile > :nth-child(2) { transform: translate(var(--space-3), var(--space-3)) rotate(1.5deg); z-index: -1; }
+.ct-pile > :nth-child(3) { transform: translate(var(--space-5), var(--space-5)) rotate(3deg); z-index: -2; }
+.ct-pile > :nth-child(n + 4) { transform: translate(var(--space-5), var(--space-5)) rotate(3deg); z-index: -3; opacity: 0; }
+.ct-pile { isolation: isolate; }
+@media (prefers-reduced-motion: no-preference) {
+  .ct-pile > * { animation: ct-pile-in var(--dur-3) var(--ease-out) both; }
+  .ct-pile > :nth-child(2) { animation-delay: var(--stagger); }
+  .ct-pile > :nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+  /* Read: the pile opens into its pages, each to its own place. */
+  .ct-sheets--opened > * { animation: ct-unpile var(--dur-3) var(--ease-out) both; }
+  .ct-sheets--opened > :nth-child(2) { animation-delay: var(--stagger); }
+  .ct-sheets--opened > :nth-child(n + 3) { animation-delay: calc(var(--stagger) * 2); }
+}
+@keyframes ct-pile-in { from { opacity: 0; translate: 0 var(--space-4); } }
+@keyframes ct-unpile { from { opacity: 0.4; transform: translateY(calc(-1 * var(--space-6))) scale(0.97); } }
+
+/* Something was confirmed: the card that says so rises into the place the work was. */
+.ct-done { margin-bottom: var(--space-3); }
+@media (prefers-reduced-motion: no-preference) {
+  .ct-done { animation: ct-done-in var(--dur-3) var(--ease-out); }
+  /* A list that has just emptied: its resting message arrives, it does not snap in. */
+  .ct-empty, .ct-verify__none { animation: ct-empty-in var(--dur-3) var(--ease-out); }
+  .ct-empty .ct-icon, .ct-verify__none .ct-icon { animation: ct-pop var(--dur-3) var(--ease-out); }
+}
+.ct-done__what { position: relative; }
+@keyframes ct-done-in { from { opacity: 0; transform: translateY(var(--space-3)) scale(0.98); } }
+@keyframes ct-empty-in { from { opacity: 0; transform: translateY(var(--space-2)); } }
+@keyframes ct-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+
+/* ---- What comes next? ---------------------------------------------------------------------- */
+/* The bar that acts on a whole sheet stays within reach at the bottom of the window while the
+   sheet is on screen, so a long list never hides its own button. */
+.ct-actionbar {
+  position: sticky; bottom: var(--space-3); z-index: 5;
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg);
+  background: var(--color-surface); box-shadow: var(--shadow-pill);
+}
+.ct-actionbar { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; justify-content: space-between; }
+/* A message that pops up never takes a press meant for what is under it (on a phone it can sit
+   over the keys of the handset), and it sits above a floating bar, not on its button. */
+.ct-toasts { pointer-events: none; }
+body:has(.ct-actionbar) .ct-toasts { bottom: calc(var(--space-8) + var(--space-7)); }
+@supports (backdrop-filter: blur(8px)) {
+  .ct-actionbar { background: color-mix(in srgb, var(--color-surface) 88%, transparent); backdrop-filter: blur(8px); }
+}
+@media (max-width: 599px) {
+  .ct-actionbar .ct-btn--primary { width: 100%; }
+}
+
+/* A step forward in the desk, nurse, phone flow: the old screen leaves to the left and the next
+   arrives from the right. The top bar is its own layer, so it holds still while the page moves. */
+.ct-pill-header { view-transition-name: ct-header; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-nav="next"]::view-transition-old(root) { animation: ct-leave-left var(--dur-2) var(--ease-in-out) both; }
+  html[data-nav="next"]::view-transition-new(root) { animation: ct-come-right var(--dur-3) var(--ease-out) both; }
+}
+@keyframes ct-leave-left { to { opacity: 0; transform: translateX(-4%); } }
+@keyframes ct-come-right { from { opacity: 0; transform: translateX(4%); } }
+
+/* A choice that changes the look of something (the patient's phone: keypad or smartphone) fades
+   from one to the other instead of jumping. */
+#ph-device .ct-hs { view-transition-name: ct-handset; }
+
+/* ---- Lists that scroll inside the page ----------------------------------------------------- */
+/* Reaching the end of an inner list does not drag the page behind it. */
+.ct-captions, .ct-dialog, .ct-sheets, .ct-reading__text pre, .ct-recent__list { overscroll-behavior: contain; }
+
+/* On a phone, things in a row are swiped through: the recent patients, and the pages of a sheet
+   (one page wide, the next one showing at the edge), each stopping in place. */
+@media (max-width: 899px) {
+  .ct-recent__list { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: var(--space-1); }
+  .ct-recent__list::-webkit-scrollbar { display: none; }
+  .ct-recent__list > * { flex: none; scroll-snap-align: start; }
+  .ct-sheets--many { flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; gap: var(--space-3); scrollbar-width: thin; }
+  .ct-sheets--many > .ct-sheet { flex: 0 0 86%; scroll-snap-align: center; }
+  .ct-sheets--many > :not(.ct-sheet) { flex: 0 0 86%; scroll-snap-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-burst { display: none; }
+  .ct-pile > *, .ct-progress-steps__fill, .ct-steps li::before { transition: none; }
+}

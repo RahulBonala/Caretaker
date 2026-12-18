@@ -142,6 +142,16 @@
     "goAhead": [
       "bolo",
       "બોલો"
+    ],
+    "checkMedicine": [
+      "સાચી ગોળી છે કે નહીં",
+      "સાચી દવા છે કે નહીં",
+      "આ જ ગોળી છે કે",
+      "આ જ દવા છે કે",
+      "સાચી છે કે ખોટી",
+      "કઈ ગોળી ખબર નથી",
+      "sachi goli che ke nahi",
+      "sachi dava che ke nahi"
     ]
   },
   "numbers": {

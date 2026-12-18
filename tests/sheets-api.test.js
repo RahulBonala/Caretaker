@@ -140,8 +140,8 @@ test('a line with no time of day never gets one made up: the nurse chooses befor
   await post('/api/reset');
   const p = await named('Arjun');
   const saved = (await post('/api/prescriptions/scan', { patientId: p.id, all: true, source: 'nurse_scan', image: PHOTO, fixture: 'skin', live: false })).body;
-  assert.deepEqual(saved.drafts.map((r) => r.medicine), ['Follijuv', 'Azithromycin'], 'only the two swallowed medicines are drafts');
-  const azi = saved.drafts[1];
+  assert.deepEqual(saved.drafts.filter((r) => !r.optional).map((r) => r.medicine), ['Follijuv', 'Azithromycin'], 'two medicines are swallowed');
+  const azi = saved.drafts.find((r) => r.medicine === 'Azithromycin');
   assert.deepEqual(azi.slots, []);
   assert.ok(azi.unclear.includes('frequency_code'));
   assert.match(azi.reasons.join(' '), /No time of day is written/);
@@ -202,27 +202,26 @@ test('every line of a sheet a patient photographed at home needs the nurse\'s ti
   assert.equal((await post(`/api/verify/${atDesk.id}`, { nurse: 'Nurse Asha' })).status, 200);
 });
 
-test('skin and hair products and when-needed medicines get no calls, and reach the patient only after a nurse has checked the sheet', async () => {
+test('a product with no times and a when-needed medicine get no calls, and reach the patient only after a nurse has checked the sheet', async () => {
   await post('/api/reset');
   const p = await named('Arjun');
   const saved = (await post('/api/prescriptions/scan', { patientId: p.id, all: true, source: 'nurse_scan', image: PHOTO, fixture: 'skin', live: false })).body;
-  assert.equal(saved.asDirected.length, 6);
-  assert.match(saved.asDirected.find((i) => i.drug_name === 'Tacrolimus Ointment').meaning, /put on the skin or hair at night, for 10 days/);
+  assert.deepEqual(saved.asDirected.map((i) => i.drug_name), ['Ketoconazole Shampoo'], 'the shampoo has no times on the sheet, so nothing can be asked about it');
   assert.deepEqual((await get(`/api/lens/pack/${p.id}`)).body.noCalls, [], 'nothing from an unchecked sheet is shown to the patient');
-  await post(`/api/verify/${saved.drafts[0].id}`, { nurse: 'Nurse Asha', ack: true });
-  assert.deepEqual((await get(`/api/lens/pack/${p.id}`)).body.noCalls, []);
-  await post(`/api/verify/${saved.drafts[1].id}`, { nurse: 'Nurse Asha', ack: true, edits: { slots: ['breakfast'] } });
+  const azi = saved.drafts.find((r) => r.medicine === 'Azithromycin');
+  await post('/api/verify-many', { ids: saved.drafts.filter((r) => r.id !== azi.id).map((r) => r.id), nurse: 'Nurse Asha', ack: true });
+  assert.deepEqual((await get(`/api/lens/pack/${p.id}`)).body.noCalls, [], 'one line still waits, so the no-call line waits with it');
+  await post(`/api/verify/${azi.id}`, { nurse: 'Nurse Asha', ack: true, edits: { slots: ['breakfast'] } });
   const pack = (await get(`/api/lens/pack/${p.id}`)).body;
-  assert.deepEqual(pack.noCalls.map((x) => x.name), ['Minoxidil Solution', 'Ketoconazole Shampoo', 'Salicylic Acid Face Wash', 'Moisturiser', 'Sunscreen SPF 50', 'Tacrolimus Ointment']);
-  assert.equal(pack.noCalls[1].instructions, 'Leave on for 2 minutes, then rinse');
+  assert.deepEqual(pack.noCalls.map((x) => x.name), ['Ketoconazole Shampoo']);
+  assert.equal(pack.noCalls[0].instructions, 'Leave on for 2 minutes, then rinse');
   assert.equal(pack.noCalls[0].hospital, 'Meadow Skin and Hair Clinic');
-  assert.equal(store.get().slots.filter((s) => /Minoxidil|Shampoo|Sunscreen/.test(s.medicine)).length, 0);
 });
 
 test('a sheet a patient sends with nothing to confirm line by line still reaches the nurse', async () => {
   await post('/api/reset');
   const p = await named('Meena');
-  const items = [{ drug_name: 'Calamine Lotion', form: 'lotion', frequency_code: '1-0-1', duration_days: 7, confidence: 0.9, raw_text: 'Calamine lotion M/N x 7 days' },
+  const items = [{ drug_name: 'Calamine Lotion', form: 'lotion', frequency_code: null, duration_days: 7, confidence: 0.9, raw_text: 'Calamine lotion, as directed x 7 days' },
     { drug_name: 'Paracetamol', strength: '650', unit: 'mg', form: 'tablet', frequency_code: 'SOS', is_sos_prn: true, confidence: 0.9, raw_text: 'Tab. Paracetamol 650 mg SOS for fever' }];
   const sent = (await post('/api/prescriptions/scan', { patientId: p.id, all: true, source: 'patient_scan', image: PHOTO, items, header: { hospital: 'Hostel Clinic' } })).body;
   assert.equal(sent.drafts.length, 0);

@@ -98,17 +98,19 @@ test('a line read from a photo never has a time, a dose or a unit that was not o
   assert.equal(S.parseMedicationLine('Tab. Amoxiclav 625 mg x 5 days').frequency_code, '1-0-1');
 });
 
-test('only medicines taken at set times get calls: when-needed and skin or hair products never do', () => {
+test('medicines taken at set times get calls, a when-needed one never does, and something put on at set times gets reminders only if wanted', () => {
   const item = (more) => S.normalizeVisionItem({ drug_name: 'X', strength: '5', unit: 'mg', duration_days: 5, confidence: 0.9, ...more }, { strict: true });
   assert.equal(S.kindOfLine(item({ form: 'tablet', frequency_code: '1-0-1' })), 'timed');
   assert.equal(S.kindOfLine(item({ form: 'tablet', frequency_code: 'SOS' })), 'as_needed');
-  assert.equal(S.kindOfLine(item({ form: 'ointment', frequency_code: '0-0-1' })), 'as_directed', 'an ointment at night is still not a dose call');
+  assert.equal(S.kindOfLine(item({ form: 'ointment', frequency_code: '0-0-1' })), 'applied', 'an ointment at night is put on: its reminders are the patient\'s choice');
+  assert.equal(S.kindOfLine(item({ form: 'cream', frequency_code: '1-0-1' })), 'applied');
+  assert.equal(S.kindOfLine(item({ form: 'lotion', frequency_code: null })), 'as_directed', 'with no times on the sheet there is nothing to remind about');
   assert.equal(S.kindOfLine(item({ form: 'shampoo', frequency_code: null })), 'as_directed');
   assert.equal(S.kindOfLine(item({ form: 'drops', frequency_code: '1-1-1' })), 'timed', 'eye drops at set times keep their calls');
   assert.equal(S.kindOfLine(item({ form: 'injection', frequency_code: '0-0-1' })), 'timed', 'insulin at night keeps its calls');
   assert.equal(S.kindOfLine(item({ form: 'spray', frequency_code: null })), 'as_directed');
-  assert.match(S.meaningOf(item({ drug_name: 'Tacrolimus Ointment', strength: '0.1', unit: '%', form: 'ointment', frequency_code: '0-0-1', duration_days: 10 })), /put on the skin or hair at night, for 10 days\. Care Taker makes no calls for it\./);
-  assert.deepEqual(S.scheduleOf(item({ form: 'ointment', frequency_code: '0-0-1' })).slots, []);
+  assert.match(S.meaningOf(item({ drug_name: 'Tacrolimus Ointment', strength: '0.1', unit: '%', form: 'ointment', frequency_code: '0-0-1', duration_days: 10 })), /once a day, at night, for 10 days\. Reminders only if the patient wants them\./);
+  assert.deepEqual(S.scheduleOf(item({ form: 'ointment', frequency_code: '0-0-1' })).slots, ['night']);
 });
 
 test('the score has three bands, always with reasons, and only two readers agreeing lifts a line to clear', () => {

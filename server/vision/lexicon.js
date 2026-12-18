@@ -152,22 +152,51 @@ const NSAID_RE = /\b(ibuprofen|brufen|diclofenac|voveran|naproxen|aceclofenac|ke
 const COMBO_REASON = 'Blood thinner and pain reliever on one sheet: confirm both with the doctor before calls start';
 
 // ---- form: what kind of thing a line is, and whether it is swallowed --------------------------
+// The words a sheet or a reader uses for each kind. The first that matches wins, so the kinds that
+// are put on come before the ones that are swallowed: "foaming face wash" is a wash, not a liquid.
 const FORMS = [
-  [/\b(shampoo|conditioner)\b/i, 'shampoo'], [/\b(serum)\b/i, 'serum'], [/\b(sunscreen|sun\s*screen)\b/i, 'sunscreen'],
-  [/\b(face\s*wash|foaming\s*wash|body\s*wash|bodywash|cleanser|soap)\b/i, 'wash'], [/\b(moisturi[sz]er|lotion)\b/i, 'lotion'],
-  [/\b(spray)\b/i, 'spray'], [/\b(cap(?:sule)?s?)\b/i, 'capsule'], [/\b(syp|syr(?:up)?|susp(?:ension)?|liquid)\b/i, 'syrup'],
-  [/\b(inj(?:ection)?)\b/i, 'injection'], [/\b(drops?|eye\s*drops?)\b/i, 'drops'], [/\b(oint(?:ment)?|cream|gel)\b/i, 'ointment'],
-  [/\b(inhaler|puff|rotacap)\b/i, 'inhaler'], [/\b(tab(?:let)?s?)\b/i, 'tablet'],
+  // A mouthwash or gargle is used and spat out: it is named before "wash", which is for the skin.
+  [/\b(mouth\s*wash|mouthwash|gargle|mouth\s*rinse|oral\s*rinse)\b/i, 'mouthwash'],
+  [/\b(shampoo|conditioner|hair\s*(?:wash|mask|pack))\b/i, 'shampoo'], [/\b(serum)\b/i, 'serum'], [/\b(sun\s*screen|sun\s*block|spf)\b/i, 'sunscreen'],
+  [/\b(face\s*wash|facewash|foaming\s*(?:wash|cleanser|fw)|body\s*wash|bodywash|cleanser|soap|scrub|\bf\/w)\b/i, 'wash'],
+  [/\b(moisturi[sz]er|moisturi[sz]ing|lotion|emollient|toner|face\s*(?:mask|pack)|(?:hair|scalp|body|massage)\s*oil)\b/i, 'lotion'],
+  [/\b(?:skin|body|acne|scalp|hair|face|foot|topical)\b.{0,24}\bspray\b/i, 'skin spray'],
+  [/\b(dusting\s*powder|talc(?:um)?(?:\s*powder)?|prickly\s*heat\s*powder)\b/i, 'dusting powder'],
+  [/\b(oint(?:ment)?|cream|gel|balm|paste|nail\s*lacquer)\b/i, 'ointment'],
+  // On the skin or put in, but a medicine with its own times: never optional like a moisturiser.
+  [/\b(patch(?:es)?)\b/i, 'patch'], [/\b(suppositor(?:y|ies)|pessar(?:y|ies)|enema)\b/i, 'suppository'],
+  [/\b(spray)\b/i, 'spray'], [/\b(cap(?:sule)?s?)\b/i, 'capsule'], [/\b(syp|syr(?:up)?|susp(?:ension)?|liquid|elixir|linctus)\b/i, 'syrup'],
+  [/\b(inj(?:ection)?)\b/i, 'injection'], [/\b(drops?|eye\s*drops?)\b/i, 'drops'],
+  [/\b(inhalers?|puffs?|rotacaps?|respules?|nebuli[sz]\w*)\b/i, 'inhaler'], [/\b(sachets?)\b/i, 'sachet'], [/\b(powder)\b/i, 'powder'], [/\b(tab(?:let)?s?)\b/i, 'tablet'],
 ];
 const SWALLOWED = new Set(['tablet', 'capsule', 'syrup', 'powder', 'sachet']);
-function detectForm(text) {
-  for (const [re, form] of FORMS) if (re.test(text)) return form;
-  return 'tablet';
-}
+const findForm = (text) => { for (const [re, form] of FORMS) if (re.test(String(text || ''))) return form; return null; };
+function detectForm(text) { return findForm(text) || 'tablet'; }
 const isSwallowed = (form) => SWALLOWED.has(String(form || 'tablet').toLowerCase());
 // Put on the skin or hair. (A spray or drops may be for the nose, eyes or ears, so they are not here.)
-const APPLIED = new Set(['ointment', 'lotion', 'shampoo', 'wash', 'sunscreen', 'serum']);
+const APPLIED = new Set(['ointment', 'lotion', 'shampoo', 'wash', 'sunscreen', 'serum', 'skin spray', 'dusting powder']);
 const isApplied = (form) => APPLIED.has(String(form || '').toLowerCase());
+// What kind of thing one line is, from the name on the sheet, what the reader called it, and the
+// rest of the line. A reader may call a face wash "liquid" and a moisturiser "cream" or "other":
+// a word that says it is put on the skin or hair wins wherever it is found, and the reader's own
+// word is used only when it is one of the kinds this app knows.
+function formOf(said, name = '', text = '') {
+  const [byName, bySaid, byText] = [name, said, text].map(findForm);
+  // An antacid or a mouth gel is called a gel and is not put on the skin.
+  if (ORAL_GEL_RE.test(`${name} ${text}`)) return 'syrup';
+  const putOn = [byName, bySaid, byText].find((f) => f && APPLIED.has(f));
+  // A name that itself says the thing is not swallowed ("Mouth Wash", "Respules", "Eye Drops")
+  // is believed over a reader that called the line a tablet.
+  const named = byName && !SWALLOWED.has(byName) ? byName : null;
+  return putOn || named || bySaid || byName || byText || 'tablet';
+}
+const ORAL_GEL_RE = /\b(mucaine|digene|gelusil|sucral\w*|sucrafil|antacid|oral gel)\b/i;
+// How a line is used, which decides the words of its reminder: "applied" for the skin and hair
+// (reminders only if the patient wants them), "used" for drops, sprays, inhalers, mouthwashes,
+// patches and suppositories (medicines with set times, but never "a tablet" that is "taken"),
+// "taken" for everything swallowed or injected.
+const USED = new Set(['drops', 'spray', 'inhaler', 'mouthwash', 'patch', 'suppository']);
+const useOf = (form) => (isApplied(form) ? 'applied' : USED.has(String(form || '').toLowerCase()) ? 'used' : 'taken');
 
 // ---- shorthand for when and how long ----------------------------------------------------------
 const SOS_RE = /\b(sos|p\.?r\.?n\.?|as needed|when required|if needed|for pain|for fever|when in pain)\b/i;
@@ -201,4 +230,4 @@ function durationOf(text) {
 }
 
 module.exports = { GENERICS, genericsIn, brandOf, ingredientsOf, known, sameIngredients, HIGH_RISK_CATALOG, checkHighRisk,
-  THINNER_RE, NSAID_RE, COMBO_REASON, detectForm, isSwallowed, isApplied, SOS_RE, frequencyOf, durationOf };
+  THINNER_RE, NSAID_RE, COMBO_REASON, detectForm, formOf, useOf, isSwallowed, isApplied, SOS_RE, frequencyOf, durationOf };

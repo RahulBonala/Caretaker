@@ -239,27 +239,132 @@ export function waitLabel(createdAt) {
 
 // ---- prescription photos, packs, reports and triage ---------------------------------------------
 // A phone photo is several megabytes. It is drawn smaller here, in the browser, so the upload is
-// quick on a slow network and the nurse still reads every line.
-export function shrinkImage(file, max = 1100, quality = 0.62) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * k);
-      c.height = Math.round(img.naturalHeight * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', quality));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not a photo this browser can open.')); };
-    img.src = url;
-  });
+// quick on a slow network. Handwriting needs its pixels, so a page keeps 1600 on its long side
+// where that fits under the size one stored photo may have, and is drawn smaller only if it must.
+const PHOTO_STEPS = [[1600, 0.72], [1600, 0.6], [1400, 0.6], [1200, 0.58], [1100, 0.55]];
+const PHOTO_CHARS = 820000;
+const HEIC_RE = /\.(heic|heif)$/i;
+const isHeic = (file) => /hei[cf]/i.test(file.type || '') || HEIC_RE.test(file.name || '');
+// iPhone photos are HEIC. Safari opens them itself; other browsers need a decoder, fetched only
+// when such a photo is chosen (public/vendor/heic2any.min.js, copied there on install).
+let heicReady = null;
+function heicDecoder() {
+  if (!heicReady) {
+    heicReady = new Promise((resolve, reject) => {
+      const tag = document.createElement('script');
+      tag.src = '/vendor/heic2any.min.js';
+      tag.onload = () => (window.heic2any ? resolve(window.heic2any) : reject(new Error('no decoder')));
+      tag.onerror = () => reject(new Error('no decoder'));
+      document.head.appendChild(tag);
+    }).catch((err) => { heicReady = null; throw err; });
+  }
+  return heicReady;
 }
+const openImage = (blob) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+  img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('cannot open')); };
+  img.src = url;
+});
+const kindOf = (file) => (file.name && /\.[a-z0-9]+$/i.test(file.name) ? file.name.split('.').pop().toUpperCase() : (file.type || 'this kind').replace('image/', '').toUpperCase());
+// One photo, drawn as a JPEG small enough to send and to keep. Any picture the browser can open is
+// taken (JPG, PNG, WebP, GIF, BMP, AVIF), and HEIC with the decoder. max and quality draw it
+// smaller than usual (a pack needs less than a page of handwriting).
+export async function shrinkImage(file, max = PHOTO_STEPS[0][0], quality = PHOTO_STEPS[0][1]) {
+  let img;
+  try { img = await openImage(file); } catch {
+    if (!isHeic(file)) throw new Error(`This browser cannot open a ${kindOf(file)} file as a photo. Use a JPG, PNG, HEIC or WebP photo.`);
+    try {
+      const decode = await heicDecoder();
+      const out = await decode({ blob: file, toType: 'image/jpeg', quality: 0.9 });
+      img = await openImage(Array.isArray(out) ? out[0] : out);
+    } catch { throw new Error('This HEIC photo could not be opened here. Send it as a JPG, or set the iPhone camera to "Most Compatible".'); }
+  }
+  const steps = [[max, quality], ...PHOTO_STEPS.filter(([m, q]) => m < max || (m === max && q < quality))];
+  let last = '';
+  for (const [side, q] of steps) {
+    const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'white'; // a PNG with no background is drawn on white, never on black
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    last = c.toDataURL('image/jpeg', q);
+    if (last.length <= PHOTO_CHARS) break;
+  }
+  return last;
+}
+// The photos picked in one go, in the order they were picked: each becomes one page. A file that
+// cannot be opened is named in the error, and the ones before it are still returned.
+export async function photosFrom(files, { room = 4, onPage } = {}) {
+  const pages = [];
+  const failed = [];
+  for (const file of [...files].slice(0, room)) {
+    try { const page = await shrinkImage(file); pages.push(page); if (onPage) onPage(page); } catch (err) { failed.push(err.message); }
+  }
+  return { pages, failed, left: Math.max(0, files.length - room) };
+}
+// A read that tells its steps as they happen: one JSON line each from the server, the reading
+// last. onStep gets each step ({ stage, model, state: 'start' | 'done' | 'text', ok, ms, text }).
+// Where the browser or a proxy holds the lines back, the reading still arrives at the end.
+export async function postStream(path, body, onStep) {
+  const res = await fetch(`${path}${path.includes('?') ? '&' : '?'}stream=1`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const fail = (data) => { const err = new Error((data && data.error) || `Request failed (${res.status})`); err.status = res.status; return err; };
+  if (!res.ok || !/ndjson/.test(res.headers.get('content-type') || '') || !res.body) {
+    let data = null;
+    try { data = await res.json(); } catch { data = null; }
+    if (!res.ok || !data) throw fail(data);
+    return data;
+  }
+  const reader = res.body.getReader();
+  const text = new TextDecoder();
+  let buffer = '';
+  let result = null;
+  const take = (line) => {
+    if (!line.trim()) return;
+    const msg = JSON.parse(line);
+    if (msg.step && onStep) onStep(msg.step);
+    if (msg.result) result = msg.result;
+    if (msg.error) throw fail(msg);
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += text.decode(value || new Uint8Array(), { stream: !done });
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    lines.forEach(take);
+    if (done) break;
+  }
+  take(buffer);
+  if (!result) throw fail(null);
+  return result;
+}
+// The steps of a read, as a short list a person can follow while it happens.
+const STEP_NAMES = { 'sarvam-ocr': 'Sarvam OCR reads the printed and written text', gemini: 'Gemini reads the photo', chatgpt: 'ChatGPT reads the photo' };
+export function readSteps(steps = [], { busy = true } = {}) {
+  const rows = [];
+  for (const st of steps) {
+    if (!STEP_NAMES[st.stage]) continue;
+    const row = rows.find((r) => r.stage === st.stage) || rows[rows.push({ stage: st.stage }) - 1];
+    if (st.state === 'text') { row.text = st.text; continue; }
+    Object.assign(row, { state: st.state === 'start' ? 'start' : st.ok ? 'ok' : 'failed', ms: st.ms, error: st.error, model: st.model || row.model });
+  }
+  if (!rows.length) return busy ? `<p class="ct-reading__line">${spinner()}<span>Sending the photo to the readers</span></p>` : '';
+  return `<ol class="ct-reading__steps">${rows.map((r) => `<li class="ct-reading__step ct-reading__step--${r.state}">
+      ${r.state === 'start' ? spinner() : icon(r.state === 'ok' ? 'check' : 'alert')}
+      <span><strong>${esc(STEP_NAMES[r.stage])}</strong>${r.state === 'start' ? '' : ` <span class="small muted tabular">${r.state === 'ok' ? `${(Number(r.ms) / 1000).toFixed(1)} s` : esc(r.error === 'not waited for: the other reader had answered' ? 'slower than the other reader: not waited for' : r.error || 'no answer')}</span>`}
+      ${r.text ? `<details class="ct-reading__text"><summary>Text found on the page</summary><pre>${esc(r.text)}</pre></details>` : ''}</span></li>`).join('')}</ol>`;
+}
+const spinner = () => '<span class="ct-spinner" aria-hidden="true"></span>';
+// How far a read has come, 0 to 4, for its progress bar: one for each reader that has answered
+// (well or not), and the last quarter is the comparing, which ends when the lines appear.
+export const readProgress = (steps = []) => Math.min(3, new Set(steps.filter((st) => STEP_NAMES[st.stage] && st.state === 'done').map((st) => st.stage)).size);
 export async function imageFromUrl(url) {
   const blob = await (await fetch(url)).blob();
-  return shrinkImage(blob);
+  return shrinkImage(blob, 1100, 0.62);
 }
 // A sheet can have up to four pages, and all of them travel in one request.
 export const MAX_PAGES = 4;
@@ -350,13 +455,17 @@ const KIND_TAG = { as_needed: ['pending', 'Only when needed: no calls'], as_dire
 // look at the line twice.
 export function rxRow(i, { plain = false } = {}) {
   const f = lineFacts(i);
-  const noCalls = i.schedule && i.schedule !== 'timed';
+  // Put on at set times: reminders only if the patient wants them. Said in its own tag, and with
+  // how often it is used where a tablet would show a dose.
+  const optional = i.schedule === 'applied';
+  const noCalls = i.schedule && i.schedule !== 'timed' && !optional;
   const noTimes = i.schedule === 'timed' && !(i.slots || []).length;
   const cls = noCalls ? 'ct-rxrow--muted' : i.high_risk_flag ? 'ct-rxrow--risk' : f.band === 'clear' ? '' : f.band === 'hard' ? 'ct-rxrow--hard' : 'ct-rxrow--low';
   const sure = f.band === 'clear' && !i.high_risk_flag && !noTimes;
   const tags = [
     i.high_risk_flag && !plain ? `<span class="ct-status ct-status--urgent">${icon('alert')}High risk</span>` : '',
     noCalls ? `<span class="ct-status ct-status--${KIND_TAG[i.schedule][0]}">${icon('pending')}${KIND_TAG[i.schedule][1]}</span>` : '',
+    optional ? `<span class="ct-status ct-status--later">${icon('clock')}${esc(i.often || 'Put on')}: reminders if wanted</span>` : '',
     noTimes && !plain ? `<span class="ct-status ct-status--urgent">${icon('clock')}Times not on the sheet</span>` : '',
     plain ? (noCalls ? '' : sure ? `<span class="ct-status ct-status--taken">${icon('check')}Read clearly</span>` : `<span class="ct-status ct-status--later">${icon('question')}Your nurse will double-check</span>`)
       : f.score === null ? '' : bandChip(f.band, f.score),
@@ -413,11 +522,12 @@ export function sheetFigure(src, alt, caption) {
     <img src="${esc(src)}" alt="${esc(alt)}"></div>
     <figcaption><span>${esc(caption)}</span><button class="ct-sheet__zoom" type="button" data-zoom>Zoom in</button></figcaption></figure>`;
 }
-// Every page of a sheet, one under the other, each with its own zoom.
-export function sheetPages(images, alt, caption) {
+// Every page of a sheet, one under the other, each with its own zoom (on a phone: side by side,
+// swiped through). opened: the pages have just come out of the pile they were read in.
+export function sheetPages(images, alt, caption, { opened = false } = {}) {
   const list = (images || []).filter(Boolean);
   if (list.length < 2) return list.length ? sheetFigure(list[0], alt, caption) : '';
-  return `<div class="ct-sheets">${list.map((src, n) => sheetFigure(src, `${alt}, page ${n + 1} of ${list.length}`, `Page ${n + 1} of ${list.length}. ${caption}`)).join('')}</div>`;
+  return `<div class="ct-sheets ct-sheets--many${opened ? ' ct-sheets--opened' : ''}">${list.map((src, n) => sheetFigure(src, `${alt}, page ${n + 1} of ${list.length}`, `Page ${n + 1} of ${list.length}. ${caption}`)).join('')}</div>`;
 }
 export function onSheetClick(e) {
   const z = e.target.closest('[data-zoom]');

@@ -148,6 +148,15 @@
     "goAhead": [
       "bolo",
       "ਬੋਲੋ"
+    ],
+    "checkMedicine": [
+      "ਸਹੀ ਗੋਲੀ ਹੈ ਜਾਂ ਨਹੀਂ",
+      "ਸਹੀ ਦਵਾਈ ਹੈ ਜਾਂ ਨਹੀਂ",
+      "ਇਹੀ ਗੋਲੀ ਹੈ ਕਿ ਨਹੀਂ",
+      "ਪਤਾ ਨਹੀਂ ਸਹੀ",
+      "ਪਤਾ ਨਹੀਂ ਕਿਹੜੀ",
+      "sahi goli hai ja nahi",
+      "sahi dawai hai ja nahi"
     ]
   },
   "numbers": {

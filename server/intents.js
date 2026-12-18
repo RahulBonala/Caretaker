@@ -4,7 +4,7 @@
 // There is deliberately no fallback that turns an uncertain reply into "taken".
 const langs = require('./lang');
 
-const PRIORITY = ['unwell', 'doubleDose', 'optOut', 'wrongPerson', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'question', 'unsure', 'notTaken', 'taken', 'no', 'yes', 'goAhead'];
+const PRIORITY = ['unwell', 'doubleDose', 'optOut', 'wrongPerson', 'wantPerson', 'someoneElse', 'stopped', 'notEaten', 'later', 'checkMedicine', 'question', 'unsure', 'notTaken', 'taken', 'no', 'yes', 'goAhead'];
 const MIN_CONFIDENCE = 0.5;
 const DEFAULT_MINUTES = 30;
 
@@ -271,16 +271,25 @@ const FILLER = new Set(['i', 'it', 'its', 'ive', 'have', 'has', 'had', 'already'
   'pill', 'pills', 'goli', 'goliyan', 'goliya', 'dawai', 'dawa', 'dava', 'davai', 'dawaai', 'aushadh', 'aushadhi', 'aushadha',
   'maathirai', 'mathirai', 'maatirai', 'maatre', 'matre', 'gulige', 'gulike', 'mandu', 'mandulu', 'gulika', 'marunnu',
   'oshudh', 'osudh', 'oushadham']);
+// "Yeah, I took it in the morning, after breakfast", "she had it at 9 with milk": a reply the rules
+// already read as taken may also say when, how, or who. Those words do not make it less clear. A
+// bare yes gets no such room ("yeah talk" stays unclear), and nothing here is a word of doubt.
+const WHEN_AND_WHO = new Set(['in', 'at', 'on', 'this', 'morning', 'afternoon', 'evening', 'night', 'today', 'tonight', 'time', 'oclock', 'am', 'pm', 'ago', 'hour', 'hours',
+  'minute', 'minutes', 'min', 'mins', 'with', 'water', 'milk', 'meal', 'tea', 'coffee', 'of', 'course', 'only', 'itself', 'as', 'usual', 'always', 'every', 'day', 'daily',
+  'regularly', 'properly', 'back', 'earlier', 'while', 'then', 'around', 'about', 'an', 'so', 'too', 'also', 'actually', 'yes', 'yeah', 'yep', 'he', 'she', 'him', 'her', 'his',
+  'we', 'me', 'son', 'daughter', 'child', 'baby', 'kid', 'to', 'on', 'up', 'out', 'face', 'hair', 'scalp', 'skin', 'body', 'cream', 'lotion', 'shampoo', 'serum', 'wash',
+  'capsule', 'capsules', 'syrup', 'drops', 'dose']);
 function clearYes(r, code, { via = 'voice' } = {}) {
   if (!r || !r.heard) return false;
   if (via === 'voice' && typeof r.confidence === 'number' && r.confidence < TAKEN_MIN_CONFIDENCE) return false;
   const words = r.heard.split(' ').filter(Boolean);
-  if (!LATIN.test(r.heard)) return words.length <= 6;
-  const ok = new Set(FILLER);
+  const said = r.intent === 'taken';
+  if (!LATIN.test(r.heard)) return words.length <= (said ? 12 : 6);
+  const ok = new Set(said ? [...FILLER, ...WHEN_AND_WHO] : FILLER);
   for (const L of langsFor(code)) {
     for (const intent of ['yes', 'taken']) for (const k of L.keywords[intent] || []) for (const w of normalize(k).split(' ')) ok.add(w);
   }
-  return words.every((w) => ok.has(w));
+  return words.every((w) => ok.has(w) || (said && /^\d{1,4}$/.test(w)));
 }
 
 // "I will take it at night": a part of the day named in a reply, in any of the languages or in
@@ -300,6 +309,7 @@ function partOfDay(text) {
 }
 
 const LABELS = {
+  greeting: 'Greeting', checkMedicine: 'Wants the medicine checked', count: 'Count',
   unwell: 'Feels unwell', doubleDose: 'Double dose', optOut: 'Stop calls', wantPerson: 'Wants a person', someoneElse: 'Someone else answered',
   stopped: 'Stopped the medicine', notEaten: 'Not eaten yet', later: 'Call later', notTaken: 'Not taken',
   taken: 'Taken', no: 'No', yes: 'Yes', goAhead: 'Yes, go ahead', unclear: 'Unclear',
@@ -333,8 +343,22 @@ const CRITICAL_SYMPTOM_RE = { test: (text) => CRITICAL_LATIN_RE.test(text) || CR
 const EMERGENCY_LATIN_RE = /\b(chest\s*pain|(?:can\s*not|cannot|can'?t|not\s*able\s*to|unable\s*to|hard\s*to|trouble|difficulty)\s*breath(?:e|ing)?|breathless|shortness\s*of\s*breath|faint(?:ed|ing)?|unconscious|seizure|collapsed?|bleeding|seene\s*(?:me|mein)\s*dard|chh?aa?ti\s*(?:me|mein)\s*dard|saans\s*(?:nahi|nahin|phool)|behosh|chh?aa?th?i\s*noppi|gunde\s*noppi|oopiri)/i;
 const EMERGENCY_INDIC_RE = /(छाती\s*में\s*दर्द|सीने\s*में\s*दर्द|सांस|साँस|बेहोश|ఊపిరి|ఛాతీ\s*నొప్పి|ఛాతి\s*నొప్పి|గుండె\s*నొప్పి|స్పృహ|மூச்சு|நெஞ்சு\s*வலி|ಉಸಿರು|ಎದೆ\s*ನೋವು)/;
 const ALREADY_URGENT = ['unwell', 'doubleDose', 'wrongMedicine', 'wantPerson'];
+// "Hello?", "Who is this?", "How can I help you?": what people say when they pick up the phone.
+// Not an answer, and not a health question even where the words hold "can I". The call says again
+// who is calling and asks its question again (see flow.js).
+const OPENER_RE = /\b(how (?:can|may) i help|what can i do for you|who(?: is|s) (?:this|calling|speaking|it)|who are you|what(?: is|s) this (?:about|regarding|call)|calling from where|where are you calling from)\b/;
+const HELLO = ['hello', 'hallo', 'helo', 'hey', 'hi', 'hii', 'good morning', 'good afternoon', 'good evening', 'namaste', 'namaskar', 'namaskaram', 'namaskara', 'vanakkam', 'nomoshkar',
+  'हेलो', 'हैलो', 'हलो', 'नमस्ते', 'नमस्कार', 'कौन बोल', 'హలో', 'నమస్కారం', 'ఎవరు మాట్లాడ', 'ஹலோ', 'வணக்கம்', 'யார் பேசுற', 'ಹಲೋ', 'ನಮಸ್ಕಾರ', 'ಯಾರು ಮಾತಾಡ',
+  'ഹലോ', 'നമസ്കാരം', 'ആരാണ്', 'हॅलो', 'कोण बोल', 'হ্যালো', 'নমস্কার', 'কে বলছেন', 'હેલો', 'નમસ્તે', 'કોણ બોલ', 'ਹੈਲੋ', 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ', 'ਕੌਣ ਬੋਲ', 'ହେଲୋ', 'ନମସ୍କାର', 'କିଏ କହୁ'];
+function greeting(r) {
+  if (r.intent === 'question') return OPENER_RE.test(r.heard || '');
+  if (r.intent !== 'unclear' || r.reason !== 'no rule matched') return false;
+  return OPENER_RE.test(r.heard || '') || HELLO.some((k) => contains(r.heard, normalize(k)));
+}
+
 function parse(text, opts = {}) {
-  const r = parseWords(text, opts);
+  const first = parseWords(text, opts);
+  const r = greeting(first) ? { ...first, intent: 'greeting', reason: 'a greeting' } : first;
   if (r.reason === 'nothing heard' || ALREADY_URGENT.includes(r.intent)) return r;
   const said = String(text || '');
   if (!EMERGENCY_LATIN_RE.test(said) && !EMERGENCY_INDIC_RE.test(said)) return r;

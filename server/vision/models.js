@@ -20,6 +20,8 @@ const wait = (n) => new Promise((r) => setTimeout(r, n));
 const budget = (name, dflt) => Math.max(500, Number(process.env[name]) || dflt);
 const liveOn = () => String(process.env.LLM_LIVE || '').trim().toLowerCase() !== 'off';
 const short = (err) => String((err && err.message) || err).replace(/\s+/g, ' ').slice(0, 120);
+// A reader that is being asked right now: told to a caller that is showing the read as it happens.
+const tell = (steps, event) => { if (steps && typeof steps.tell === 'function') steps.tell(event); };
 
 // A photo or PDF as it arrives from the browser: a data URL. Anything else is not a file.
 const FILE_RE = /^data:(image\/(?:png|jpe?g|webp)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/;
@@ -87,11 +89,13 @@ async function sarvamOcr(file, language, ms, max) {
 async function readText(files, { language = 'en-IN', ms = budget('VISION_OCR_MS', 4000), max = 6000, steps = [] } = {}) {
   if (!has('SARVAM_API_KEY') || !files.length || ms < 900) return '';
   const t0 = Date.now();
+  tell(steps, { stage: 'sarvam-ocr', state: 'start' });
   const got = await Promise.all(files.map((f) => sarvamOcr(f, language, ms, max).catch((err) => ({ error: short(err) }))));
   const pages = got.map((x) => (typeof x === 'string' ? x : ''));
   const text = pages.filter(Boolean).length > 1 ? pages.map((x, n) => `[page ${n + 1}]\n${x}`).join('\n') : pages.join('');
   const failed = got.find((x) => x && x.error);
   steps.push({ stage: 'sarvam-ocr', ok: !!text.trim(), ms: Date.now() - t0, ...(failed ? { error: failed.error } : {}) });
+  if (text.trim()) tell(steps, { stage: 'sarvam-ocr', state: 'text', text: text.trim().slice(0, 1500) });
   return text.trim();
 }
 
@@ -110,6 +114,12 @@ const working = {};
 const thinkLevel = () => String(process.env.GEMINI_VISION_THINKING || 'low').trim().toLowerCase();
 const thinkForms = () => (thinkLevel() === 'default' ? [null] : [{ thinkingLevel: thinkLevel() }, { thinkingBudget: thinkLevel() === 'high' ? -1 : 0 }, null]);
 const thinkAt = {};
+// ChatGPT's newer models think before they answer too. The reader asks for little of it
+// (OPENAI_VISION_EFFORT=medium or high asks for more, default leaves it to the model), and falls
+// back to a plain request for a model that knows neither setting.
+const chatEffort = () => String(process.env.OPENAI_VISION_EFFORT || 'low').trim().toLowerCase();
+const chatForms = () => [...(chatEffort() === 'default' ? [] : [{ json: true, effort: chatEffort() }]), { json: true }, {}];
+const chatAt = {};
 
 const PROVIDERS = {
   gemini: {
@@ -137,21 +147,29 @@ const PROVIDERS = {
   },
   chatgpt: {
     key: 'OPENAI_API_KEY', label: 'ChatGPT',
-    models: () => names(process.env.OPENAI_VISION_MODEL, 'gpt-6.1-terra', 'gpt-6-luna', process.env.OPENAI_MODEL, 'gpt-4o-mini'),
+    // The quick model is asked first: a second reading that arrives late is no second reading.
+    models: () => names(process.env.OPENAI_VISION_MODEL, 'gpt-6-luna', 'gpt-6.1-terra', process.env.OPENAI_MODEL, 'gpt-4o-mini'),
     async ask(model, { system, text, files, ms }) {
+      const until = Date.now() + ms;
       const content = [{ type: 'text', text }, ...files.map((f) => (f.mime === 'application/pdf'
         ? { type: 'file', file: { filename: 'document.pdf', file_data: `data:application/pdf;base64,${f.b64}` } }
         : { type: 'image_url', image_url: { url: `data:${f.mime};base64,${f.b64}`, detail: 'high' } }))];
-      const send = (jsonMode) => timedJson('https://api.openai.com/v1/chat/completions', {
+      const send = (form) => timedJson('https://api.openai.com/v1/chat/completions', {
         method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
-        body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content }], ...(jsonMode ? { response_format: { type: 'json_object' } } : {}) }) }, ms);
-      let j;
-      // A model that refuses JSON mode is asked again without it: the prompt already asks for JSON.
-      try { j = await send(true); } catch (err) {
-        if (err.status !== 400 || !/response_format|json/i.test(err.message)) throw err;
-        j = await send(false);
+        body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content }],
+          ...(form.json ? { response_format: { type: 'json_object' } } : {}), ...(form.effort ? { reasoning_effort: form.effort } : {}) }) }, until - Date.now());
+      // A model that refuses the quick-answer setting, or JSON mode, is asked again without it: the
+      // prompt already asks for JSON. What a model accepted is remembered.
+      const forms = chatForms();
+      for (let n = Math.min(chatAt[model] || 0, forms.length - 1); ; n += 1) {
+        try {
+          const j = await send(forms[n]);
+          chatAt[model] = n;
+          return parseJson((((j.choices || [])[0] || {}).message || {}).content || '');
+        } catch (err) {
+          if (err.status !== 400 || !/reasoning|effort|response_format|json|unsupported|unrecognized|unknown param/i.test(err.message) || n >= forms.length - 1) throw err;
+        }
       }
-      return parseJson((((j.choices || [])[0] || {}).message || {}).content || '');
     },
   },
 };
@@ -174,22 +192,31 @@ function secondOpinion(kind) {
 }
 
 // One reader, asked once: its model names are tried in turn until one answers or the time is up.
+// While another name is left to try, a little time is kept back for it, and a name that gave no
+// answer in time is tried last from then on.
+const RESERVE_MS = 8000;
+const slow = {};
 async function askOne(name, kind, job, until, steps) {
   const p = PROVIDERS[name];
   const route = ROUTES[kind];
-  const list = names(working[name], p.models());
-  for (const model of list) {
-    const ms = Math.min(budget('VISION_TIMEOUT_MS', 12000) * route.times, until - Date.now());
+  const all = names(working[name], p.models());
+  const list = [...all.filter((m) => m !== slow[name]), ...all.filter((m) => m === slow[name])];
+  for (const [n, model] of list.entries()) {
+    const left = until() - Date.now();
+    const more = n < list.length - 1 && left > RESERVE_MS * 2;
+    const ms = Math.min(budget('VISION_TIMEOUT_MS', 12000) * route.times, more ? left - RESERVE_MS : left);
     if (ms < 800) { steps.push({ stage: name, ok: false, ms: 0, error: 'no time left' }); return null; }
     const t0 = Date.now();
+    tell(steps, { stage: name, model, state: 'start' });
     try {
       const j = await p.ask(model, { ...job, ms, maxTokens: route.maxTokens });
       const ok = !!(j && typeof j === 'object' && route.wanted(j));
       steps.push({ stage: name, model, ok, ms: Date.now() - t0, ...(ok ? {} : { error: 'the answer was not the form asked for' }) });
-      if (ok) working[name] = model;
+      if (ok) { working[name] = model; if (slow[name] === model) delete slow[name]; }
       return ok ? j : null;
     } catch (err) {
       steps.push({ stage: name, model, ok: false, ms: Date.now() - t0, error: short(err) });
+      if (err.timeout) slow[name] = model;
       if (keyRefused(err)) return null;
     }
   }
@@ -198,17 +225,35 @@ async function askOne(name, kind, job, until, steps) {
 
 // Asks the readers for one job, as the table above says. unsure(json) says whether a first answer
 // should be checked by the second reader. Returns [{ provider, json }], best first, maybe empty.
+// When both are asked at once and one has answered, the other is waited for a little longer
+// (VISION_GRACE_MS) and no more: a nurse at a desk is not kept waiting for the slower of the two.
 async function readWithModels(kind, job, { until, steps, unsure = () => false }) {
   const readers = available();
   if (!readers.length || !liveOn()) return [];
   const mode = secondOpinion(kind);
+  let end = until;
+  const stop = () => end;
   if (mode === 'always' && readers.length > 1) {
-    const got = await Promise.all(readers.map((r) => askOne(r, kind, job, until, steps)));
+    const got = new Array(readers.length).fill(undefined);
+    await new Promise((resolve) => {
+      let left = readers.length;
+      let timer = null;
+      readers.forEach((r, i) => askOne(r, kind, job, stop, steps).then((j) => j, () => null).then((j) => {
+        got[i] = j;
+        left -= 1;
+        if (!left) { clearTimeout(timer); resolve(); return; }
+        if (j && !timer) {
+          end = Math.min(end, Date.now() + budget('VISION_GRACE_MS', 9000));
+          timer = setTimeout(resolve, Math.max(0, end - Date.now()));
+        }
+      }));
+    });
+    readers.forEach((r, i) => { if (got[i] === undefined) steps.push({ stage: r, ok: false, ms: 0, error: 'not waited for: the other reader had answered' }); });
     return readers.map((r, i) => (got[i] ? { provider: r, json: got[i] } : null)).filter(Boolean);
   }
   const out = [];
   for (const r of readers) {
-    const json = await askOne(r, kind, job, until, steps);
+    const json = await askOne(r, kind, job, stop, steps);
     if (!json) continue;
     out.push({ provider: r, json });
     if (out.length > 1 || mode !== 'unsure' || !unsure(json)) break;
@@ -217,6 +262,6 @@ async function readWithModels(kind, job, { until, steps, unsure = () => false })
 }
 
 // Forgets which model names and thinking forms worked (for tests, and after the keys change).
-function forget() { for (const o of [working, thinkAt]) for (const k of Object.keys(o)) delete o[k]; }
+function forget() { for (const o of [working, thinkAt, chatAt, slow]) for (const k of Object.keys(o)) delete o[k]; }
 
-module.exports = { fileParts, readText, readWithModels, ocrText, anyReader, liveOn, budget, forget, PROVIDERS, ROUTES };
+module.exports = { fileParts, readText, readWithModels, ocrText, anyReader, liveOn, budget, forget, tell, PROVIDERS, ROUTES };

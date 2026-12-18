@@ -30,6 +30,8 @@ function scoreLine(item, facts = {}) {
   const reasons = [];
   const cap = (max, why) => { if (score > max) score = max; reasons.push(why); };
   const a = facts.agree;
+  // One reader alone: nothing to compare its reading with, so a nurse looks at every line.
+  if (facts.readers === 1) cap(CLEAR - 1, 'Read by one reader: there was no second reading to compare it with');
   if (facts.onlyOne) cap(55, 'Only one of the two readers found this line');
   else if (a) {
     if (a.name && a.strength && a.frequency && a.duration) { score += 5; reasons.push('Two readers read this line the same way'); }

@@ -53,7 +53,9 @@ module.exports = function lensRoutes(app, { act, bad, db }) {
       nursePhone: keys.deskPhone() || null,
       regimen: d.prescriptions.filter(liveRx(p)).map((r) => ({ id: r.id, medicine: r.medicine, dose: r.dose || '', slots: r.slots, relation: r.relation || 'after',
         slotNames: slotNames(r), day: M.currentDay(d, r), days: r.days, source: r.source || 'manual', verifiedBy: r.verifiedBy || null, verifiedAt: r.verifiedAt || null,
-        hospital: M.hospitalText(p, r), doctor: r.doctor || null, form: (r.visionItem && r.visionItem.form) || null, instructions: r.instructions || null })),
+        hospital: M.hospitalText(p, r), doctor: r.doctor || null, form: r.form || (r.visionItem && r.visionItem.form) || null, instructions: r.instructions || null,
+        // Something put on: how often, and whether the patient has reminders on for it.
+        use: r.use || 'taken', often: r.often || null, optional: !!r.optional, reminders: r.status === 'active' })),
       noCalls: S.noCallLines(d, p),
       waiting: d.prescriptions.filter((r) => r.patientId === p.id && r.status === 'draft_unverified').map((r) => ({ id: r.id, medicine: r.medicine, dose: r.dose || '', unclear: (r.unclear || []).length, highRisk: !!r.highRiskFlag })),
       today: d.slots.filter((x) => x.patientId === p.id && x.date === today).map((x) => ({ id: x.id, slot: x.slot, time: T.SLOT_TIMES[x.slot], status: x.status,
@@ -187,8 +189,21 @@ module.exports = function lensRoutes(app, { act, bad, db }) {
     const photo = async () => (image ? (await S.keepPhotos(d, req, p, [image], { source: 'lens_strip' })).id : null);
     // The same thing shown or said again within a few minutes joins the flag that is already open:
     // a patient who taps twice, or holds the same pack up again, does not fill the nurse's board.
-    const raise = async (f) => d.flags.find((x) => x.status === 'open' && x.patientId === p.id && x.type === f.type && x.reason === f.reason && (x.words || null) === (f.words || null)
-      && x.createdAt >= T.addMinutes(d.clock, -RETRY_MINUTES)) || M.addFlag(d, { patientId: p.id, ...f, scanId: await photo() });
+    // A call may have asked for this photo (flow.askPhoto: "not sure it is the right medicine").
+    // What the photo shows then joins that same flag, so the nurse has one item with the
+    // patient's words, the photo and what was read from it, at the more serious of the two levels.
+    const asked = d.flags.find((x) => x.status === 'open' && x.patientId === p.id && x.intent === 'checkMedicine' && !x.photoAt);
+    const answerAsked = (scanId, text, more = {}) => Object.assign(asked, { ...more, scanId, photoAt: d.clock, reason: `${asked.reason}. Photo sent: ${text.charAt(0).toLowerCase()}${text.slice(1)}` });
+    const raise = async (f) => {
+      const same = d.flags.find((x) => x.status === 'open' && x.patientId === p.id && x.type === f.type && x.reason === f.reason && (x.words || null) === (f.words || null)
+        && x.createdAt >= T.addMinutes(d.clock, -RETRY_MINUTES));
+      if (same) return same;
+      const made = M.addFlag(d, { patientId: p.id, ...f, scanId: await photo() });
+      if (!asked) return made;
+      d.flags.splice(d.flags.indexOf(made), 1);
+      const worse = M.SEVERITY_ORDER[made.severity] < M.SEVERITY_ORDER[asked.severity] ? made.severity : asked.severity;
+      return answerAsked(made.scanId, made.reason, { type: made.type, severity: worse, words: [...new Set([asked.words, made.words].filter(Boolean))].join(' / ') || null });
+    };
     let flag = null;
     if (worried) {
       flag = await raise({ type: 'urgent', intent: said.intent, words, reason: `Said this while showing a medicine to the phone lens${printed ? `. The pack reads ${printed}` : ''}` });
@@ -205,12 +220,16 @@ module.exports = function lensRoutes(app, { act, bad, db }) {
         flag = await raise({ type: 'checkTablet', severity: 'medium', words: words || null, reason: 'Showed a medicine to the phone lens. The photo could not be read: please look at it' });
       }
     }
+    // The photo asked for on the call matches the list: the nurse still sees it, with the photo.
+    if (asked && !flag && !unread) flag = answerAsked(await photo(), `the pack reads ${printed || onList(lead.rx)}, which is on the checked prescription`);
+    const waiting = [...d.calls].reverse().find((c) => c.patientId === p.id && c.wantPhoto && !c.photoSent);
+    if (waiting && (flag || !unread)) waiting.photoSent = d.clock;
     const match = worried ? 'worried' : answerOf(lead);
     const report = selfReport(d, { patientId: p.id, kind: 'strip', via: 'lens', match, sameContents: lead.sameContents || undefined, printed: printed || null, medicine: onList(lead.rx) || null, packs: packs.length,
       expiry: lead.expiryStatus.status === 'expired' ? 'expired' : null, words: words || null, mode, provider, flagId: flag ? flag.id : null, severity: flag ? flag.severity : null });
     const view = packView(lead, p);
     return { ...view, match, mode, provider, confidence: lead.confidence, packs: packs.map((x) => packView(x, p)), problems: read.problems || [], retry: unread && !worried && !flag,
-      flag: flag ? { id: flag.id, severity: flag.severity, severityLabel: M.SEVERITY_LABELS[flag.severity] } : null, reportId: report.id };
+      flag: flag ? { id: flag.id, severity: flag.severity, severityLabel: M.SEVERITY_LABELS[flag.severity] } : null, reportId: report.id, asked: !!asked };
   }));
 
   // ---- simulation: one made-up patient taken through the whole loop on the Lens screen. What a
@@ -236,7 +255,9 @@ module.exports = function lensRoutes(app, { act, bad, db }) {
       verified: false, callsStopped: false, createdAt: d.clock, simulation: true,
     };
     d.patients.push(p);
-    return { patient: p, cleared };
+    // liveReader: whether a sheet photographed now would be read by the live readers, so the
+    // simulation can read its sheet for real while the viewer watches.
+    return { patient: p, cleared, liveReader: vision.canRead() };
   }));
   app.post('/api/lens/sim/clear', act((req, d) => ({ cleared: clearSim(d, req) })));
 };

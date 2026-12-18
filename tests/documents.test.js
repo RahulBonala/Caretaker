@@ -201,7 +201,8 @@ test('the visit pack puts the medicines, the sheets they came from, the week and
   const v = (await get(`/api/visit/${p.id}`)).body;
   assert.equal(v.patient.name, 'Arjun');
   assert.deepEqual(v.medicines.map((m) => [m.medicine, m.hospital, m.doctor, m.verifiedBy]), [['Isotretinoin', null, null, null], ['Follijuv', 'Meadow Skin and Hair Clinic', 'Dr. Kavitha Rao', 'Nurse Asha']]);
-  assert.deepEqual(v.waiting.map((m) => m.medicine), ['Azithromycin'], 'what a nurse has not checked yet is shown apart');
+  assert.deepEqual(v.waiting.map((m) => m.medicine), ['Minoxidil Solution', 'Azithromycin', 'Salicylic Acid Face Wash', 'Moisturiser', 'Sunscreen SPF 50', 'Tacrolimus Ointment'],
+    'what a nurse has not checked yet is shown apart: the tablet with no times, and the five things that are put on');
   assert.deepEqual(v.noCalls, [], 'and its no-call lines wait with it');
   assert.equal(v.sheets[0].hospital, 'Meadow Skin and Hair Clinic');
   assert.deepEqual(v.sheets[0].testsAdvised, ['Vitamin profile']);

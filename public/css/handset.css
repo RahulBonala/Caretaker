@@ -180,7 +180,7 @@ button.ct-hs__answer:active:not(:disabled) .ct-hs__round, button.ct-hs__decline:
   font-size: var(--text-sm); line-height: var(--leading-tight); text-align: left; text-shadow: none;
 }
 .ct-lock__line .ct-icon { flex: none; width: 1.1em; height: 1.1em; color: var(--color-ink-muted); }
-.ct-lock__line--urgent { box-shadow: inset var(--space-1) 0 0 var(--status-urgent); }
+.ct-lock__line--urgent { border: 1px solid var(--status-urgent); }
 .ct-lock__line--urgent .ct-icon { color: var(--status-urgent); }
 .ct-lock__dock { display: none; }
 

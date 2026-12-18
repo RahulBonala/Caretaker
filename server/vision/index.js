@@ -18,6 +18,15 @@ const { PAGE_WORDS } = require('./score');
 
 const KINDS = ['prescription', 'medicine_pack', 'lab_report', 'other'];
 const MAX_PAGES = 4;
+// The steps of one read. With input.onStep, each step is also told as it starts and as it ends, so
+// a screen can show the read happening (see the stream in routes/sheets.js).
+function stepsOf(input) {
+  const steps = [];
+  if (typeof input.onStep !== 'function') return steps;
+  steps.tell = (event) => { try { input.onStep(event); } catch { /* a watcher that has gone away never stops a read */ } };
+  steps.push = (...xs) => { for (const x of xs) steps.tell({ ...x, state: 'done' }); return Array.prototype.push.apply(steps, xs); };
+  return steps;
+}
 const kindOf = (j, usual) => (KINDS.includes(j.kind) ? j.kind : usual);
 const problemsOf = (j) => [...new Set((Array.isArray((j.quality || {}).problems) ? j.quality.problems : []).map((p) => String(p).toLowerCase()).filter((p) => PAGE_WORDS[p]))];
 const filesOf = (input) => [...(Array.isArray(input.images) ? input.images : []), input.image, input.file].map(M.fileParts).filter(Boolean).slice(0, MAX_PAGES);
@@ -39,7 +48,7 @@ const sheetResult = (mode, provider, reading, steps, pages) => ({ mode, provider
 const emptyReading = { kind: 'prescription', problems: [], header: S.headerOf({}), notes: sheetNotesOf({}), transcript: [], lines: [] };
 
 async function readSheet(input = {}) {
-  const steps = [];
+  const steps = stepsOf(input);
   const cleanText = String(input.text || '').trim();
   if (cleanText) {
     const items = S.parseTextToItems(cleanText);
@@ -107,7 +116,7 @@ function sameWords(a, b) {
   return x.length >= 4 && y.length >= 4 && (x.includes(y) || y.includes(x)) ? undefined : false;
 }
 async function readPack(input = {}) {
-  const steps = [];
+  const steps = stepsOf(input);
   const files = filesOf(input).slice(0, 1);
   if (goLive(input, files) && M.anyReader()) {
     const until = Date.now() + M.budget('VISION_TOTAL_MS', 30000);
@@ -139,7 +148,7 @@ async function readPack(input = {}) {
 // ---- a lab report or other document -----------------------------------------------------------
 const reportResult = (mode, provider, raw, steps, more = {}) => { const n = R.normalizeReport(raw); return { mode, provider, kind: 'lab_report', problems: [], ...n, summary: R.summaryOf(n.results), steps, ...more }; };
 async function readReport(input = {}) {
-  const steps = [];
+  const steps = stepsOf(input);
   const files = filesOf(input);
   if (goLive(input, files) && M.anyReader()) {
     const until = Date.now() + M.budget('VISION_REPORT_MS', 55000);

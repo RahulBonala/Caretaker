@@ -95,7 +95,7 @@ Open **Devices** in the top bar.
 
 ## Demo steps (4 acceptance walkthroughs)
 
-Click **Reset sample data** on the **Nurse board** at any time to restore the three seeded patients (`Lakshmi Devi`, `Arjun`, `Meena`), with the clock at the time now in IST (or `8:55 am` with `CLOCK_MODE=simulated`).
+Hold **Hold to reset sample data** on the **Nurse board** (or press it twice) at any time to restore the three seeded patients (`Lakshmi Devi`, `Arjun`, `Meena`), with the clock at the time now in IST (or `8:55 am` with `CLOCK_MODE=simulated`).
 
 ### 1. Hospital desk dictation, consent and nurse verification
 1. Open **Hospital desk**. Fill **Full name** (`Ramesh Kumar`), **Age** (`58`), **Call language** (`Hindi`), and **Phone type** (`Keypad phone`).
@@ -208,6 +208,8 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 | `VISION_FIRST` | `gemini` | Which reader is asked first: `gemini` or `chatgpt` |
 | `VISION_SECOND_OPINION` | unset | `always` or `never` asks the second reader for every kind of photo; unset follows the table in `server/vision/models.js` (always for a sheet, when unsure for a pack, never for a report) |
 | `VISION_OCR_MS`, `VISION_TIMEOUT_MS`, `VISION_TOTAL_MS`, `VISION_REPORT_MS` | `4000`, `12000`, `30000`, `55000` | Time limits: the Sarvam OCR step, each model for one pack (twice that for a sheet, four times for a report), all steps for a sheet or pack, and all steps for a report |
+| `VISION_GRACE_MS` | `9000` | When both readers are asked: how long the slower one gets after the first has answered |
+| `OPENAI_VISION_EFFORT` | `low` | How hard ChatGPT reasons over a photo: `minimal`, `low`, `medium`, `high`, or `default` to leave it to the model |
 | `DOCUMENT_DAYS` | `180` | How long a kept report stays in the shared store |
 | `LLM_API_KEY` | unset | Optional API key to suggest an intent label on the Nurse board Misheard list |
 | `LLM_MODEL` | `claude-haiku-5-5` | Model name used by the optional misheard-intent helper |

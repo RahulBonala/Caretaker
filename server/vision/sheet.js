@@ -70,7 +70,7 @@ function normalizeVisionItem(raw = {}, { strict = false } = {}) {
 
   const freqGiven = plainDashes(raw.frequency_code || '').replace(/\s+/g, '').toUpperCase();
   const isSos = typeof raw.is_sos_prn === 'boolean' ? raw.is_sos_prn : L.SOS_RE.test(rawText) || freqGiven === 'SOS';
-  const form = tidy(raw.form || L.detectForm(rawText), 20).toLowerCase();
+  const form = L.formOf(raw.form, raw.drug_name || raw.medicine || parsed.medicine || '', rawText);
   let frequencyCode = freqGiven;
   if (!/^\d-\d-\d(?:-\d)?$/.test(frequencyCode) && !KNOWN_FREQ.includes(frequencyCode)) {
     const f = L.frequencyOf(`${raw.frequency_code || ''} ${rawText}`);
@@ -131,37 +131,57 @@ function applyComboRules(items) {
 
 // The meal slots and before or after food for one item, in the app's own terms.
 function scheduleOf(item) {
-  return { slots: item && kindOfLine(item) === 'timed' ? slotsFromItem(item) : [], relation: item && item.meal_timing === 'before' ? 'before' : 'after' };
+  const kind = item ? kindOfLine(item) : null;
+  return { slots: kind === 'timed' ? slotsFromItem(item) : kind === 'applied' ? appliedSlots(item) : [], relation: item && item.meal_timing === 'before' ? 'before' : 'after' };
+}
+// When something put on is used: morning, afternoon, night. Not tied to a meal, and "night" is
+// bedtime, when a night cream goes on.
+function appliedSlots(item) {
+  const m = /^(\d)-(\d)-(\d)(?:-(\d))?/.exec(String((item && item.frequency_code) || ''));
+  if (!m) return slotsFromItem(item).map((x) => (x === 'dinner' ? 'night' : x)).filter((x, n, all) => all.indexOf(x) === n);
+  return ['breakfast', 'lunch', 'night'].filter((_, n) => Number(m[n + 1]) > 0 || (n === 2 && Number(m[4]) > 0));
 }
 // How a line is handled:
 //   timed        a draft a nurse checks, then calls at its times of day;
 //   as_needed    only when needed (SOS): never called;
-//   as_directed  put on the skin or hair (the dose call asks about a medicine that was taken, so it
-//                does not fit), or used with no time of day on the sheet: never called, and listed
-//                for the patient with what the sheet says.
+//   applied      put on the skin or hair at times the sheet gives (a cream at night, a face wash
+//                morning and evening): a draft too, but reminders only if the patient wants them,
+//                and in their own words ("used", never "taken");
+//   as_directed  used with no time of day on the sheet: never called, and listed for the patient
+//                with what the sheet says.
 function kindOfLine(item) {
   if (item.is_sos_prn) return 'as_needed';
-  if (L.isApplied(item.form)) return 'as_directed';
+  if (L.isApplied(item.form)) return item.frequency_code !== NO_TIMES && slotsFromItem(item).length ? 'applied' : 'as_directed';
   return item.frequency_code === NO_TIMES && !L.isSwallowed(item.form) ? 'as_directed' : 'timed';
 }
+// "Twice a day": how often, for something that has no dose to state.
+const OFTEN = ['', 'Once a day', 'Twice a day', '3 times a day', '4 times a day'];
+const howOften = (item) => OFTEN[Math.min(4, appliedSlots(item).length)] || '';
 const PART_OF_DAY = ['in the morning', 'in the afternoon', 'at night'];
 // "morning and night" for 1-0-1: how a sheet's dose marks read for something that is not swallowed.
 function partsOfDay(item) {
-  const m = /^(\d)-(\d)-(\d)/.exec(String(item.frequency_code || ''));
-  const parts = m ? PART_OF_DAY.filter((_, n) => Number(m[n + 1]) > 0) : [];
+  const slots = appliedSlots(item);
+  const parts = PART_OF_DAY.filter((_, n) => slots.includes(['breakfast', 'lunch', 'night'][n]));
   return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 function meaningOf(item) {
   const what = `${item.drug_name || 'Medicine name not read'}${item.strength ? ` ${item.strength} ${item.unit || ''}`.trimEnd() : ''}`;
   const kind = kindOfLine(item);
   if (kind === 'as_needed') return `${what}: only when needed. Care Taker makes no calls for it.`;
-  if (kind === 'as_directed') {
-    const when = partsOfDay(item);
+  if (kind === 'applied') {
     const days = item.duration_days ? `, for ${item.duration_days} days` : '';
-    return L.isApplied(item.form) ? `${what}: put on the skin or hair${when ? ` ${when}` : ''}${days}. Care Taker makes no calls for it.`
+    return `${what}: ${howOften(item).toLowerCase()}, ${partsOfDay(item)}${days}. Reminders only if the patient wants them.`;
+  }
+  if (kind === 'as_directed') {
+    const days = item.duration_days ? `, for ${item.duration_days} days` : '';
+    return L.isApplied(item.form) ? `${what}: put on the skin or hair${days}. No time of day on the sheet, so Care Taker makes no calls for it.`
       : `${what}: no time of day on the sheet. Care Taker makes no calls for it.`;
   }
   const { slots, relation } = scheduleOf(item);
+  // Drops, a spray or an inhaler are not tied to a meal: how often and when in the day is said.
+  if (L.useOf(item.form) === 'used' && slots.length) {
+    return `${what}: ${howOften(item).toLowerCase()}, ${partsOfDay(item)}${item.duration_days ? `, for ${item.duration_days} days` : ', days not read'}.`;
+  }
   const when = slots.map((x) => (x === 'night' ? 'at bedtime' : `${relation} ${x}`));
   const list = when.length < 2 ? when.join('') : `${when.slice(0, -1).join(', ')} and ${when[when.length - 1]}`;
   return `${what}: ${list || 'no time of day on the sheet'}${item.duration_days ? `, for ${item.duration_days} days` : ', days not read'}.`;
@@ -197,6 +217,7 @@ function reviewOf(item, given = {}, facts = {}) {
   const no = Number.isInteger(Number(given.no)) && Number(given.no) > 0 ? Number(given.no) : null;
   const quantity = Number(given.quantity) > 0 ? Math.round(Number(given.quantity)) : null;
   return { unclear: [...unclear], unclear_words: [...unclear].map((k) => FIELD_WORDS[k]), note, meaning: meaningOf(item), schedule: kind,
+    use: L.useOf(item.form), often: kind === 'applied' || (kind === 'timed' && L.useOf(item.form) === 'used') ? howOften(item) : null,
     score: scored.score, band: scored.band, band_label: scored.label, reasons: scored.reasons, alternatives, no, quantity, instructions: tidy(given.instructions, 160) || null };
 }
 
@@ -207,9 +228,23 @@ const cleanName = (v, max = 80) => tidy(v, max).replace(/[^\p{L}\p{M}\p{N}\s.,&'
 const hasLatin = (v) => /[a-z]{3}/i.test(String(v || ''));
 // A hospital name is said aloud at the start of every call, so it stays short: 60 letters, 8 words.
 const shortName = (v) => cleanName(v, 60).split(' ').slice(0, 8).join(' ');
+// A letterhead often prints the name as a wordmark with its specialties in capitals beside it
+// ("Viswasa DERMATOLOGY, TRICHOLOGY & COSMETIC DERMATOLOGY"). A call says the name, not the list:
+// capitals that follow a name written in ordinary letters, and hold a specialty word, are left off.
+const SPECIALTY_RE = /\b(?:[A-Z]+OLOGY|[A-Z]*PA?EDICS|[A-Z]*PA?EDIATRICS|COSMETIC|DENTAL|DENTISTRY|DIABET[A-Z]*|FERTILITY|IVF|ENT|ORTHO[A-Z]*|SURGERY|PSYCHIATRY|MATERNITY|EYE CARE|SKIN|HAIR|MULTI\s?SPECIALI?TY|SUPER\s?SPECIALI?TY)\b/;
+const PLACE_RE = /^(?:CLINICS?|HOSPITALS?|CENTRE|CENTER|HOME|CARE|INSTITUTE|FOUNDATION|LABS?|LABORATORY|DIAGNOSTICS|POLYCLINIC|PHARMACY|MEDICALS?)[.,]?$/;
+function nameOnly(text) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const caps = (w) => /[A-Z]/.test(w) && w === w.toUpperCase();
+  const cut = words.findIndex((w, n) => n > 0 && caps(w) && words.slice(n).every((x) => caps(x) || /^[&,/+\-]+$/.test(x)));
+  const tail = words.slice(cut).filter((w) => /[A-Z]{2}/.test(w) && w !== 'AND');
+  // A short tail, or one that ends in what the place is, belongs to the name ("Meadow SKIN AND HAIR CLINIC").
+  if (cut < 1 || words.slice(0, cut).every(caps) || tail.length < 3 || PLACE_RE.test(tail[tail.length - 1]) || !SPECIALTY_RE.test(tail.join(' '))) return String(text || '');
+  return words.slice(0, cut).join(' ').replace(/[,&/+\-]+$/, '').trim();
+}
 function headerOf(raw = {}) {
-  const hospital = shortName(raw.hospital);
-  const latin = shortName(raw.hospital_latin || raw.hospitalLatin);
+  const hospital = shortName(nameOnly(raw.hospital));
+  const latin = shortName(nameOnly(raw.hospital_latin || raw.hospitalLatin));
   const doctors = [...new Set((Array.isArray(raw.doctors) ? raw.doctors : []).map((d) => cleanName(d, 60)).filter((d) => d.length > 2))].slice(0, 6);
   const doctor = cleanName(raw.doctor, 60) || (doctors.length === 1 ? doctors[0] : '');
   const valid = Math.round(Number(raw.valid_days ?? raw.validDays));

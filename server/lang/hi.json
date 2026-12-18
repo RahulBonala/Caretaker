@@ -275,6 +275,24 @@
       "टाइम है",
       "chalega",
       "चलेगा"
+    ],
+    "checkMedicine": [
+      "सही दवा है या नहीं",
+      "सही गोली है या नहीं",
+      "यही दवा है क्या",
+      "यही गोली है क्या",
+      "वही दवा है क्या",
+      "वही गोली है क्या",
+      "सही वाली है क्या",
+      "पता नहीं सही",
+      "पता नहीं यही",
+      "पता नहीं कौन सी",
+      "sahi dawa hai ya nahi",
+      "sahi goli hai ya nahi",
+      "yahi dawa hai kya",
+      "yahi goli hai kya",
+      "pata nahi sahi",
+      "pata nahi kaun si"
     ]
   },
   "numbers": {

@@ -1,5 +1,6 @@
 // Patient phone: a keypad phone that rings at each dose time and talks in the patient's language.
-import { api, fillSelect, post, esc, icon, hm, partOfDay, toast, busy, config, intentStatus, paint, SLOT_LABEL, store, clockTime, clockDay, clockIso } from '../lib.js';
+import { api, fillSelect, post, esc, icon, hm, partOfDay, toast, busy, config, intentStatus, paint, SLOT_LABEL, store, clockTime, clockDay, clockIso, photosFrom, reportLine, packFacts } from '../lib.js';
+import { holdToConfirm, burst, morph } from '../feedback.js';
 import * as voice from '../voice.js';
 import { createVoice } from '../voice-live.js';
 import { resolveMode, LISTEN_DELAY_MS } from '../voice-adapter.mjs';
@@ -12,6 +13,7 @@ const LINE_PAUSE_MS = 300;   // a short breath between two lines of one turn, no
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const KEY_TIMEOUT_MS = 10000;
 const SILENCE_MS = 8000;
+const FOLLOW_MS = 300;       // during a real call the page asks for that one call this often
 
 let el;
 let cfg;
@@ -54,6 +56,11 @@ let heardNoteTimer = 0;
 let langBusy = false;       // a language change is being saved: a poll must not undo it on screen
 let writeGen = 0;           // bumps when a save starts and ends: a fetch begun before it is out of date
 let bootKind = null;        // the last patient's phone type, kept so the phone shows at once on the next visit
+let wantPid = null;         // the patient named in the address (#phone?patient=...), from the nurse's board
+let onPage = false;         // this screen is the one showing
+let followTimer = 0;        // the fast loop that follows a real call (see follow)
+let followBusy = false;
+let packSent = null;        // what came of the photo sent after a call asked for one: { callId, ...result } or { callId, error }
 // Everything the microphone heard and did not act on (echo, low confidence), for the call suite.
 const heardLog = (window.ctHeardLog = window.ctHeardLog || []);
 let capsFollow = true;      // the captions follow the newest line until the reader scrolls up
@@ -121,8 +128,11 @@ const LOCK_ICON = '<svg class="ct-lock__lock" viewBox="0 0 24 24" aria-hidden="t
 const TORCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v3l-2 4v10a2 2 0 0 1-4 0V10L8 6z"/><path d="M12 13v2"/></svg>';
 const CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
-export function mount(root) {
+export function mount(root, params) {
   el = root;
+  onPage = true;
+  wantPid = (params && params.get('patient')) || null;
+  packSent = null;
   token += 1;
   // The phone shows at once, on its lock screen, in the shape it had last time. Only on a first
   // visit, when the shape is not known yet, does it wait for the patient (a keypad phone must not
@@ -186,9 +196,11 @@ export function mount(root) {
             </div>
             <p class="ct-field__error" id="ph-real-err"></p>
             <p class="muted small" id="ph-real-facts" role="status" hidden></p>
-            <button class="ct-btn ct-btn--ghost" id="ph-reset" type="button">${icon('refresh')}Reset for next language</button>
+            <button class="ct-btn ct-btn--ghost" id="ph-reset" type="button">${icon('refresh')}Hold to reset for next language</button>
+            <p class="muted small">Reset puts back the sample patients and removes everything added since. Hold the button, or press it twice.</p>
           </div>
         </section>
+        <section class="ct-card" id="ph-photo" hidden></section>
         <section class="ct-card ct-captions-card">
           <div class="ct-card__head"><h2>Live captions with English translation</h2><p>Every language: native speaker review pending</p></div>
           <ol class="ct-captions" id="ph-captions" aria-live="polite" aria-label="Call captions" tabindex="0"></ol>
@@ -232,7 +244,7 @@ export function mount(root) {
     // Shown at once; a refresh that lands before the save does not flip it back.
     kindWant = { pid: p.id, phoneType };
     writeGen += 1;
-    renderPhone();
+    morph(renderPhone);
     try {
       await api(`/api/patients/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: { phoneType } });
       // The list may have been replaced while saving: update the patient as it is now.
@@ -245,7 +257,8 @@ export function mount(root) {
   el.querySelector('#ph-lang').addEventListener('change', (e) => changeLanguage(e.target.value));
   el.querySelector('#ph-next').addEventListener('click', (e) => nextSlot(e.currentTarget));
   el.querySelector('#ph-real').addEventListener('click', (e) => realCall(e.currentTarget));
-  el.querySelector('#ph-reset').addEventListener('click', (e) => resetForLanguage(e.currentTarget));
+  holdToConfirm(el.querySelector('#ph-reset'), resetForLanguage);
+  el.querySelector('#ph-photo').addEventListener('change', (e) => { if (e.target.matches('input[type="file"]')) sendPack(e.target); });
   el.querySelector('#ph-answer').addEventListener('click', answer);
   // The red key declines a ringing call and ends one in progress, as on a real phone.
   el.querySelector('#ph-decline').addEventListener('click', () => (call && call.status === 'active' ? endCall() : decline('Declined')));
@@ -301,6 +314,7 @@ function onKeyboard(e) {
 
 export function unmount() {
   document.removeEventListener('keydown', onKeyboard);
+  onPage = false;
   token += 1;
   cleanup();
 }
@@ -317,6 +331,8 @@ function cleanup() {
   clearInterval(keyTimer);
   clearInterval(tick);
   clearTimeout(summaryTimer);
+  clearTimeout(followTimer);
+  followTimer = 0;
   tick = null;
 }
 
@@ -336,7 +352,8 @@ async function init(t) {
   patients = list;
   if (t !== token) return;
   const first = patients.find((p) => p.verified) || patients[0];
-  pid = patients.some((p) => p.id === stored) ? stored : first && first.id;
+  // A patient named in the address comes first: the nurse's board sends the one just verified.
+  pid = patients.some((p) => p.id === wantPid) ? wantPid : patients.some((p) => p.id === stored) ? stored : first && first.id;
   renderSelect();
   await selectPatient(pid, { patients: list, latest: pid === stored ? latest : undefined });
 }
@@ -391,9 +408,30 @@ async function selectPatient(id, ready) {
   await refresh(ready);
 }
 
-// While a real phone call is live, the page follows it faster, so captions keep up with the call.
+// A real phone call runs on the phone, and this page follows it. While one is live the page asks
+// for that one call about three times a second (one small request, nothing else), so a caption
+// shows within a moment of being spoken. The fuller refresh carries on beside it at its own pace.
 let lastTwilioPoll = 0;
-export const pollFast = () => !!call && call.via === 'twilio' && call.status !== 'ended';
+const liveCall = () => !!call && call.via === 'twilio' && call.status !== 'ended';
+function follow() {
+  clearTimeout(followTimer);
+  followTimer = 0;
+  if (!onPage || !liveCall()) return;
+  followTimer = setTimeout(async () => {
+    followTimer = 0;
+    if (!onPage || !liveCall()) return;
+    if (!followBusy) {
+      followBusy = true;
+      const t = token;
+      try {
+        const got = await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`);
+        if (t === token && onPage) applyLatest(got[0] || null);
+      } catch { /* the next one tries again */ }
+      followBusy = false;
+    }
+    follow();
+  }, FOLLOW_MS);
+}
 
 export async function refresh(ready = {}) {
   if (!el || !pid) return;
@@ -402,12 +440,6 @@ export async function refresh(ready = {}) {
   const fresh = ready.patients || await api('/api/patients');
   if (t !== token || langBusy || gen !== writeGen) return;
   patients = fresh;
-  const p = patients.find((x) => x.id === pid);
-  const want = langNow(p);
-  if (p && cfg && want && (!L || L.code !== want)) {
-    L = cfg.langs.find((l) => l.code === want) || cfg.langs[0];
-    lastTranscriptLen = -1;
-  }
   renderSelect();
   let latest = (ready.latest || await api(`/api/calls?patientId=${encodeURIComponent(pid)}&limit=1`))[0] || null;
   // A real call placed without Twilio status reports: ask the server to check with Twilio (every 2 s at most).
@@ -416,6 +448,14 @@ export async function refresh(ready = {}) {
     try { latest = await post(`/api/twilio/calls/${encodeURIComponent(latest.id)}/poll`); } catch { /* the next refresh tries again */ }
   }
   if (t !== token) return;
+  applyLatest(latest);
+}
+
+// Takes the newest call for this patient as the server has it now, and draws the page from it.
+function applyLatest(latest) {
+  // Two loops ask in turn: an answer that is older than what is already on screen is dropped.
+  if (call && latest && latest.id === call.id && call.via === 'twilio' && (latest.transcript || []).length < (call.transcript || []).length) return;
+  const p = patients.find((x) => x.id === pid);
   const quiet = phase === 'idle' || phase === 'ended';
   // A real phone call runs on the phone: this page only follows it, whatever phase it shows.
   const following = !!call && call.via === 'twilio' && !!latest && latest.id === call.id;
@@ -430,7 +470,15 @@ export async function refresh(ready = {}) {
     else if (call && call.status === 'active') phase = call.via === 'twilio' ? 'phone' : 'typing';
     else if (call && call.status === 'ended') phase = 'ended';
   }
+  // The call's own language can move during the call, before the patient's record does.
+  const want = langNow(p);
+  if (p && cfg && want && (!L || L.code !== want)) {
+    L = cfg.langs.find((l) => l.code === want) || cfg.langs[0];
+    lastTranscriptLen = -1;
+    renderSelect();
+  }
   renderPhone();
+  if (liveCall() && !followTimer && !followBusy) follow();
 }
 
 // ---- rendering --------------------------------------------------------------
@@ -516,6 +564,8 @@ function renderPhone() {
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const stateChanged = nextChipState !== lastChipState || callId !== lastChipCallId;
     chipBox.innerHTML = renderDoseChip(call, { animate: !reduce && stateChanged });
+    // A dose logged on this call: a few dots leave the tick, once.
+    if (stateChanged && nextChipState === 'taken' && lastChipCallId === callId) burst(chipBox.querySelector('.ct-dose-chip'));
     lastChipState = nextChipState;
     lastChipLabel = nextChipLabel;
     lastChipCallId = callId;
@@ -524,6 +574,7 @@ function renderPhone() {
   const realCallOn = !!call && call.via === 'twilio' && call.status !== 'ended';
   paint(el.querySelector('#ph-real-facts'), realFacts(call));
   el.querySelector('#ph-real-facts').hidden = !realFacts(call);
+  drawPhoto();
   // State line
   const state = el.querySelector('#ph-state');
   const endedLabel = nextChipState === 'taken' ? `${icon('check')}Dose confirmed and logged` : `${icon('check')}Call ended`;
@@ -569,7 +620,9 @@ function renderPhone() {
   paint(el.querySelector('#ph-micnote'), micNote ? `<div class="ct-notice ct-notice--warn">${icon('mic')}<p>${esc(micNote)}</p></div>` : '');
   if (p) {
     const rx = p.prescriptions[0];
-    paint(el.querySelector('#ph-info'), rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, day ${rx.day} of ${rx.days}. ${p.nextDue ? `Next dose ${esc(hm(p.nextDue))}.` : 'No doses left.'}${p.callsStopped ? ' The patient asked to stop calls.' : ''}` : 'No prescription yet.');
+    // Sent here by the nurse's board for a patient just verified: say so, and what to press.
+    const arrived = wantPid === p.id && p.verified && !call ? `<strong>${esc(p.name)} is verified.</strong> Ring them now: Next slot rings this phone, Call real phone rings the demo mobile. ` : '';
+    paint(el.querySelector('#ph-info'), rx ? `${arrived}${esc(`${rx.medicine} ${rx.dose || ''}`.trim())}, day ${rx.day} of ${rx.days}. ${p.nextDue ? `Next dose ${esc(hm(p.nextDue))}.` : 'No doses left.'}${p.callsStopped ? ' The patient asked to stop calls.' : ''}` : 'No prescription yet.');
   }
 }
 
@@ -633,6 +686,7 @@ const URGENT_NOTE = 'A nurse will call you soon. If it feels serious, call 108 o
 function lockNotes() {
   const lines = [];
   if (call && call.status === 'ended' && call.outcome === 'urgent' && call.patientId === pid) lines.push(`<p class="ct-lock__line ct-lock__line--urgent">${icon('alert')}<span>${esc(URGENT_NOTE)}</span></p>`);
+  if (wantsPhoto()) lines.push(`<p class="ct-lock__line">${CAMERA_ICON}<span><strong>Care Taker:</strong> please send a photo of the medicine pack, so the nurse can check it.</span></p>`);
   if (missedNote) lines.push(`<p class="ct-lock__line">${icon('missed')}<span><strong>Missed call: Care Taker.</strong> ${esc(missedNote)}</span></p>`);
   return lines.join('');
 }
@@ -648,6 +702,7 @@ function nowCaption() {
 
 const ENDED = {
   taken: ['taken', 'check', 'Taken (self reported)'], postponed: ['later', 'clock', 'Rescheduled'], urgent: ['urgent', 'alert', 'A nurse will call you soon'],
+  checkMedicine: ['later', 'question', 'Send a photo of the pack: nurse told'],
   missed: ['missed', 'missed', 'Missed: care team told'], optOut: ['stopped', 'stop', 'Calls stopped: care team told'],
   stopped: ['stopped', 'stop', 'Stopped early: care team told'], wrongPerson: ['missed', 'user', 'Wrong person: care team told'],
 };
@@ -703,7 +758,7 @@ function captionItems(c) {
 function partialItem(c) {
   const text = c && c.partial && c.partial.text;
   if (!text) return '';
-  return `<li class="ct-caption ct-caption--partial" aria-hidden="true"><span class="ct-caption__who">Patient, speaking</span><p>${esc(text)}</p></li>`;
+  return `<li class="ct-caption ct-caption--partial" aria-hidden="true"><span class="ct-caption__who">${c.partial.heard ? 'Patient said, working out the reply' : 'Patient, speaking'}</span><p>${esc(text)}</p></li>`;
 }
 
 function renderCaptions() {
@@ -756,6 +811,13 @@ async function nextSlot(btn) {
 
 // What Twilio itself reported for the last real call: status, duration, SIP code, who answered
 // and whether Twilio ever asked for our call script. Twilio's report has no phone numbers here.
+const CALL_STEPS = ['Calling', 'Ringing', 'Talking', 'Ended'];
+function callSteps(c) {
+  const seen = new Set(((c.phone && c.phone.events) || []).map((e) => e.status));
+  const failed = ['busy', 'failed', 'no-answer', 'canceled'].some((x) => seen.has(x));
+  const at = c.status === 'ended' ? 3 : c.status === 'active' || (c.phone && c.phone.script) ? 2 : seen.has('ringing') ? 1 : 0;
+  return `<ol class="ct-steps" aria-label="The real call, step by step">${CALL_STEPS.map((name, i) => `<li class="${i < at ? 'is-done' : i === at ? (i === 3 ? (failed ? 'is-failed' : 'is-done') : 'is-now') : ''}">${i === 3 && failed ? 'Not answered' : name}</li>`).join('')}</ol>`;
+}
 function realFacts(c) {
   if (!c || c.via !== 'twilio' || !c.phone) return '';
   const ev = c.phone.events || [];
@@ -767,7 +829,63 @@ function realFacts(c) {
   if (last.errorCode) parts.push(`error ${last.errorCode}`);
   parts.push(c.phone.script ? 'call script sent' : 'call script never asked for');
   const steps = ev.map((e) => e.status).filter(Boolean);
-  return `${esc(parts.join(' · '))}${steps.length ? `<br>${esc(`Steps: ${steps.join(', ')}`)}` : ''}`;
+  return `${callSteps(c)}${esc(parts.join(' · '))}${steps.length ? `<br>${esc(`Steps: ${steps.join(', ')}`)}` : ''}`;
+}
+
+// ---- a photo of the pack, after a call that asked for one ---------------------------------------
+// "I took it, but I am not sure it was the right one": the call asks for a photo of the box, bottle
+// or strip and tells the nurse. The photo is sent from here. What is read from it joins the same
+// flag on the nurse's board (routes/lens.js); the photo never decides anything by itself.
+const wantsPhoto = () => !!call && call.patientId === pid && call.status === 'ended' && !!call.wantPhoto && !call.photoSent && !(packSent && packSent.callId === call.id && !packSent.error && !packSent.retry);
+function drawPhoto() {
+  const box = el.querySelector('#ph-photo');
+  const mine = packSent && call && packSent.callId === call.id ? packSent : null;
+  const show = wantsPhoto() || !!mine;
+  box.hidden = !show;
+  if (!show) { paint(box, ''); return; }
+  const p = patients.find((x) => x.id === pid);
+  const who = p ? p.name.split(' ')[0] : 'The patient';
+  let result = '';
+  if (mine && mine.busy) result = `<p class="ct-reading__line" role="status"><span class="ct-spinner" aria-hidden="true"></span>Reading the pack. This takes a few seconds.</p>`;
+  else if (mine && mine.error) result = `<div class="ct-notice ct-notice--warn" role="alert">${icon('alert')}<p>${esc(mine.error)}</p></div>`;
+  else if (mine) {
+    const line = mine.match === 'wrong_kind' ? { text: 'That photo is not a medicine pack. Send one of the box, bottle or strip.', status: 'later' }
+      : reportLine({ kind: 'strip', match: mine.match, printed: mine.printed, packs: (mine.packs || []).length, expiry: mine.expiryStatus === 'expired' ? 'expired' : null, medicine: mine.medicine ? `${mine.medicine.medicine} ${mine.medicine.dose}`.trim() : null, sameContents: mine.sameContents });
+    const told = mine.retry || mine.match === 'wrong_kind' ? 'Take the photo again in good light, with the printed side facing the camera.'
+      : mine.flag ? `The nurse has the photo and what was read from it${mine.flag.severityLabel ? ` (${mine.flag.severityLabel.toLowerCase()})` : ''}. A photo shows the pack, not what was swallowed, so the nurse decides.` : '';
+    result = `<div class="ct-notice ${line.status === 'urgent' ? 'ct-notice--urgent' : line.status === 'taken' ? 'ct-notice--ok' : 'ct-notice--warn'}" role="status">${icon(line.status === 'urgent' ? 'alert' : line.status === 'taken' ? 'check' : 'question')}<p><strong>${esc(line.text)}</strong> ${esc(told)}</p></div>
+      ${(mine.packs || []).filter((x) => x.readable).map(packFacts).join('')}`;
+  }
+  const again = !mine || mine.error || mine.retry || mine.match === 'wrong_kind';
+  paint(box, `<div class="ct-card__head"><h2>Send a photo of the pack</h2><p>Asked for on the call</p></div>
+    <div class="ct-stack">
+      <p>${esc(who)} was not sure it was the right medicine. A photo of the box, bottle or strip goes to the nurse with what is read from it.</p>
+      ${result}
+      ${again && !(mine && mine.busy) ? `<label class="ct-btn ct-btn--primary">${icon('camera')}${mine ? 'Send another photo' : 'Choose or take a photo'}<input class="visually-hidden" type="file" accept="image/*,.heic,.heif"></label>
+      <p class="small muted">Any photo type works, also HEIC from an iPhone. Or open <a href="#lens">Lens</a> and use Show a medicine.</p>` : ''}
+    </div>`, { fade: false });
+}
+async function sendPack(input) {
+  const callId = call && call.id;
+  const t = token;
+  const files = [...(input.files || [])];
+  input.value = '';
+  if (!files.length || !callId) return;
+  packSent = { callId, busy: true };
+  drawPhoto();
+  try {
+    const { pages, failed } = await photosFrom(files, { room: 1 });
+    if (!pages.length) throw new Error(failed[0] || 'That photo could not be opened. Try another one.');
+    const r = await post('/api/lens/strip', { patientId: pid, image: pages[0] });
+    if (t !== token) return;
+    packSent = { callId, ...r };
+    toast(r.retry ? 'The photo could not be read. Try once more.' : r.flag ? 'Photo sent. The nurse has it.' : 'Photo checked.', r.retry ? 'error' : 'ok');
+    window.dispatchEvent(new Event('ct:refresh'));
+  } catch (err) {
+    if (t !== token) return;
+    packSent = { callId, error: err.message };
+  }
+  drawPhoto();
 }
 
 async function realCall(btn) {
@@ -790,6 +908,7 @@ async function resetForLanguage(btn) {
   if (call && call.status !== 'ended') return;
   try { await busy(btn, () => post('/api/reset')); } catch (err) { toast(err.message, 'error'); return; }
   token += 1;
+  packSent = null;
   cleanup();
   patients = await api('/api/patients');
   const first = patients.find((p) => p.verified) || patients[0];

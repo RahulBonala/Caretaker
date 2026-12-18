@@ -1,17 +1,71 @@
 # Vision Hack build: what changed, how to apply it, what is still open
 
-Built on the `Caretaker-main` code from the Wispr Flow hackathon, in two rounds on 18 December 2026. This file covers both. Sample data. Not medical advice.
+Built on the `Caretaker-main` code from the Wispr Flow hackathon, in three rounds on 18 and 19 December 2026. The first two rounds are deployed. This file covers all three; the third round comes first. Sample data. Not medical advice.
 
 ## How to apply
 
-The zip holds only the files that changed or are new, at their paths in the repository. It replaces the first zip: apply this one alone, whether or not the first was applied.
+The zip holds only the files that changed or are new since the build that is deployed (the second-round zip), at their paths in the repository. Apply it on top of that build.
 
 1. Unzip it over the repository root, replacing files.
-2. Run `npm install`, then `npm test`, `npm run check` and `npm run smoke`. All three passed here: 908 of 908 tests, check clean, smoke clean.
-3. Optional, with Playwright installed (`npm i -g playwright`): `npm run ui-check` (12 groups) and `npm run call-suite`. Both passed here.
-4. Commit and push to `main`. Suggested message: `feat: two-reader prescription scan with scores, medicine packs, reports and visit pack, hardened Lens`.
+2. Run `npm install`. It is needed this time: one small library was added (`heic2any`, MIT licence) so that iPhone HEIC photos open in any browser.
+3. Run `npm test`, `npm run check` and `npm run smoke`. All three passed here: 938 of 938 tests, check clean, smoke clean.
+4. Optional, with Playwright installed (`npm i -g playwright`): `npm run ui-check` (12 groups) and `npm run call-suite`. Both passed here.
+5. Commit and push to `main`. Suggested message: `feat: reminders for creams and washes, natural replies, photo on call, one-OK verify, live read steps, self-running simulation, motion`.
 
-If `main` has moved on since the zip this was built from, replace-in-place can undo newer edits in the same files. In that case apply it on a branch and merge.
+If `main` has moved on since the second-round zip, replace-in-place can undo newer edits in the same files. In that case apply it on a branch and merge.
+
+No setting has to change on Vercel. Three are new or wider, all optional: see Settings.
+
+## Third round: what the live test found, and what was done
+
+### The live test, 18 December, on the deployed site
+
+- **A real call.** "Call real phone" rang the demo mobile in English: 76 seconds, answered, consent, the dose question, "Yeah. I took just now after my dinner" understood, the tablet check, logged as taken (self reported), the tablet count. Three things were wrong and are fixed: it asked about a dose from the day before, it read back "at 11:20 pm" for a tablet taken in the morning, and the captions on the page ran well behind the call.
+- **A real two-page skin clinic sheet**, uploaded by the owner: all 13 lines read, by Sarvam OCR and Gemini. Four things were wrong and are fixed: ChatGPT did not answer in time (24 seconds, then 2.6 seconds left for the next model), so there was one reader and the lines were still scored Clear; the face wash, the moisturiser and the body wash came back as tablets with doses; the clinic's name carried its whole line of specialties; and the board showed "needs verification" again after a confirm.
+- **Two replies the call got wrong**: "How can I help you?" was answered "I cannot advise on that", and "Yeah, I took it in the morning, after breakfast" was not understood, twice.
+- **Speed.** Each request from the owner's browser took about 250 ms (the server is in the United States). The page made three in a row, then waited 0.7 seconds.
+
+### What changed
+
+1. **Things that are put on.** A cream, lotion, moisturiser, face or body wash, shampoo, serum, sunscreen, ointment or skin spray is named from its own name, whatever form a reader gave it. It is shown by how often and when ("Twice a day, in the morning and at night, for 30 days") and never by a dose. With times on the sheet it becomes a draft with reminders that are the patient's choice. Mouthwashes, drops, sprays, inhalers, patches and suppositories are "used", not "taken", and keep their calls. `docs/REAL_WORLD_CASES.md` has the table.
+2. **One OK at the Nurse board.** Things put on are one short list with one question, "Does the patient want reminders for these?". "OK: confirm all" confirms the sheet in one save, all of it or none of it. The tick dialog has "I have checked all N". The confirmation shows at once with a tick, and the board then opens the patient's phone.
+3. **The patient's own switch.** On the Lens, each thing put on has "Remind me".
+4. **Hospital desk.** Recent patients are a row of pills; a tap opens one to correct their details or add a sheet. Family contact and Reports fold away, so the form goes from the patient straight to the scan. Several photos at once, of any type (HEIC from an iPhone too), become the pages of one sheet. While it is read the pages sit as a pile beside a progress bar and each reader as it answers. The sheet and what was read share the width half and half. "Save and send for verification" stays in reach at the bottom and opens the Nurse board at that patient. A new patient starts in the call language the desk used last, not in the first one of the list (it was always Bengali).
+5. **The read itself.** ChatGPT is asked for little reasoning and the quicker model first. The slower reader gets 9 seconds after the first has answered. One reader alone is never scored Clear. The clinic is named without its line of specialties.
+6. **The call talks the way people do.** A greeting is answered with who is calling. A yes that says when or how is a yes. "I took it but I am not sure it is the right one" asks for a photo of the pack in all eleven languages, tells the nurse and logs nothing. For a child under 13 the carer is asked about the child by name. A cream is "used", and its next call is a "reminder".
+7. **The photo, right there.** After such a call the Patient phone screen shows "Send a photo of the pack" and the lock screen says so. What is read from the photo joins the flag the call raised.
+8. **Captions keep up.** A live call is followed three times a second with one small request. The words Twilio heard show before the reply is ready, and partial results are asked for on every spoken turn.
+9. **The real clock.** A dose time more than six hours old is not rung: it is marked not known, with one flag. A medicine confirmed in the evening can be rung at once.
+10. **The simulation** (Lens, "Simulation") runs by itself. No "Next step". Six named steps, the sheet read live where the readers are set up, Care Taker's lines said out loud, and the dose call answered by whoever is watching, by voice or by a tap.
+11. **Borders and motion.** No stripe or heavy edge marks anything. `public/css/motion.css` holds the motion, each piece there to answer one question. `docs/DESIGN.md` has the rules.
+
+### Motion: the eleven patterns, and where each one went
+
+The owner sent a list of eleven motion patterns. Each was used where it answers a question for the person at the screen, and left out where it would only decorate.
+
+| Pattern | Where it is used | Left out, and why |
+|---|---|---|
+| Progress indicators | A read fills a bar step by step and names each reader as it answers. A real call shows Calling, Ringing, Talking, Ended. A photo being read has a band moving down it | |
+| Skeleton transition | The lines of a sheet come in one after another once read. Screens already faded in from their skeletons | |
+| Input feedback | Buttons, pills and tiles press in. A refused field nudges once. A confirmation draws its tick | Choice chips change colour only: a label that moved under its checkbox took the press |
+| Hold to confirm | "Reset sample data" and "Reset for next language" need a hold, or two presses half a second apart. A single click arms the button for four seconds | Not on "Remove" or "Cancel": one prescription is easy to put back, and a hold there reads as a button that does not work |
+| Floating toolbar | The bar that confirms a sheet, and the desk's save bar, stay at the bottom of the window. A message that pops up sits above them and never takes a press | |
+| Particle feedback | A few dots leave the tick when a sheet is confirmed, a dose is logged, a patient is saved or a reminder is switched on | Nothing bigger: this is a ward tool |
+| Multi-selection stacking | Several photos chosen at once sit as one pile while they are read, then open into their pages | |
+| Empty-state transition | "Nobody is waiting" and "No open flags" arrive instead of snapping in | |
+| Swipe actions | On a phone the recent patients and the pages of a sheet are swiped through, each stopping in place | No swipe changes a record: every action that does has a labelled button, and nothing is logged without a yes |
+| Theme switching | Changing the patient's phone from keypad to smartphone fades from one to the other | No dark theme: every screen would need checking again the night before a demo |
+| Elastic overscroll | Inner lists no longer drag the page behind them at their end | No rubber band of our own: phones already do it, and a second one fights the scroll |
+
+A step forward in the flow (desk, nurse, phone) leaves to the left and arrives from the right, with the top bar held still. All of it stops under "reduce motion", and every state is also said in words.
+
+### To show while presenting
+
+1. Hospital desk: pick two photos of a sheet at once and watch the pile, the bar and the readers answer.
+2. Nurse board: the consent beside the name, the sheet at half width, the list of things put on with its one question, the bar at the bottom, one OK, the tick.
+3. Patient phone: it opens by itself with the patient chosen. "Call real phone" shows the four steps and the captions keeping up.
+4. On the call say "I took it but I am not sure it is the right one", then send the photo from the card that appears.
+5. Lens: "Remind me" on a cream, then "Simulation" from start to finish.
 
 ## What was built
 
@@ -109,18 +163,33 @@ The keys already on the Vercel project are used as they are named there: `Sarvam
 
 | Name | Default | What it does |
 |---|---|---|
-| `GEMINI_VISION_MODEL`, `OPENAI_VISION_MODEL` | unset | The model each reader asks first for photos. Unset, names known to read images are tried in turn (`gemini-flash-latest`, `gemini-3.6-flash`, `gemini-2.5-flash`; `gpt-6.1-terra`, `gpt-6-luna`), and the one that answers is remembered |
+| `GEMINI_VISION_MODEL`, `OPENAI_VISION_MODEL` | unset | The model each reader asks first for photos. Unset, names known to read images are tried in turn (`gemini-flash-latest`, `gemini-3.6-flash`, `gemini-2.5-flash`; `gpt-6-luna`, then `gpt-6.1-terra`), and the one that answers is remembered |
 | `GEMINI_VISION_THINKING` | `low` | How long Gemini thinks before answering a photo |
 | `VISION_FIRST` | `gemini` | Which reader is asked first |
 | `VISION_SECOND_OPINION` | unset | `always` or `never`; unset means both for a sheet, the second only when unsure for a pack, one for a report |
 | `VISION_OCR_MS` | 4000 | How long the Sarvam step may take |
 | `VISION_TIMEOUT_MS` | 12000 | How long one model may take on a pack (twice for a sheet, four times for a report) |
 | `VISION_TOTAL_MS`, `VISION_REPORT_MS` | 30000, 55000 | How long all steps may take for a sheet or pack, and for a report |
+| `VISION_GRACE_MS` | 9000 | New in round three. When both readers are asked, how long the slower one gets after the first has answered |
+| `OPENAI_VISION_EFFORT` | `low` | New in round three. How hard ChatGPT reasons over a photo; `default` leaves it to the model |
+| `TWILIO_LIVE_CAPTIONS` | `on` | Wider in round three: asked for on every spoken turn. `plain` keeps it to Twilio's default recognizer, `off` turns it off |
 | `DOCUMENT_DAYS` | 180 | How long a kept report stays in the shared store |
 
 A sheet can take up to 30 seconds and a long report up to 55. Vercel's function time limit must allow that (it does by default on projects with Fluid compute; "Function Max Duration" in the project settings otherwise). If the host stops requests sooner, lower `VISION_TOTAL_MS` and `VISION_REPORT_MS` to fit.
 
 ## What was tested, and how
+
+Round three:
+
+- `npm test`: 938 tests, 0 failed. 30 are new: 25 in three new files (`natural-talk`, `put-on-products`, `desk-to-call`) and 5 added to `vision-live`, `live-captions` and `real-time`. Eight older tests were rewritten for the new rules.
+- `npm run check`, `npm run smoke`, `npm run ui-check` (12 groups; group 8 now follows the desk to the nurse to the phone) and `npm run call-suite`: pass.
+- The API attack script, with this round's routes added (confirm many, the reminders switch, a patient's details, the streamed read, a photo after a call): 186 requests, no server error, nothing accepted that should be refused.
+- The hostile-content sweep at 360, 768 and 1280 px: 20 screen loads, no script ran, no sideways scroll, no console error, no axe-core violation. It found two things first, both fixed: a very long consent name pushed the Nurse board sideways at 360 px, and the patient pills carried an invalid pressed state.
+- In Chrome on a local server, all with no console error: the desk to nurse to phone journey at 1280, 768 and 390 px; the photo asked for on a call; a two-page read in progress; the reminders switch; the held reset; the simulation from start to finish at 1280 and 390 px (145 seconds, one answer tapped, the rest given by itself). Round two's nurse journey (22 checks) and patient journey (20 checks) still pass on the new screens.
+- `npm run smoke` and `npm run ui-check` now run on the simulated clock like the unit tests. On the real clock both failed after midnight, in the deployed build too, because a call made then is about the evening before.
+- Not tested: anything on the live site. See "Still open".
+
+Round two:
 
 - `npm test`: 908 tests, 0 failed. 95 are new, in eight files; the 813 that were there still pass. The live reading path is tested with Sarvam, Gemini and ChatGPT stubbed: what is sent, who is asked when, and what happens when one is slow, wrong, refuses a setting or does not know a model name.
 - `npm run check`, `npm run smoke`, `npm run ui-check` (12 groups, now including the Lens and the rule that work screens do not repeat the footer) and `npm run call-suite`: pass.
@@ -135,29 +204,32 @@ Not tested, because no keys were available where this was built:
 
 ## Before the demo
 
-1. Deploy. Open Hospital desk, "Take or choose a photo", and read one real sheet. The line beside the result says who read it. "Text by Sarvam OCR, then read by Gemini and ChatGPT, compared line by line" is the full live path. "Sample reading" means no reader key reached the server. "Could not be read" means a key is set and no reader answered in time.
+1. Deploy. Open Hospital desk, "Take or choose photos", and read one real sheet. The line beside the result says who read it. "Text by Sarvam OCR, then read by Gemini and ChatGPT, compared line by line" is the full live path. "Sample reading" means no reader key reached the server. "Could not be read" means a key is set and no reader answered in time.
 2. On the Lens, "Check a medicine", hold up one real strip.
-3. On Nurse board press "Reset sample data" once.
-4. Run the simulation once from start to finish on the phone or laptop you will present from.
-5. On that phone, allow the camera and microphone for the site, and open Lens once while online so the medicines are kept for the offline demo.
+3. Reset only if you mean to: "Hold to reset sample data" on the Nurse board removes every patient added since the samples, the test patient included. It needs a hold or two presses, so it cannot happen by a stray click on stage.
+4. Run the simulation once from start to finish on the phone or laptop you will present from, with the sound on. The browser asks for the microphone the first time: allow it, or answer by tapping.
+5. Place one real call and check three things this build could not check before it was deployed: the line beside a read sheet names two readers, the captions follow the call, and the reply to "I took it in the morning after breakfast" is understood.
+6. On that phone, allow the camera and microphone for the site, and open Lens once while online so the medicines are kept for the offline demo.
 
 ## Still open
 
-1. **Live reads are untested here.** Everything above the model call is tested; the call itself is not.
-2. **Children.** The screens say a parent or carer answers and the record says so, but the call still asks for the child by name. A carer version of the spoken lines needs writing and a native review in eleven languages.
-3. **Things put on the skin get no calls at all.** The call lines say "taken" and "tablet". They are listed for the patient instead. A reminder worded for a cream or a shampoo is future work.
-4. **Removing the notice from work screens changes rule 6** in `CLAUDE.md`. It was asked for; the rule and the checks were updated to match. A reading that is a sample still says so beside it.
-5. **No login.** Anyone with the address can read any patient, scan or report. That is the prototype as it was; it must change before real data.
-6. **A lab report's range written in words is not worked out**, and a report with no reader key is kept unread.
-7. **The medicine lists are short** (a few hundred names). An unknown brand cannot be proved the same as its generic, so it goes to the nurse.
-8. **A photographed page can carry words meant to steer a model.** Two readers, the checks in code and the nurse's tick stand in the way; nothing a model says starts a call.
-9. **Reports are kept out of the family view**, and a patient may have 20.
-10. Not on B glasses: the phone stands in. Ask the hosts for a unit or SDK.
-11. One medicine per check-in. Merging doses that share a meal slot into one call is the next piece of work.
-12. Speech recognition in the browser needs a network. Offline answers are taps or typing.
-13. New on-screen labels on the Lens are in English. The spoken lines reuse the reviewed lines in eleven languages.
-14. "I do not have chest pain" still goes to the nurse. A negation test set per language is needed before that can change.
-15. The phone keeps the patient's medicines in the browser's own storage so the Lens works with no network. Real use needs the device protected.
-16. `npm run ui-check` group 11 (language switch) failed once here and passed on every other run. It races a background refresh; the check was there before this build.
-17. Rule 10 in `CLAUDE.md` says all code was written during the November hackathon. This build was written after it. Ask the Vision Hack hosts whether building on an existing prototype is allowed.
-18. No real patient until ethics review and clinician sign-off.
+1. **The third round has not run on the live site.** It was tested here with the readers and Twilio stubbed, and in a browser on a local server. Whether ChatGPT now answers in time, whether Twilio sends partial results with its speech model, and how fast the captions feel can only be seen after deploying. `TWILIO_LIVE_CAPTIONS=plain` and `OPENAI_VISION_EFFORT=default` put those two back as they were.
+2. **Every new spoken line waits for a native speaker.** Twenty-five lines in eleven languages were written this round (carer, things put on, the photo request), on top of the ones already waiting.
+3. **Syrups, sachets, powders and injections still hear "tablet"** in the call, and a capsule is called a tablet in English.
+4. **A reminder for a cream is a phone call.** A text or a notification would suit it better.
+5. **After "send a photo" the call ends.** The photo comes afterwards, from the Patient phone screen or the Lens.
+6. **No login.** Anyone with the address can read any patient, scan or report, and the owner's own test sheet is on the live site until the sample data is reset. That is the prototype as it was; it must change before real data.
+7. **Removing the notice from work screens changed rule 6** in `CLAUDE.md` in round two. A reading that is a sample still says so beside it.
+8. **A lab report's range written in words is not worked out**, and a report with no reader key is kept unread.
+9. **The medicine lists are short** (a few hundred names). An unknown brand cannot be proved the same as its generic, so it goes to the nurse.
+10. **A photographed page can carry words meant to steer a model.** Two readers, the checks in code and the nurse's tick stand in the way; nothing a model says starts a call.
+11. **Reports are kept out of the family view**, and a patient may have 20.
+12. Not on B glasses: the phone stands in. Ask the hosts for a unit or SDK.
+13. One medicine per check-in. Merging doses that share a meal slot into one call is the next piece of work.
+14. Speech recognition in the browser needs a network, and the simulation's spoken answers need the microphone allowed. Without either, answers are taps.
+15. New on-screen labels are in English. The spoken lines are in eleven languages.
+16. "I do not have chest pain" still goes to the nurse. A negation test set per language is needed before that can change.
+17. The phone keeps the patient's medicines in the browser's own storage so the Lens works with no network. Real use needs the device protected.
+18. The six-hour and four-hour limits on the real clock, and the 13-year limit for a carer, are judgements, not clinical rules.
+19. Rule 10 in `CLAUDE.md` says all code was written during the November hackathon. This build was written after it. Ask the Vision Hack hosts whether building on an existing prototype is allowed.
+20. No real patient until ethics review and clinician sign-off.

@@ -38,7 +38,7 @@ Not checked by me, so do not quote them as fact: the per-minute Twilio and Sarva
 
 ## Demo script, about three minutes
 
-Before you start: open Nurse board, press Reset sample data once. Keep two tabs open: Lens and Nurse board.
+Before you start: open Nurse board and hold "Hold to reset sample data" (it removes every patient added since the samples). Keep two tabs open: Lens and Nurse board. The simulation runs by itself and speaks: turn the sound on.
 
 1. Overview page. Scroll to the Lens strip under the role tiles. Press "Run the simulation". Say: "Every step you are about to see runs on the real screens and rules, on a made-up patient."
 2. Steps 1 to 3 play: the photo, what was read, the drafts. Point at the line marked "Check the dose". Say: "The printed 50 was struck through and 25 written by hand. It is marked, and it cannot start calls until a nurse ticks it."
@@ -75,8 +75,8 @@ If the network is poor, the simulation still runs from a sample reading. If it s
 ## The honest gaps to say out loud if asked
 
 - The reading pipeline is written to the published Sarvam, Gemini and OpenAI APIs and tested with those services stubbed. It has not been run against live keys from where it was built. Run it tonight on the deployed site with the sample sheets, one real sheet and one real strip, and from a terminal with `npm run analyze`.
-- For a child, the screens say a parent or carer answers, but the call still asks for the child by name. A carer version of the spoken lines needs writing and review in eleven languages.
-- Creams, shampoos and other things put on the skin get no calls at all. They are listed for the patient.
+- For a child, the call now asks the parent or carer about the child by name. Those lines, like every line added since November, wait for a native speaker's review in eleven languages.
+- Creams, washes and shampoos get reminders only if the patient wants them, and a reminder is still a phone call. A product with no times on the sheet is listed for the patient.
 - One medicine per check-in: a patient with four medicines at breakfast gets four. Merging them into one is next.
 - New on-screen labels on the Lens are in English. Care Taker's spoken lines reuse the lines already written in eleven languages.
 - "I do not have chest pain" still goes to the nurse. A needless call back is the safe mistake.

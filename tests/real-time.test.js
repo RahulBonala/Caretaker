@@ -22,6 +22,7 @@ const T = require('../server/time');
 const { createApp } = require('../server/app');
 const store = require('../server/store');
 const flow = require('../server/flow');
+const M = require('../server/model');
 const { seed } = require('../server/seed');
 const phoneVoice = require('../server/adapters/phone-voice');
 
@@ -211,6 +212,25 @@ test('asked on a real call but real calls are off: the phone on the page rings, 
   assert.equal(started.length, 1);
   assert.equal(started[0].via, 'browser');
   assert.ok(callOf(started[0].id).transcript.some((t) => /Real calls are not set up here/.test(t.text)));
+});
+
+test('a medicine confirmed in the evening can be rung at once: a dose time passed in the last four hours is kept as the first one', async () => {
+  endOpenCalls();
+  // 10:00 pm in India when this file starts, and later by now: dinner (8:30 pm) has just passed,
+  // breakfast (9:00 am) and lunch (1:30 pm) passed long ago.
+  const hourNow = Number(new Date(now).toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }));
+  assert.ok(hourNow >= 21 || hourNow === 0, 'the test clock is in the late evening');
+  const made = (await json('POST', '/api/patients', { name: 'Kiran Test', age: 30, lang: 'en', phone: '+91 90000 00077', phoneType: 'smart', consent: { calls: true, stopInfo: true, recordedBy: 'Nurse Asha' } })).body;
+  const rx = (await json('POST', '/api/prescriptions', { patientId: made.id, medicine: 'Follijuv', dose: '', slots: ['breakfast', 'lunch', 'dinner'], days: 2 })).body;
+  const rxId = rx.id || rx.prescriptionId || store.get().prescriptions.find((r) => r.patientId === made.id).id;
+  assert.equal((await json('POST', `/api/verify/${rxId}`, { nurse: 'Nurse Asha' })).status, 200);
+  const mine = store.get().slots.filter((x) => x.prescriptionId === rxId).sort((a, b) => a.due.localeCompare(b.due));
+  const today = T.dateOf(T.nowIso());
+  const todays = Object.fromEntries(mine.filter((x) => x.date === today).map((x) => [x.slot, x.status]));
+  assert.deepEqual(todays, { breakfast: 'cancelled', lunch: 'cancelled', dinner: 'pending' }, 'the dose time just gone is kept, the ones long gone are not asked about');
+  const c = (await json('POST', '/api/slots/next', { patientId: made.id })).body;
+  assert.equal(M.slot(store.get(), c.slotId).slot, 'dinner', 'Next slot rings about tonight\'s dose, not tomorrow\'s');
+  endOpenCalls();
 });
 
 test('state saved on the simulated clock moves to the time now', () => {

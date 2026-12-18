@@ -27,7 +27,7 @@ Voice-first hospital after-care prototype for India (Scaler x Wispr Flow hackath
 - `server/`         Express app, `intents.js`, `lang/*.json` (keywords and app wording), `script/dose-call.js` (every spoken line, all languages: edit wording here), `store.js` (JSON file store), `adapters/` (optional keyed services)
 - `server/vision/`  the reader for photos and PDFs. Start at `index.js`. `protocol.js` is what a model is told, `models.js` who is asked, `consensus.js` how two readings are compared, `score.js` the 0 to 100 score, `sheet.js`, `pack.js` and `labreport.js` the rules for each kind, `lexicon.js` the medicine lists, `fixtures.js` the named samples
 - `server/routes/`  `sheets.js` (prescription sheets), `lens.js` (the phone lens), `documents.js` (reports and the visit pack). `server/scans.js` and `server/lensflow.js` hold what they share
-- `public/`         HTML, `css/tokens.css`, `css/base.css`, `css/components.css`, `js/`, `audio/{lang}/`
+- `public/`         HTML, `css/tokens.css`, `css/base.css`, `css/components.css`, `css/motion.css` (all state motion), `js/` (`feedback.js`: hold to confirm, tick, burst), `audio/{lang}/`
 - `data/db.json`    created and seeded on first start, git-ignored
 - `docs/`           DESIGN, DECISIONS, DEMO_SCRIPT, PITCH_DECK, SUBMISSION_CHECKLIST, legal sources
 - `tests/`          node:test files
@@ -61,3 +61,12 @@ More hard rules for this work:
 21. A lab report is copied, never interpreted. A row is marked only when the report marks it or the value is plainly outside the range printed beside it. The app never says what a result means.
 22. Text from outside (a model, a photo, a browser) is kept as text: lookup tables are built with `table()`, names are cleaned on the way in, and every screen escapes what it shows. New screens must pass the hostile-content sweep described in `docs/VISION_HACK_HANDOFF.md`.
 
+
+Rules added in the third round (19 December 2026):
+23. What a product is comes from its own name (`lexicon.formOf`). Something put on the skin or hair is never given a dose, never called a tablet, and its reminders are the patient's choice: a draft marked `optional`, one question at the Nurse board, a switch on the Lens. A patch, a suppository, drops, a spray, an inhaler or a mouthwash is a medicine with its own times and is only worded as "used".
+24. A sheet is confirmed all of it or none of it (`POST /api/verify-many` runs on a copy first). Never confirm lines one request at a time from a screen.
+25. A doubt about the medicine ("is this the right one?") asks for a photo, tells the nurse and logs nothing. The photo's reading joins that same flag; it never closes it.
+26. A yes about another day ("yesterday", "last night") is not a clear yes. Do not add those words to `WHEN_AND_WHO` in `server/intents.js`.
+27. No stripe borders and no heavy single edges: a state is an even border, a tint and words. Motion lives in `public/css/motion.css` and must answer one of its four questions; see "Motion" in `docs/DESIGN.md`.
+28. A button that wipes data uses `holdToConfirm`. A screen never calls `window.confirm`, `alert` or `prompt`.
+29. `npm run smoke` and `npm run ui-check` run on the simulated clock, like the unit tests, so they pass at any hour.

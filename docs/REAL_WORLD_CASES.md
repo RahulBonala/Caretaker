@@ -22,12 +22,35 @@ On 18 December 2026 the owner sent photographs of real prescriptions, real medic
 | A line with a name and no dose (a brand that is one fixed strength) | A dose is made up, or "1 mg" from the dose mark | The dose stays empty and the line says "No dose is written on this line". The nurse may confirm it empty |
 | A line with no time of day ("x 3 days, stop") | "1-0-1" is assumed | No meal slots. The line cannot start calls until the nurse chooses the times |
 | A line with no number of days | 5 is assumed | The days field is empty on the board, and the line cannot start calls until the nurse enters them |
-| A skin clinic sheet: lotion, shampoo, face wash, sunscreen, ointment "at night" | Eight dose calls a day asking "have you taken your shampoo" | Things put on the skin or hair get no calls. They are listed for the patient once the nurse has checked the sheet |
+| A skin clinic sheet: lotion, shampoo, face wash, sunscreen, ointment "at night" | Eight dose calls a day asking "have you taken your shampoo", or no reminder at all for the patient who wants one | See "Things that are not swallowed" below: named from their own name, shown by how often, with reminders only if the patient wants them |
+| A real sheet read live: "Face wash", "Moisturising lotion" and "Body wash" came back from the reader as tablets | A moisturiser gets a dose and a dose call | What a thing is comes from its own name, whatever form a reader gave it |
+| A letterhead that reads "Viswasa DERMATOLOGY, TRICHOLOGY & COSMETIC DERMATOLOGY" | The call says the whole line as the hospital's name | The line of specialties after the name is left out: the call says "Viswasa". Words that are part of a name ("Meadow Skin and Hair Clinic") stay |
 | "SOS" medicines | Called at meal times | Only when needed: never called |
 | Complaints, blood pressure, "Adv: CT brain", "review after 1 month" among the lines | Read as medicines | Kept apart as notes: complaints, diagnosis, vital signs, tests advised, follow-up |
 | A name that could be two brands | The wrong one is confirmed with a high score | The other names are offered to the nurse as one-tap choices. When the two readers disagree, both readings are shown and the score cannot be above 55 |
 | Glare, a folded corner, part of the page outside the photo | A confident reading of half a sheet | The reader names what is wrong with the photo; each problem takes 10 off the sheet's score and gives advice on taking it again |
 | A photo of a medicine pack or a lab report sent as a prescription | Saved as an empty prescription | The reader says what the photo is. The person is offered the right place for it, with no second photo |
+
+## Things that are not swallowed
+
+A sheet from a skin, eye, ear, chest or dental clinic is mostly things that are not tablets. Each kind below is told from the words in the product's own name; the reader's word for the form is used only when the name says nothing.
+
+| What the sheet names | How it is told | What the nurse and the patient see | Calls |
+|---|---|---|---|
+| Cream, ointment, gel, balm, paste, nail lacquer | "cream", "oint", "gel", "balm" in the name | "Once a day, at night, for 10 days". No dose field | Reminders only if the patient wants them |
+| Lotion, moisturiser, emollient, toner, face mask, hair or body oil | "lotion", "moisturiser", "hair oil" | How often and when | Reminders only if wanted |
+| Face wash, body wash, cleanser, soap, scrub | "face wash", "cleanser" | How often and when | Reminders only if wanted |
+| Shampoo, conditioner, hair wash | "shampoo" | How often and when, or "as the doctor told you" | Reminders only if wanted, and only when the sheet gives times |
+| Serum, sunscreen, skin spray, dusting powder | "serum", "SPF", "body spray", "dusting powder" | How often and when | Reminders only if wanted |
+| Eye, ear or nose drops; nasal spray; inhaler, rotacaps, respules | "drops", "spray", "inhaler", "respules" | Its times, worded as "used" | Called like any medicine |
+| Mouthwash, gargle | "mouth wash", "gargle" | Its times, worded as "used" | Called like any medicine |
+| Patch, suppository, pessary, enema | "patch", "suppository" | Its times, worded as "used" | Called like any medicine: these carry real doses |
+| A gel for the stomach (an antacid) | "oral gel" and the common brand names | A liquid that is swallowed | Called like any medicine |
+| Anything put on with no times on the sheet ("apply as directed") | No time of day could be read | Listed for the patient as "as the doctor told you" | None: there is nothing to remind about |
+
+At the Nurse board the things that are put on are one list with one question for all of them: "Does the patient want reminders for these?". The nurse asks the patient. "Yes" starts reminders at the times on the sheet; "No" lists them with no calls. The patient can switch each one on or off later on the Lens. The call for one of them asks "Have you used it?", never mentions a tablet, and says "your next reminder".
+
+Not handled yet: syrups, sachets, powders and injections are called at their times but still hear the word "tablet".
 
 ## Medicine packs
 

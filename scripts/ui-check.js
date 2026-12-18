@@ -20,6 +20,9 @@ try {
 }
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'caretaker-uicheck-'));
+// The simulated clock, as in the unit tests and the smoke check: a scripted dose call is then for
+// a dose of the clock's own day whatever hour this runs at (see scripts/smoke.js).
+if (!process.env.CLOCK_MODE) process.env.CLOCK_MODE = 'simulated';
 for (const k of ['SARVAM_API_KEY', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'LLM_API_KEY', 'PUBLIC_URL']) delete process.env[k];
 const { createApp } = require('../server/app');
 const store = require('../server/store');
@@ -322,14 +325,12 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
     await mlPage.check('#f-c2');
     await mlPage.fill('#f-nurse', 'Nurse Priya');
     await mlPage.click('#f-save');
-    await mlPage.waitForTimeout(200);
-
-    await mlPage.goto(`${BASE}/#nurse`, { waitUntil: 'networkidle' });
+    // Saving opens the Nurse board at this patient; verifying there opens the patient's phone.
+    await mlPage.waitForFunction(() => location.hash.startsWith('#nurse?patient='), null, { timeout: 15000 });
     await mlPage.waitForSelector('button[data-act="verify"]');
     await mlPage.click('button[data-act="verify"]');
-    await mlPage.waitForTimeout(200);
-
-    await mlPage.goto(`${BASE}/#phone`, { waitUntil: 'networkidle' });
+    await mlPage.waitForSelector('#nb-verify .ct-done');
+    await mlPage.waitForFunction(() => location.hash.startsWith('#phone?patient='), null, { timeout: 15000 });
     await mlPage.waitForSelector('#ph-patient option', { state: 'attached' });
     const ammuVal = await mlPage.$eval('#ph-patient', (sel) => {
       const opt = [...sel.options].find((o) => o.text.startsWith('Ammu'));

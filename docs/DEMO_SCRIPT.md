@@ -4,7 +4,7 @@
 
 1. Run `docker compose up --build` and open `http://localhost:3000` in Google Chrome at `1280x800` (keep DevTools device toolbar ready to toggle `360x800` once during the keypad segment).
 2. Allow microphone access on `http://localhost:3000`.
-3. Open **Features -> Nurse board** (`#nurse`) and click **Reset sample data** so `Lakshmi Devi`, `Arjun`, and `Meena` start in their clean seeded states.
+3. Open **Features -> Nurse board** (`#nurse`) and hold **Hold to reset sample data** (or press it twice) so `Lakshmi Devi`, `Arjun`, and `Meena` start in their clean seeded states.
 4. Navigate to **Patient phone** (`#phone`, click **Call** in the top bar) with **Lakshmi Devi** selected before hitting record.
 
 ---

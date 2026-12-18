@@ -57,10 +57,22 @@ module.exports = function sheetRoutes(app, { act, bad, db }) {
           sheet: vision.scoreSheet([], []), sheetNotes: null, steps: [], pages: pages.length, high_risk_flag: false, needs_review: true };
       } else {
         const code = lang.codes().includes(b.lang) ? b.lang : p ? p.lang : 'en';
-        req.scanResult = await vision.scanPrescription({ images: pages, text: b.text, fixture: b.fixture, live: b.live, language: lang.get(code).speechCode || 'en-IN', patientName, today });
+        // ?stream=1 on the preview: each step of the read is sent as it starts and as it ends, one
+        // JSON line each, so the screen can show the read happening. The reading is the last line.
+        const onStep = req.path.endsWith('/preview') && req.query.stream === '1' ? stream(res) : undefined;
+        req.scanResult = await vision.scanPrescription({ images: pages, text: b.text, fixture: b.fixture, live: b.live, language: lang.get(code).speechCode || 'en-IN', patientName, today, onStep });
       }
       next();
-    } catch (err) { next(err); }
+    } catch (err) {
+      if (!res.headersSent) { next(err); return; }
+      res.write(`${JSON.stringify({ error: String((err && err.message) || 'The sheet could not be read') })}\n`);
+      res.end();
+    }
+  };
+  const stream = (res) => {
+    res.status(200).set({ 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no' });
+    res.flushHeaders();
+    return (step) => { if (!res.writableEnded) res.write(`${JSON.stringify({ step })}\n`); };
   };
   // Each line with its meal slots, what to look at twice, its score and what it means in plain words.
   const withSchedule = (r) => (i, n) => ({ ...i, ...vision.scheduleOf(i), ...((r.review || [])[n] || vision.reviewOf(i)) });
@@ -81,9 +93,12 @@ module.exports = function sheetRoutes(app, { act, bad, db }) {
     const code = lang.codes().includes(b.lang) ? b.lang : p ? p.lang : 'en';
     // How the call will greet this patient if the hospital on the sheet is confirmed.
     const hello = lang.line(code, 'hello', { hospital: M.hospitalFor(null, r.header) });
-    res.json({ mode: r.mode, provider: r.provider, readers: r.readers || 1, steps: r.steps || [], kind: r.kind, problems: r.problems || [], pages: r.pages || 0, header: r.header, warnings: r.warnings || [],
+    const out = { mode: r.mode, provider: r.provider, readers: r.readers || 1, steps: r.steps || [], kind: r.kind, problems: r.problems || [], pages: r.pages || 0, header: r.header, warnings: r.warnings || [],
       sheet: r.sheet || null, sheetNotes: r.sheetNotes || null, greeting: { text: hello.text, en: hello.en, lang: hello.lang },
-      high_risk_flag: r.high_risk_flag, needs_review: r.needs_review, items: r.items.map(withSchedule(r)) });
+      high_risk_flag: r.high_risk_flag, needs_review: r.needs_review, items: r.items.map(withSchedule(r)) };
+    if (!res.headersSent) { res.json(out); return; }
+    res.write(`${JSON.stringify({ result: out })}\n`);
+    res.end();
   });
 
   app.get('/api/scans', (req, res) => res.json((db().scans || []).filter((x) => !req.query.patientId || x.patientId === req.query.patientId).map((x) => S.scanView(db(), x))));
@@ -175,13 +190,19 @@ module.exports = function sheetRoutes(app, { act, bad, db }) {
       };
       await Promise.all(pages.map((image, n) => store.setPhoto(scan.photoKeys[n], image)));
       S.addScan(d, scan);
-      const drafts = items.filter((i) => i.drug_name && i.schedule === 'timed').map((item) => {
+      // Things put on the skin or hair at times the sheet gives are drafts too. Their reminders are
+      // optional: the nurse asks the patient, and one answer covers them all (see /api/verify-many).
+      const drafts = items.filter((i) => i.drug_name && ['timed', 'applied'].includes(i.schedule)).map((item) => {
         const slots = item.slots.filter((x) => VALID_SLOTS.includes(x));
         const rx = {
           id: M.nextId(d, 'rx'), patientId: p.id, medicine: item.drug_name, dose: item.strength ? `${item.strength} ${item.unit || ''}`.trim() : '',
           // A line with no time of day keeps no slots, and one with no number of days is marked:
           // the nurse chooses both before it can start calls. Nothing is guessed for a patient.
           slots, days: item.duration_days || DAYS_UNTIL_ENTERED, daysNeeded: !item.duration_days, relation: item.relation,
+          // How it is used decides the words of its reminder (see flow.js); optional marks a reminder
+          // that happens only if the patient wants it.
+          ...(item.use && item.use !== 'taken' ? { use: item.use } : {}), ...(item.form ? { form: item.form } : {}),
+          ...(item.schedule === 'applied' ? { optional: true } : {}), ...(item.often ? { often: item.often } : {}),
           startDate: T.dateOf(d.clock), verified: false, status: 'draft_unverified', source, scanId: scan.id, scannedAt: d.clock,
           visionMode: r.mode, visionProvider: r.provider, visionItem: Object.fromEntries(vision.SCHEMA_KEYS.map((k) => [k, item[k]])), confidence: item.confidence,
           highRiskFlag: !!item.high_risk_flag, highRiskReason: item.high_risk_reason || null,

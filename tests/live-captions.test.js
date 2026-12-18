@@ -64,11 +64,12 @@ test('a speech turn on the default recognizer asks Twilio for partial results, w
   assert.doesNotMatch(xml, /partialResultCallbackMethod/, 'Twilio posts by default');
 });
 
-test('keypad turns and speech-model turns do not ask for partial results', async () => {
+test('a speech-model turn asks for partial results too, and a keypad turn never does', async () => {
   const kn = newCall('Meena', 'kn');
   const first = (await twilioPost(`/api/twilio/voice?callId=${kn}`)).xml;
   assert.match(first, /speechModel="deepgram_nova-3"/);
-  assert.equal(partialLink(first), null, 'no partial results with a speech model');
+  assert.ok(partialLink(first), 'asked for with a speech model as well: a recognizer that sends none costs nothing');
+  assert.match(first, /speechTimeout="1" speechModel="deepgram_nova-3" bargeIn="false"/, 'the recognizer settings are unchanged');
   const plain = (await twilioPost(`/api/twilio/gather?callId=${kn}&silence=1`)).xml;
   assert.doesNotMatch(plain, /speechModel=/);
   assert.ok(partialLink(plain), 'the default recognizer after a silence has them');
@@ -149,6 +150,28 @@ test('an ended call shows no preview, and an empty or overlong result is handled
   store.get().calls.find((c) => c.id === id).status = 'ended';
   store.save();
   assert.equal((await callOf(id)).partial, undefined);
+});
+
+test('TWILIO_LIVE_CAPTIONS=plain keeps partial results to the default recognizer', async () => {
+  process.env.TWILIO_LIVE_CAPTIONS = 'plain';
+  try {
+    const kn = newCall('Meena', 'kn');
+    assert.equal(partialLink((await twilioPost(`/api/twilio/voice?callId=${kn}`)).xml), null, 'a speech-model turn has none');
+    const te = newCall('Arjun', 'te');
+    assert.ok(partialLink((await twilioPost(`/api/twilio/voice?callId=${te}`)).xml), 'the default recognizer still has them');
+  } finally { delete process.env.TWILIO_LIVE_CAPTIONS; }
+});
+
+test('what Twilio heard shows as a caption at once, before the reply is worked out, and goes when the turn moves on', async () => {
+  const id = newCall('Arjun', 'te');
+  await twilioPost(`/api/twilio/voice?callId=${id}`);
+  const seq = (await callOf(id)).turn.seq;
+  // The store is asked what it holds while the turn is being processed: a reply that is not
+  // understood keeps the call on the same question, so the turn number moves on with the re-ask.
+  await twilioPost(`/api/twilio/gather?callId=${id}`, { SpeechResult: 'ఆ... ఎవరు', Confidence: '0.9' });
+  const kept = await store.getPartials([id]);
+  assert.deepEqual([kept[id].seq, kept[id].text, kept[id].heard], [seq, 'ఆ... ఎవరు', true], 'the words are kept for the turn they answered, marked as heard in full');
+  assert.equal((await callOf(id)).partial, undefined, 'the call has moved to its next turn, so the caption is no longer shown');
 });
 
 test('TWILIO_LIVE_CAPTIONS=off turns partial results off', async () => {

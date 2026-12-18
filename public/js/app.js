@@ -27,8 +27,7 @@ const TITLES = {
   devices: 'Health devices',
   lens: 'Lens: phone camera and hands-free check-in',
 };
-const POLL_MS = 2000;
-const LIVE_POLL_MS = 700; // a screen with a live phone call (captions) asks for this
+const POLL_MS = 2000; // a screen that follows a live phone call runs its own faster loop (see phone.js)
 const CALLBACK_MS = 5000; // how often an open page asks whether a call-back is due
 const ROLE_SCREENS = ['desk', 'nurse', 'phone', 'family', 'doctor', 'devices', 'lens'];
 let current = null;
@@ -128,7 +127,7 @@ async function tick() {
   } catch (err) {
     console.warn('poll failed', err.message);
   }
-  timer = setTimeout(tick, current && current.pollFast && current.pollFast() ? LIVE_POLL_MS : POLL_MS);
+  timer = setTimeout(tick, POLL_MS);
 }
 
 // ---- top bar menus --------------------------------------------------------------

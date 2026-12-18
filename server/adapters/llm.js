@@ -22,7 +22,7 @@ const LIVE_BUDGET_MS = Number(process.env.LLM_LIVE_BUDGET_MS) || 2500;
 const MEANINGS = {
   unwell: 'feels unwell, pain, side effects', doubleDose: 'took more than prescribed', optOut: 'wants no more calls',
   wrongPerson: 'not the patient, wrong number', wantPerson: 'wants a nurse or a person', someoneElse: 'a family member is answering for the patient',
-  stopped: 'stopped the medicine', notEaten: 'has not eaten yet', later: 'busy, call later', question: 'asks a health or medicine question',
+  stopped: 'stopped the medicine', notEaten: 'has not eaten yet', later: 'busy, call later', question: 'asks a health or medicine question', checkMedicine: 'is not sure it is the right medicine, or asks to have it checked',
   unsure: 'does not remember', notTaken: 'has not taken this dose', taken: 'has taken this dose at its time', no: 'plain no',
   yes: 'plain yes', goAhead: 'go ahead, speaking, tell me', tookOtherTime: 'took this dose, but at another time than asked (for example earlier, in the morning)',
   unclear: 'none of these, or not sure',

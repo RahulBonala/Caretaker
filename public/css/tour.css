@@ -72,12 +72,13 @@
 }
 .ct-walk__substep {
   position: relative; display: block; width: 100%; min-height: var(--space-7); padding: var(--space-2) var(--space-3);
-  background: transparent; border: 0; border-left: 2px solid var(--color-border); text-align: left; cursor: pointer;
-  font-size: var(--text-sm); color: var(--color-ink-muted); border-radius: 0;
-  transition: background-color 150ms var(--ease-out);
+  background: transparent; border: 1px solid transparent; text-align: left; cursor: pointer;
+  font-size: var(--text-sm); color: var(--color-ink-muted); border-radius: var(--radius-md);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
 }
 .ct-walk__substep:hover { background: var(--color-surface-sunken); color: var(--color-ink); }
-.ct-walk__substep[aria-current="step"] { border-left-color: var(--color-primary); color: var(--color-primary); font-weight: var(--weight-bold); background: var(--color-primary-soft); }
+/* The step being shown: an even border and a tint, like every other selected thing here. */
+.ct-walk__substep[aria-current="step"] { border-color: var(--color-primary); color: var(--color-primary); font-weight: var(--weight-bold); background: var(--color-primary-soft); }
 
 /* ---- Right column: frame ---- */
 .ct-walk__stage { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
@@ -206,7 +207,7 @@
 .ct-wk-fake--primary { background: var(--color-primary); color: var(--color-ink-inverse); }
 .ct-wk-fake--secondary { background: var(--color-surface); color: var(--color-primary); border: 1px solid var(--color-border-strong); }
 
-.ct-wk-quote { margin: 0; padding-left: var(--space-3); border-left: 3px solid var(--color-accent); font-size: var(--text-md); }
+.ct-wk-quote { margin: 0; font-size: var(--text-md); }
 .ct-wk-quote::before { content: "\201C"; }
 .ct-wk-quote::after { content: "\201D"; }
 
@@ -340,7 +341,7 @@
   display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm);
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);
 }
-.ct-wk-flag--urgent { border-color: var(--status-urgent); border-left-width: var(--space-1); gap: var(--space-2); }
+.ct-wk-flag--urgent { border-color: var(--status-urgent); gap: var(--space-2); }
 .ct-wk-flag__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ct-wk-flag__head time { margin-left: auto; color: var(--color-ink-muted); font-size: var(--text-xs); }
 .ct-wk-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }

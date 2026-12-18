@@ -129,10 +129,42 @@ test('a model that refuses a setting is asked again without it: the thinking lev
   const r = await vision.scanPrescription({ image: PHOTO });
   assert.equal(r.readers, 2);
   assert.deepEqual(by('gemini').map((c) => c.body.generationConfig.thinkingConfig), [{ thinkingLevel: 'low' }, { thinkingBudget: 0 }]);
-  assert.deepEqual(by('chatgpt').map((c) => !!c.body.response_format), [true, false]);
+  assert.deepEqual(by('chatgpt').map((c) => [c.body.reasoning_effort || null, !!c.body.response_format]), [['low', true], [null, true], [null, false]],
+    'ChatGPT is asked to think little and answer in JSON, then without the first, then without either');
   calls = [];
   await vision.scanPrescription({ image: PHOTO });
   assert.deepEqual(by('gemini').map((c) => c.body.generationConfig.thinkingConfig), [{ thinkingBudget: 0 }], 'the form that worked is remembered');
+  assert.deepEqual(by('chatgpt').map((c) => [c.body.reasoning_effort || null, !!c.body.response_format]), [[null, false]], 'for ChatGPT too');
+});
+
+test('ChatGPT reads with little thinking by default, the quick model first, and OPENAI_VISION_EFFORT changes or drops the setting', async () => {
+  const good = sheet([line(1, 'Aspirin', '75', '0-1-0', 30)]);
+  answer.gemini = () => geminiSays(good);
+  answer.chatgpt = () => chatgptSays(good);
+  await vision.scanPrescription({ image: PHOTO });
+  assert.deepEqual(by('chatgpt').map((c) => [c.body.model, c.body.reasoning_effort]), [['gpt-6-luna', 'low']]);
+  for (const [setting, sent] of [['high', 'high'], ['default', undefined]]) {
+    models.forget();
+    calls = [];
+    process.env.OPENAI_VISION_EFFORT = setting;
+    try { await vision.scanPrescription({ image: PHOTO }); } finally { delete process.env.OPENAI_VISION_EFFORT; }
+    assert.equal(by('chatgpt')[0].body.reasoning_effort, sent, `OPENAI_VISION_EFFORT=${setting}`);
+  }
+});
+
+test('when both readers are asked, the slower one is waited for only a short while after the first has answered', async () => {
+  const good = sheet([line(1, 'Aspirin', '75', '0-1-0', 30)]);
+  process.env.VISION_GRACE_MS = '120';
+  answer.gemini = () => geminiSays(good);
+  answer.chatgpt = () => new Promise((resolve) => setTimeout(() => resolve(chatgptSays(good)), 900));
+  try {
+    const began = Date.now();
+    const r = await vision.scanPrescription({ image: PHOTO });
+    assert.ok(Date.now() - began < 700, 'the nurse is not kept waiting for the slower reader');
+    assert.equal(r.readers, 1);
+    assert.match(JSON.stringify(r.steps), /not waited for: the other reader had answered/);
+    assert.ok(r.review.every((v) => v.score < 85 && /Read by one reader/.test(v.reasons.join(' '))), 'one reader alone is never scored Clear: there was no second reading to compare it with');
+  } finally { delete process.env.VISION_GRACE_MS; }
 });
 
 test('a model that takes no photos, is busy or is out of quota is passed over for the next name on the list', async () => {

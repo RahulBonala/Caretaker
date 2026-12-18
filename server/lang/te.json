@@ -247,6 +247,20 @@
       "time undi",
       "khaali ga unna",
       "free ga unna"
+    ],
+    "checkMedicine": [
+      "సరైన మాత్రేనా",
+      "సరైన మందేనా",
+      "ఇదే మాత్రేనా",
+      "ఇదే మందేనా",
+      "అదే మాత్రేనా",
+      "సరైనదో కాదో",
+      "ఇదేనో కాదో",
+      "ఏ మాత్రో తెలియ",
+      "ఏ మందో తెలియ",
+      "saraina matrena",
+      "ide matrena",
+      "sarainado kado"
     ]
   },
   "numbers": {

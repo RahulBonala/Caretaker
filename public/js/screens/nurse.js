@@ -1,6 +1,8 @@
 // Nurse board: verify patients, work through flags (most urgent first), watch the measures, review misheard replies.
 import { api, post, esc, icon, toast, busy, config, langTag, empty, skeleton, errorBox, flagStatus, when, hm, progress, store, setClock, clockIso, waitLabel, paint, severityStatus, SLOT_LABEL, readBy, reportLine, reportedBy, status,
   sheetPages, onSheetClick, rxRow, sheetScore, warningList, hasStop, bandChip, lineBand, dateLong, reportSummary, resultsTable, fileToKeep, fillSelect, SAMPLE_REPORTS } from '../lib.js';
+import { tick, burst, holdToConfirm, goNext } from '../feedback.js';
+import { scrollToSection } from '../motion.js';
 
 let el;
 let cfg;
@@ -18,6 +20,17 @@ let closing = null;
 const scans = new Map();
 let outcomes = null;
 let lastPatients = [];
+// A refresh that began before the nurse's last action would paint what is no longer true, so each
+// action moves this on and a refresh that began under an older number is dropped.
+let writeGen = 0;
+// What the nurse has just confirmed, shown with a tick until she moves on: { patientId, name, count, listed }.
+let finished = null;
+// How this visit began: from the desk's "Save and send for verification" the board opens at one
+// patient, and once that patient is confirmed it goes on to their phone (then=phone).
+let flow = { patient: null, then: null };
+let moveOn = null;
+// The nurse's answer about reminders for the things on a sheet that are put on: { [scanId]: 'yes' | 'no' }.
+const remindAsk = new Map();
 // Sheets whose whole-sheet doubt the nurse has ticked, and what was typed over a letterhead: { [scanId]: { hospital, doctor } }.
 const sheetAcks = new Set();
 const headEdits = new Map();
@@ -25,10 +38,15 @@ const headEdits = new Map();
 let docs = [];
 let docOpen = null;
 const docRows = new Map();
+let docArmed = null;      // the document whose Remove was pressed once
+let docArmTimer = 0;
 
-export async function mount(root) {
+export async function mount(root, params) {
   el = root;
   loaded = false;
+  writeGen = 0;
+  finished = null;
+  flow = { patient: (params && params.get('patient')) || null, then: (params && params.get('then')) || null };
   failCount = 0;
   prevMetrics = null;
   prevFlags = null;
@@ -39,7 +57,7 @@ export async function mount(root) {
       <div><h1>Nurse board</h1><p class="muted">Verify new patients and call back anyone who needs a person.</p></div>
       <div class="ct-row">
         <span class="ct-tag" id="nb-storage-mode" hidden>Ephemeral demo mode</span>
-        <button class="ct-btn ct-btn--danger" id="nb-reset" type="button">${icon('refresh')}Reset sample data</button>
+        <button class="ct-btn ct-btn--secondary" id="nb-reset" type="button">${icon('refresh')}Hold to reset sample data</button>
       </div>
     </div>
     <section class="ct-card" aria-labelledby="nb-m-title">
@@ -97,9 +115,10 @@ export async function mount(root) {
   </div>`;
 
   el.querySelector('#nb-closed').addEventListener('change', (e) => { showClosed = e.target.checked; store('ct.nurse.closed', showClosed ? '1' : '0'); refresh(); });
-  el.querySelector('#nb-reset').addEventListener('click', async (e) => {
-    if (!window.confirm('Reset all data to the sample patients? This deletes every change.')) return;
-    await busy(e.currentTarget, () => post('/api/reset'));
+  // Reset wipes everything added since the samples: it needs a hold, or two presses.
+  holdToConfirm(el.querySelector('#nb-reset'), async (btn) => {
+    try { await busy(btn, () => post('/api/reset')); } catch (err) { toast(err.message, 'error'); return; }
+    finished = null;
     toast('Sample data restored');
     window.dispatchEvent(new Event('ct:refresh'));
   });
@@ -110,7 +129,7 @@ export async function mount(root) {
   refresh();
 }
 
-export function unmount() { el = null; }
+export function unmount() { clearTimeout(moveOn); clearTimeout(docArmTimer); docArmed = null; el = null; }
 
 // Before a draft with a hard-to-read or high-risk line can start calls, the nurse ticks each such
 // line as checked against the photo. Resolves true only when every line is ticked.
@@ -159,7 +178,10 @@ function meaningNow(rx) {
   const when = cfg.slots.filter((x) => slots.includes(x)).map((x) => (x === 'night' ? 'at bedtime' : `${rel} ${x}`));
   const list = when.length < 2 ? when.join('') : `${when.slice(0, -1).join(', ')} and ${when[when.length - 1]}`;
   const days = daysNow(rx);
-  return `${e.medicine !== undefined ? e.medicine : rx.medicine} ${e.dose !== undefined ? e.dose : rx.dose}: ${list || 'no times chosen'}, ${days >= 1 ? `for ${days} days` : 'days not entered'}.`;
+  const name = `${e.medicine !== undefined ? e.medicine : rx.medicine} ${e.dose !== undefined ? e.dose : rx.dose || ''}`.trim();
+  // Something put on is said by how often and when, never by a meal.
+  if (rx.optional) return `${name}: ${[(rx.often || '').toLowerCase(), whenPutOn(rx)].filter(Boolean).join(', ')}, ${days >= 1 ? `for ${days} days` : 'days not entered'}.`;
+  return `${name}: ${list || 'no times chosen'}, ${days >= 1 ? `for ${days} days` : 'days not entered'}.`;
 }
 function askCheck(list) {
   const dlg = el.querySelector('#nb-check');
@@ -170,13 +192,20 @@ function askCheck(list) {
   dlg.innerHTML = `<form method="dialog" class="ct-dialog__body">
       <h2 id="nb-check-title">Check ${list.length === 1 ? 'this line' : `these ${list.length} lines`} against the photo</h2>
       <p class="muted">Calls start only after ${list.length === 1 ? 'it is' : 'each one is'} ticked. Your name and the time are kept with it.</p>
+      ${list.length > 2 ? `<label class="ct-check ct-checklist__all"><input type="checkbox" data-ack-all><span><strong>I have checked all ${list.length} against the photo</strong></span></label>` : ''}
       <ul class="ct-checklist">${list.map((rx) => `<li><label class="ct-check"><input type="checkbox" data-ack><span><strong>${esc(meaningNow(rx))}</strong>
         <span class="small muted">Why it is here: ${esc(why(rx))}.${rx.readNote ? ` ${esc(rx.readNote)}` : ''}</span></span></label></li>`).join('')}</ul>
       <div class="ct-dialog__foot"><button class="ct-btn ct-btn--ghost" type="button" data-back>Go back to the photo</button>
         <button class="ct-btn ct-btn--primary" type="submit" value="ok" disabled>${icon('check')}Checked: start calls</button></div></form>`;
   return new Promise((resolve) => {
     const ok = dlg.querySelector('button[type="submit"]');
-    const sync = () => { ok.disabled = [...dlg.querySelectorAll('[data-ack]')].some((x) => !x.checked); };
+    const sync = (e) => {
+      const boxes = [...dlg.querySelectorAll('[data-ack]')];
+      const all = dlg.querySelector('[data-ack-all]');
+      if (all && e && e.target === all) boxes.forEach((x) => { x.checked = all.checked; });
+      else if (all) all.checked = boxes.every((x) => x.checked);
+      ok.disabled = boxes.some((x) => !x.checked);
+    };
     dlg.addEventListener('change', sync);
     dlg.querySelector('[data-back]').addEventListener('click', () => dlg.close('back'));
     dlg.addEventListener('close', () => { dlg.removeEventListener('change', sync); resolve(dlg.returnValue === 'ok'); }, { once: true });
@@ -185,6 +214,60 @@ function askCheck(list) {
   });
 }
 const draftsById = (ids) => lastPatients.flatMap((p) => p.prescriptions || []).filter((r) => ids.includes(r.prescriptionId));
+// What was just confirmed stays on the board with a tick, and shows at once: the list already on
+// the page is marked as checked and drawn again, before the next refresh comes back. When the
+// visit came from the desk for this patient and nothing of theirs is left to check, the patient's
+// phone opens next by itself.
+function confirmed(list, listed, noReminders = false) {
+  if (!list.length) return;
+  const ids = new Set(list.map((r) => r.prescriptionId));
+  const p = lastPatients.find((x) => (x.prescriptions || []).some((r) => ids.has(r.prescriptionId)));
+  if (!p) return;
+  for (const r of p.prescriptions) {
+    if (!ids.has(r.prescriptionId)) continue;
+    r.verified = true;
+    r.status = r.optional && noReminders ? 'listed' : 'active';
+  }
+  p.verified = true;
+  const left = p.prescriptions.filter((r) => r.status === 'draft_unverified').length;
+  const prior = finished && finished.patientId === p.id ? finished : { count: 0, listed: 0 };
+  finished = { patientId: p.id, name: p.name, count: prior.count + list.length, listed: prior.listed + listed, left, going: false, fresh: true };
+  clearTimeout(moveOn);
+  if (!left && flow.then === 'phone' && flow.patient === p.id) {
+    finished.going = true;
+    moveOn = setTimeout(() => { if (el && finished && finished.going) goNext(`#phone?patient=${encodeURIComponent(p.id)}`); }, 2400);
+  }
+  drawVerify();
+}
+function doneCard() {
+  if (!finished) return '';
+  const calls = finished.count - finished.listed;
+  const what = [calls ? `${calls} confirmed: calls are scheduled` : '', finished.listed ? `${finished.listed} listed for the patient with no reminders` : ''].filter(Boolean).join(', ');
+  return `<div class="ct-done" role="status">
+      <div class="ct-done__what">${tick()}<p><strong>${esc(finished.name)}: verified.</strong> ${esc(what)}.${finished.left ? ` ${finished.left} still to check below.` : ''}${finished.going ? ' Opening the patient\'s phone.' : ''}</p></div>
+      <div class="ct-row">${finished.going ? '<button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="stay">Stay on this board</button>' : ''}
+        <a class="ct-btn ct-btn--primary ct-btn--sm" href="#phone?patient=${esc(encodeURIComponent(finished.patientId))}">${icon('phone')}Ring ${esc(finished.name.split(' ')[0])} now</a></div></div>`;
+}
+// The sheets waiting for a nurse, with what was just confirmed above them.
+function drawVerify() {
+  if (!el) return;
+  const waiting = lastPatients.filter((p) => !p.verified || (p.prescriptions && p.prescriptions.some((r) => !r.verified || r.status === 'draft_unverified')));
+  // The patient this visit is for comes first.
+  const first = (a, b) => (a.id === flow.patient ? -1 : b.id === flow.patient ? 1 : 0);
+  const sheets = waiting.filter(hasSheet).sort(first);
+  const plain = waiting.filter((p) => !hasSheet(p)).sort(first);
+  const box = el.querySelector('#nb-verify');
+  paint(box, `${doneCard()}${waiting.length
+    ? `${sheets.map(sheetItem).join('')}${plain.length ? `<ul class="ct-list">${plain.map(verifyItem).join('')}</ul>` : ''}`
+    : `<p class="muted ct-verify__none">${icon('check')}<span>Nobody is waiting. A new sheet shows here with its photo, ready to check.</span></p>`}`, { fade: false });
+  if (finished && finished.fresh) { finished.fresh = false; burst(box.querySelector('.ct-done__what')); }
+  // Opened for one patient: the page goes to their sheet once it is drawn (after the route has
+  // settled at the top, so the two do not fight).
+  if (flow.patient && !flow.shown && box.querySelector('.ct-verify, .ct-done')) {
+    flow.shown = true;
+    setTimeout(() => { if (el) scrollToSection(box.closest('section') || box); }, 250);
+  }
+}
 
 async function onClick(e) {
   if (e.target.closest('button[data-retry]')) { refresh(); return; }
@@ -193,7 +276,8 @@ async function onClick(e) {
   if (!b) return;
   const { act, id } = b.dataset;
   try {
-    if (act === 'close') {
+    if (act === 'stay') { clearTimeout(moveOn); if (finished) finished.going = false; drawVerify(); }
+    else if (act === 'close') {
       // Closing asks what was done first; the flag stays open until that is chosen.
       closing = closing && closing.id === id ? null : { id, outcome: 'called_patient', reason: '' };
     } else if (act === 'close-save') {
@@ -208,10 +292,13 @@ async function onClick(e) {
       if (stopped(mine)) return;
       const need = mine.filter(mustCheck);
       if (need.length && !(await askCheck(need))) return;
-      await busy(b, () => post(`/api/verify/${id}`, { nurse: 'Nurse on duty', edits: editsFor(id), ack: need.length > 0, ackSheet: ackSheetFor(mine) }));
+      writeGen += 1;
+      await busy(b, () => post(`/api/verify/${id}`, { nurse: 'Nurse on duty', edits: editsFor(id), ack: need.length > 0, ackSheet: ackSheetFor(mine), remind: b.dataset.remind === 'no' ? false : undefined }));
+      writeGen += 1;
       draftEdits.delete(id);
       for (const rx of mine) scans.delete(rx.scanId);
-      toast('Confirmed. Dose calls for this medicine are scheduled.');
+      confirmed(mine, b.dataset.remind === 'no' ? mine.filter((r) => r.optional).length : 0, b.dataset.remind === 'no');
+      toast(b.dataset.remind === 'no' ? 'Checked and listed for the patient. No reminders for it.' : 'Confirmed. Calls for it are scheduled.');
     } else if (act === 'reject-rx') {
       await busy(b, () => post(`/api/prescriptions/${id}/cancel`, { by: 'Nurse on duty' }));
       draftEdits.delete(id);
@@ -219,12 +306,19 @@ async function onClick(e) {
     } else if (act === 'confirm-all') {
       const ids = b.dataset.ids.split(',').filter(Boolean);
       const mine = draftsById(ids);
-      if (stopped(mine)) return;
+      // One answer about reminders covers everything on the sheet that is put on. With no
+      // reminders those lines are only listed, so their times and days are not asked for.
+      const remind = remindAsk.get(b.dataset.sheet || '') !== 'no';
+      if (stopped(remind ? mine : mine.filter((r) => !r.optional))) return;
       const need = mine.filter(mustCheck);
       if (need.length && !(await askCheck(need))) return;
-      await busy(b, async () => { for (const rid of ids) { await post(`/api/verify/${rid}`, { nurse: 'Nurse on duty', edits: editsFor(rid), ack: true, ackSheet: ackSheetFor(mine) }); draftEdits.delete(rid); } });
+      writeGen += 1;
+      await busy(b, () => post('/api/verify-many', { ids, nurse: 'Nurse on duty', edits: Object.fromEntries(ids.map((rid) => [rid, editsFor(rid)]).filter(([, v]) => v)), ack: true, ackSheet: ackSheetFor(mine), remind }));
+      writeGen += 1;
+      for (const rid of ids) draftEdits.delete(rid);
       for (const rx of mine) scans.delete(rx.scanId);
-      toast(`${ids.length} ${ids.length === 1 ? 'medicine' : 'medicines'} confirmed. Dose calls are scheduled.`);
+      confirmed(mine, remind ? 0 : mine.filter((r) => r.optional).length, !remind);
+      toast(`${ids.length} confirmed. Calls are scheduled.`);
     } else if (act === 'alt') {
       // One tap puts another reading of the name into the field; the nurse still confirms it.
       const cur = draftEdits.get(id) || {};
@@ -257,13 +351,27 @@ async function onClick(e) {
       docRows.delete(id);
       toast(d.read && d.read.mode !== 'unread' ? 'Read. The results are below.' : 'The app still could not read this file. Open it to see it.', d.read && d.read.mode !== 'unread' ? 'ok' : 'error');
     } else if (act === 'doc-remove') {
-      if (!window.confirm('Remove this document and the results read from it? This cannot be undone.')) return;
+      // A removed document cannot be brought back, so one press only arms the button: the second
+      // press, within four seconds, removes it.
+      if (docArmed !== id) {
+        docArmed = id;
+        clearTimeout(docArmTimer);
+        docArmTimer = setTimeout(() => { docArmed = null; refresh(); }, 4000);
+        refresh();
+        return;
+      }
+      docArmed = null;
+      clearTimeout(docArmTimer);
       await busy(b, () => api(`/api/documents/${id}`, { method: 'DELETE', body: { by: 'Nurse on duty' } }));
       docRows.delete(id);
       if (docOpen === id) docOpen = null;
       toast('Document removed.');
     } else if (act === 'verify') {
+      writeGen += 1;
       await busy(b, () => post(`/api/verify/${id}`, { nurse: 'Nurse on duty' }));
+      writeGen += 1;
+      const who = lastPatients.find((x) => x.id === id);
+      if (who) confirmed((who.prescriptions || []).filter((r) => !r.verified || r.status === 'draft_unverified').map((r) => ({ ...r, patientId: who.id })), 0);
       toast('Verified. Dose calls are scheduled.');
     } else if (act === 'cancel-rx') {
       await busy(b, () => post(`/api/prescriptions/${id}/cancel`, { by: 'Nurse on duty' }));
@@ -313,6 +421,8 @@ function editsFor(id) {
 }
 
 async function onChange(e) {
+  const want = e.target.closest('input[data-remind]');
+  if (want) { remindAsk.set(want.dataset.remind, want.value); return; }
   const tick = e.target.closest('[data-ack-sheet]');
   if (tick) { if (tick.checked) sheetAcks.add(tick.dataset.ackSheet); else sheetAcks.delete(tick.dataset.ackSheet); return; }
   if (e.target.id === 'nb-d-file') return addDocument(e.target);
@@ -337,6 +447,7 @@ async function onChange(e) {
 
 export async function refresh() {
   if (!el || !el.querySelector('#nb-flags')) return;
+  const gen = writeGen;
   try {
     if (!cfg) cfg = await config();
     const modeTag = el.querySelector('#nb-storage-mode');
@@ -351,9 +462,9 @@ export async function refresh() {
       api('/api/documents'),
       clockIso() ? Promise.resolve() : api('/api/clock').then(setClock),
     ]);
+    if (!el || gen !== writeGen) return;
     lastPatients = patients;
     docs = documents;
-    if (!el) return;
     failCount = 0;
     const firstLoad = !loaded;
     loaded = true;
@@ -377,7 +488,7 @@ export async function refresh() {
       ...flags.filter((f) => f.scanId && f.status === 'open').map((f) => f.scanId),
     ]);
     await Promise.all([...wanted].filter((id) => !scans.has(id)).map((id) => api(`/api/scans/${id}`).then((x) => scans.set(id, x)).catch(() => {})));
-    if (!el) return;
+    if (!el || gen !== writeGen) return;
     const open = flags.filter((f) => f.status === 'open');
     const count = (sev) => open.filter((f) => f.severity === sev).length;
     paint(el.querySelector('#nb-sev'), open.length ? ['critical', 'high', 'medium', 'low'].filter((x) => count(x)).map((x) => `<span>${severityStatus(x)} <strong class="tabular">${count(x)}</strong></span>`).join('') : '', { fade: false });
@@ -386,12 +497,7 @@ export async function refresh() {
     prevFlags = new Set(flags.map((f) => f.id));
     paint(el.querySelector('#nb-flags'), flags.length ? flags.map((f) => flagItem(f, newFlagIds.has(f.id), phoneByPid.get(f.patientId))).join('') : `<li>${empty('No open flags. Everyone is on track.')}</li>`, { fade: false });
 
-    const waiting = patients.filter((p) => !p.verified || (p.prescriptions && p.prescriptions.some((r) => !r.verified || r.status === 'draft_unverified')));
-    const sheets = waiting.filter(hasSheet);
-    const plain = waiting.filter((p) => !hasSheet(p));
-    paint(el.querySelector('#nb-verify'), waiting.length
-      ? `${sheets.map(sheetItem).join('')}${plain.length ? `<ul class="ct-list">${plain.map(verifyItem).join('')}</ul>` : ''}`
-      : `<p class="muted ct-verify__none">${icon('check')}<span>Nobody is waiting. A new sheet shows here with its photo, ready to check.</span></p>`, { fade: false });
+    drawVerify();
 
     paint(el.querySelector('#nb-misheard'), misheard.length ? misheard.slice(0, 8).map((x) => `<li>
         <span><span class="ct-quote">${esc(x.text)}</span><br><span class="small muted">${esc(x.patientName || '')}, ${esc(x.lang)}, ${x.confidence !== null && x.confidence !== undefined ? `confidence ${Number(x.confidence).toFixed(2)}, ` : ''}${esc(x.reason || '')}, ${when(x.at)}</span>
@@ -530,7 +636,7 @@ function docItem(doc) {
       ${read ? `<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="doc-open" data-id="${esc(doc.id)}" aria-expanded="${open}">${open ? 'Hide the results' : 'Show all results'}</button>` : `<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="doc-read" data-id="${esc(doc.id)}">Try to read it again</button>`}
       ${doc.hasFile ? `<a class="ct-btn ct-btn--ghost ct-btn--sm" href="/api/documents/${esc(doc.id)}/file" target="_blank" rel="noopener">Open the file</a>` : ''}
       <a class="ct-btn ct-btn--ghost ct-btn--sm" href="#doctor?visit=${esc(doc.patientId)}&section=dr-visit">Visit pack</a>
-      <button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="doc-remove" data-id="${esc(doc.id)}" aria-label="Remove ${esc(doc.title)}">Remove</button>
+      <button class="ct-btn ct-btn--ghost ct-btn--sm${docArmed === doc.id ? ' ct-hold is-armed' : ''}" type="button" data-act="doc-remove" data-id="${esc(doc.id)}" aria-label="${docArmed === doc.id ? `Press again to remove ${esc(doc.title)}. It cannot be undone` : `Remove ${esc(doc.title)}`}">${docArmed === doc.id ? 'Press again to remove' : 'Remove'}</button>
     </div>
     ${open ? (rows.length ? resultsTable(rows) : '<p class="small muted">No rows to show.</p>') : ''}</li>`;
 }
@@ -679,12 +785,49 @@ function headStrip(scan) {
   </div>`;
 }
 
+// Things put on the skin or hair: no dose to check, so each is one short row saying how often and
+// when, and one question covers them all: does the patient want reminders for these?
+function putOnCard(list, scanId) {
+  if (!list.length) return '';
+  const sid = esc(scanId || '');
+  const no = remindAsk.get(scanId || '') === 'no';
+  const row = (rx) => {
+    const e = draftEdits.get(rx.prescriptionId) || {};
+    const name = e.medicine !== undefined ? e.medicine : rx.medicine;
+    const id = esc(rx.prescriptionId);
+    const others = (rx.alternatives || []).filter((n) => n && n !== name);
+    const band = lineBand(rx);
+    return `<li class="ct-puton__item"><div class="ct-stack--sm">
+        <p><strong>${esc(name)}${rx.dose ? ` ${esc(rx.dose)}` : ''}</strong>${rx.form && !new RegExp(rx.form.split(' ').pop(), 'i').test(name) ? ` <span class="small muted">${esc(rx.form)}</span>` : ''}</p>
+        <p class="small">${esc([rx.often, whenPutOn(rx), rx.daysNeeded ? '' : `for ${rx.days} days`].filter(Boolean).join(', '))}</p>
+        ${rx.daysNeeded ? `<label class="ct-puton__days small">For how many days? The sheet does not say.<input class="ct-input ct-input--low" data-edit="days" data-rx="${id}" type="number" min="1" max="365" inputmode="numeric" value="${esc(e.days !== undefined ? e.days : '')}"></label>` : ''}
+        ${rx.instructions ? `<p class="small muted">On the sheet: ${esc(rx.instructions)}</p>` : ''}
+        ${others.length ? `<p class="ct-row small"><span class="muted">Could also be:</span>${others.map((n) => `<button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="alt" data-id="${id}" data-name="${esc(n)}">Use ${esc(n)}</button>`).join('')}</p>` : ''}
+      </div>
+      <div class="ct-row">${rx.score !== null && rx.score !== undefined ? bandChip(band, rx.score) : ''}<button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="reject-rx" data-id="${id}">Remove</button></div></li>`;
+  };
+  return `<section class="ct-puton" aria-label="Put on the skin or hair">
+      <div class="ct-puton__head"><h3>Put on the skin or hair: ${list.length}</h3><span class="small muted">Nothing to swallow, so no dose: how often, and when</span></div>
+      <ul class="ct-puton__list">${list.map(row).join('')}</ul>
+      <fieldset class="ct-fieldset"><legend>Does the patient want reminders for ${list.length === 1 ? 'this' : 'these'}?</legend>
+        <div class="ct-choices">
+          <label class="ct-choice"><input type="radio" name="remind-${sid}" data-remind="${sid}" value="yes" ${no ? '' : 'checked'}><span>Yes, remind them</span></label>
+          <label class="ct-choice"><input type="radio" name="remind-${sid}" data-remind="${sid}" value="no" ${no ? 'checked' : ''}><span>No, only list them</span></label>
+        </div>
+        <span class="small muted">Ask the patient. They can switch each one on or off later on their own phone.</span></fieldset>
+    </section>`;
+}
+const PUT_ON_WHEN = { breakfast: 'in the morning', lunch: 'in the afternoon', dinner: 'in the evening', night: 'at night' };
+const whenPutOn = (rx) => { const w = (rx.slots || []).map((x) => PUT_ON_WHEN[x]).filter(Boolean); return w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`; };
+
 function sheetItem(p) {
   const l = cfg.langs.find((x) => x.code === p.lang);
   const drafts = p.prescriptions.filter((r) => r.status === 'draft_unverified');
+  const taken = drafts.filter((r) => !r.optional);
+  const putOn = drafts.filter((r) => r.optional);
   const scan = scans.get((drafts.find((r) => r.scanId) || {}).scanId);
   const consentOk = p.consent && p.consent.calls && p.consent.stopInfo;
-  const quiet = scan ? (scan.items || []).filter((i) => i.drug_name && i.schedule && i.schedule !== 'timed') : [];
+  const quiet = scan ? (scan.items || []).filter((i) => i.drug_name && i.schedule && !['timed', 'applied'].includes(i.schedule)) : [];
   const noCalls = quiet.length
     ? `<details class="ct-samples"><summary>${quiet.length} on this sheet with no calls: only when needed, or put on the skin or hair</summary><ul class="ct-rxrows">${quiet.map(rxRow).join('')}</ul>
         <p class="small muted">These are shown to the patient once every medicine above is confirmed.</p></details>` : '';
@@ -693,19 +836,20 @@ function sheetItem(p) {
     ? sheetPages(scan.images || [scan.image], `Photo of the prescription sheet for ${p.name}`, 'Deleted once every line is checked')
     : `<div class="ct-sheet ct-sheet--gone">No photo for these drafts. Check them against the paper sheet.</div>`;
   const sample = scan && scan.mode === 'fixture' ? `<div class="ct-notice ct-notice--warn">${icon('info')}<p class="small"><strong>Sample reading.</strong> ${scan.sampleSheet ? 'This is a sample sheet with its reading written out by hand, so the demo runs the same every time.' : 'No reader key is set on this server, so these lines are a sample and not what the photo says. Compare each one with the photo, or remove them.'}</p></div>` : '';
-  return `<article class="ct-verify" aria-label="Prescription to check for ${esc(p.name)}">
+  return `<article class="ct-verify" data-patient="${esc(p.id)}" aria-label="Prescription to check for ${esc(p.name)}">
     <div class="ct-verify__head">
-      <div><strong>${esc(p.name)}</strong>${p.age ? `, ${esc(p.age)}` : ''}, ${esc(l ? l.name : p.lang)} ${langTag(l)}<br><span class="small muted">${from}</span></div>
-      <div class="small muted ct-verify__consent">${consentOk ? `${icon('shield')}<span>Consent recorded by ${esc(p.consent.recordedBy)}</span>` : 'Consent missing: record it at the desk first'}</div>
+      <div class="ct-verify__who"><strong>${esc(p.name)}</strong>${p.age ? `, ${esc(p.age)}` : ''}, ${esc(l ? l.name : p.lang)} ${langTag(l)}</div>
+      <span class="ct-verify__consent ct-status ct-status--${consentOk ? 'taken' : 'urgent'}">${icon(consentOk ? 'shield' : 'alert')}${consentOk ? `Consent recorded by ${esc(p.consent.recordedBy)}` : 'Consent missing: record it at the desk first'}</span>
+      <p class="small muted ct-verify__from">${from}</p>
     </div>
     <div class="ct-rxread">${photo}
       <div class="ct-stack">${sample}${scan ? headStrip(scan) : ''}
         ${scan ? warningList(scan.warnings, { ack: scan.confirmed ? '' : `data-ack-sheet="${esc(scan.id)}"`, acked: sheetAcks.has(scan.id), ackText: 'I have checked this against the photo and it is right' }) : ''}
-        ${scan && scan.confirmed ? `<p class="small muted">${icon('check')} Settled by ${esc(scan.confirmed.by)}, ${when(scan.confirmed.at)}.</p>` : ''}
+        ${scan && scan.confirmed ? `<p class="ct-reading__line muted">${icon('check')}<span>Settled by ${esc(scan.confirmed.by)}, ${when(scan.confirmed.at)}.</span></p>` : ''}
         ${scan ? sheetScore(scan.sheet) : ''}
-        ${drafts.map(draftRow).join('')}${noCalls}
-        <div class="ct-verify__foot"><span class="small muted">Check each line against the photo. Your corrections are logged.</span>
-          <button class="ct-btn ct-btn--primary" type="button" data-act="confirm-all" data-ids="${esc(drafts.map((r) => r.prescriptionId).join(','))}" ${consentOk ? '' : 'disabled'}>${icon('check')}Confirm all ${drafts.length} and start calls</button></div>
+        ${taken.map(draftRow).join('')}${putOnCard(putOn, scan ? scan.id : '')}${noCalls}
+        <div class="ct-verify__foot ct-actionbar"><span class="small"><strong>${drafts.length} ${drafts.length === 1 ? 'line' : 'lines'}</strong>${drafts.filter(mustCheck).length ? `<span class="muted">, ${drafts.filter(mustCheck).length} to look at twice</span>` : ''}</span>
+          <button class="ct-btn ct-btn--primary" type="button" data-act="confirm-all" data-sheet="${esc(scan ? scan.id : '')}" data-ids="${esc(drafts.map((r) => r.prescriptionId).join(','))}" ${consentOk ? '' : 'disabled'}>${icon('check')}OK: confirm all ${drafts.length}${taken.length ? ' and start calls' : ''}</button></div>
       </div>
     </div>
   </article>`;

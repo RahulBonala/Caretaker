@@ -202,6 +202,17 @@
       "நான்தான்",
       "pesunga",
       "பேசுங்க"
+    ],
+    "checkMedicine": [
+      "சரியான மாத்திரையா",
+      "சரியான மருந்தா",
+      "இதே மாத்திரையா",
+      "இது தானா",
+      "சரியானதா இல்லையா",
+      "எந்த மாத்திரை என்று தெரிய",
+      "sariyana mathiraiya",
+      "idhe mathiraiya",
+      "sariyanatha illaiya"
     ]
   },
   "numbers": {

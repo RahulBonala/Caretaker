@@ -80,6 +80,30 @@ Patient screens never go below `--text-md`. `--text-sm` and `--text-xs` are for 
 ## Motion
 
 150ms ease-out on hover and toasts. One gentle pulse on the incoming call avatar. All animation is switched off under `prefers-reduced-motion`.
+
+### Motion that says what just happened (`public/css/motion.css`, `public/js/feedback.js`)
+
+A movement is on a work screen only when it answers one of four questions. Nothing loops for decoration, and nothing carries meaning by movement alone: every state is also said in words.
+
+| The question | What moves | Where |
+|---|---|---|
+| Is it working? | `ct-progress-steps` fills by the steps done (`data-p`, 0 to 4). `ct-rxread--reading` and `ct-scanning` run a soft band down a photo being read. `ct-steps` shows a real call, or the simulation, as named steps. `ct-hold` fills while a button is held | Hospital desk and Lens while a sheet or pack is read; Patient phone on a real call; the two reset buttons |
+| Did it take? | Buttons, pills and tiles scale to 0.97 while pressed. A refused field nudges once (`ct-nudge`). `ct-tick` draws its ring, then its mark. `ct-burst` sends about ten dots out of the tick, once | Everywhere; the Nurse board's confirmation; a dose logged; a reminder switched on |
+| Where did it go? | `ct-arrive` brings rows in one after another. `ct-pile` shows several photos as one stack, and `ct-sheets--opened` opens it into pages. `ct-done` and the empty states arrive instead of snapping in | Lines of a sheet just read; pages picked together; a list that has just emptied |
+| What comes next? | `ct-actionbar` keeps a sheet's one button at the bottom of the window. `goNext()` slides a step of the flow in from the right, with the top bar held still | The Nurse board's confirm bar, the desk's save bar; desk to nurse to phone |
+
+Rules that go with it:
+- **Hold to confirm** (`holdToConfirm`) is for a button that wipes data, and nowhere else. A hold of 1.4 seconds runs it. A plain press never does: it arms the button for four seconds, and a second press at least half a second later runs it. So a stray click and a double click do nothing, and a screen reader or a switch still has a way through.
+- **A choice chip changes colour only.** Its label sits under the real checkbox; a label that moved while pressed came out from under it and took the release of the press.
+- **A pop-up message never takes a press** (`pointer-events: none`), and sits above a floating bar.
+- **A swipe never changes a record.** On a phone the recent patients and the pages of a sheet are swiped through with scroll snap. Anything that changes a record has a labelled button.
+- **No rubber band of our own.** Inner lists use `overscroll-behavior: contain`, so reaching their end does not drag the page.
+- **No dark theme.** Where a control changes how something looks (keypad phone or smartphone), `morph()` fades from one to the other.
+- Under `prefers-reduced-motion` the bursts and bands are not drawn, and a hold shows as a fade instead of a fill.
+
+### No stripes
+
+Nothing is marked by a thick edge on one side, or by a heavy bottom line. A state is an even 1px border in its colour, a tint behind it where it is serious, and a pill with an icon and words. A selected tile or pill has an even border and the soft primary tint. This replaced the left stripes on flags, sheet lines, drafts and the lock-screen line, the bottom edge on the Lens tiles, and the rail on the tour's step list.
 Duration and stagger tokens in `tokens.css`: `--dur-1` (150ms, quick exits and text swaps), `--dur-2` (240ms, chip and tooltip entrances), `--dur-3` (400ms, skeleton reveals, row highlights, and check stroke draw), `--stagger` (60ms, per-item stagger). Enter with `--ease-out`; exits run faster than entrances.
 
 ## Icons
@@ -213,8 +237,14 @@ A Tablet count flag (`tabletCount`, marigold "later" status) adds a `ct-dl` with
 ### Scan, nurse check and the Lens (Vision Hack build)
 - `ct-scan`, `ct-sample`: take or choose a photo, or pick a sample sheet. One primary button; samples are quiet tiles with a thumbnail.
 - `ct-sheet`: a photo of a sheet or pack with a caption and a zoom control. On wide screens it stays in view (`ct-rxread`) while the lines beside it are checked.
-- `ct-rxrow`: one line read from a sheet. Name, pills, the meaning in plain words, the reader's note, the line as written. A left edge in the later colour means "look twice", in the urgent colour "high risk". Colour is never the only sign: each has a pill with an icon and words.
-- `ct-verify`: a draft being checked. Fields the reader was unsure of use `ct-input--low`.
+- `ct-rxrow`: one line read from a sheet. Name, pills, the meaning in plain words, the reader's note, the line as written. A border in the later colour means "look twice"; in the urgent colour, with a tint, "high risk"; dashed, "hard to read". Colour is never the only sign: each has a pill with an icon and words. A line that is put on the skin or hair is tagged "reminders if wanted".
+- `ct-verify`: a draft being checked. Fields the reader was unsure of use `ct-input--low`. Its head is one row: who the sheet is for, the consent as a pill beside the name, and where the sheet came from on a line of its own under them.
+- `ct-puton`: the things on a sheet that are put on the skin or hair, as one short list (name, how often and when, the score) with one question for all of them: does the patient want reminders?
+- `ct-done`: what a nurse has just confirmed, with its tick, shown above the sheets still waiting.
+- `ct-actionbar`: the bar that acts on a whole sheet. It stays at the bottom of the window while the sheet is on screen.
+- `ct-recent` and `ct-pill`: the recent patients at the top of the Hospital desk. One tap opens a patient to correct.
+- `ct-fold`: a card that opens (Family contact, Reports to keep). Closed, it is one line.
+- `ct-reading`: a read in progress: the title with a spinner, the progress bar, each reader as it answers.
 - `ct-dialog` with `ct-checklist`: one question that must be answered before going on. Used when unclear or high-risk lines need the nurse's tick. The confirm button stays off until every line is ticked.
 - `ct-outcome`: the "What was done" row that opens inside a flag when Close is pressed.
 - `ct-status--solid`: the Emergency pill. Used for nothing else.
@@ -314,7 +344,7 @@ Left: eyebrow, headline, "Start the tour", step count and time, a thin progress 
 `ct-skeleton` renders rows of soft bars (`ct-skeleton__bar`) in `--color-surface-sunken` inside async regions (`[aria-busy="true"]`) of Nurse, Family, Doctor, Hospital desk and Health devices until the first data arrives, reserving height so content fades in (`.ct-loaded-fade`, `--dur-3`) with no layout shift. A slow pulse runs only under `prefers-reduced-motion: no-preference`. If the initial load fails, `ct-error-box` shows "Could not load. Check your connection." with a `Retry` button (`data-retry="1"`).
 
 ### `ct-refreshed` (live data)
-Screens ask the server for new data every 2 seconds (0.7 seconds during a live call). Every polled region is drawn through `paint()` in `public/js/lib.js`: when the markup is the same, nothing is touched, so lists never flash, hover and keyboard focus stay, and the page does not jump. When the data did change, the region is redrawn, focus returns to the same control, and the region fades in from 55% opacity over `--dur-2` with `--ease-out` (`ct-refreshed`). Lists that already mark the one changed item (new flags, a changed patient row) skip the region fade. Off under reduced motion.
+Screens ask the server for new data every 2 seconds. While a real call is live the Patient phone also asks for that one call every 0.3 seconds, so a caption shows within a moment of being spoken. Every polled region is drawn through `paint()` in `public/js/lib.js`: when the markup is the same, nothing is touched, so lists never flash, hover and keyboard focus stay, and the page does not jump. When the data did change, the region is redrawn, focus returns to the same control, and the region fades in from 55% opacity over `--dur-2` with `--ease-out` (`ct-refreshed`). Lists that already mark the one changed item (new flags, a changed patient row) skip the region fade. Off under reduced motion.
 
 ### `ct-dose-chip` (read-back confirmation chip)
 Rendered below `#ph-heard` on the patient phone (and in the mobile app, guided tour and hero call). Driven by `doseChipState(call)` (`none`, `pending`, `taken`, `later`, `urgent`, `stopped`, `missed`, `optOut`). Shows the meal slot, time, status icon and label at `--text-md`: "Waiting for your yes" in `confirm`, "Waiting for key 1" in `keypad`, and "Dose confirmed" with a drawn checkmark (`--dur-3`) and time pop-in on `taken`. Marked `aria-hidden="true"` so `#ph-state` announces "Dose confirmed and logged" once without duplicate live-region speech.

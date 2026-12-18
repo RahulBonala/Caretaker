@@ -19,7 +19,9 @@ function courseStats(db, rx) {
     highRiskFlag: !!rx.highRiskFlag, highRiskReason: rx.highRiskReason || null, needsReview: !!rx.needsReview,
     convertedFrom: rx.convertedFrom || null,
     relation: rx.relation || 'after', source: rx.source || 'manual', scanId: rx.scanId || null, confidence: rx.confidence ?? null,
-    rawText: (rx.visionItem && rx.visionItem.raw_text) || null, form: (rx.visionItem && rx.visionItem.form) || null,
+    rawText: (rx.visionItem && rx.visionItem.raw_text) || null, form: rx.form || (rx.visionItem && rx.visionItem.form) || null,
+    // How it is used (taken, or put on), how often, and whether its reminders are the patient's choice.
+    use: rx.use || 'taken', often: rx.often || null, optional: !!rx.optional, reminders: rx.optional ? status === 'active' : null,
     edits: (rx.audit || []).length,
     unclear: rx.unclear || [], unclearWords: rx.unclearWords || [], readNote: rx.readNote || null, meaning: rx.meaning || null,
     score: rx.score ?? null, band: rx.band || null, reasons: rx.reasons || [], alternatives: rx.alternatives || [], instructions: rx.instructions || null, lineNo: rx.lineNo || null,

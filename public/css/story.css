@@ -187,7 +187,7 @@
   content: ""; position: absolute; left: -2px; right: -2px; top: 55%; height: 1.5px; background: var(--color-ink-muted);
   transform: scaleX(0); transform-origin: left center; transition: transform 450ms var(--ease-in-out);
 }
-.ct-scr__flag { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--status-urgent); border-left-width: 4px; border-radius: var(--radius-md); }
+.ct-scr__flag { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--status-urgent); border-radius: var(--radius-md); }
 .ct-scr__flaghead { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 .ct-scr__flaghead .ct-status { font-size: var(--text-xs); padding: 2px var(--space-2); }
 .ct-scr__flaghead time { margin-left: auto; font-size: var(--text-xs); color: var(--color-ink-muted); }

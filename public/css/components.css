@@ -186,7 +186,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-4);
   padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);
 }
-.ct-flag-item--urgent { border-color: var(--status-urgent); border-left-width: var(--space-1); }
+.ct-flag-item--urgent { border-color: var(--status-urgent); }
 .ct-flag-item--closed { background: var(--color-surface-sunken); }
 .ct-flag-item__head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .ct-flag-item__name { font-weight: var(--weight-bold); }
@@ -201,7 +201,7 @@
 }
 
 /* Quote: the patient's exact words */
-.ct-quote { margin: 0; padding-left: var(--space-3); border-left: 3px solid var(--color-accent); font-size: var(--text-lg); }
+.ct-quote { margin: 0; font-size: var(--text-lg); }
 .ct-quote::before { content: "\201C"; }
 .ct-quote::after { content: "\201D"; }
 
@@ -1406,7 +1406,7 @@ html.lenis, html.lenis body { height: auto; }
 @media (max-width: 719px) { .ct-scan__samples { grid-template-columns: minmax(0, 1fr); } }
 
 /* What was read from a sheet: one row per medicine */
-.ct-rxread { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-4); align-items: start; }
+.ct-rxread { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .ct-rxread--solo { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 899px) { .ct-rxread { grid-template-columns: minmax(0, 1fr); } }
 /* On a wide screen the photo stays in view while the lines beside it are checked one by one. */
@@ -1421,9 +1421,9 @@ html.lenis, html.lenis body { height: auto; }
 .ct-sheet--gone { padding: var(--space-5); text-align: center; color: var(--color-ink-muted); font-size: var(--text-sm); }
 .ct-rxrows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .ct-rxrow { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
-.ct-rxrow--risk { border-color: var(--status-urgent); border-left-width: var(--space-1); }
-.ct-rxrow--low { border-color: var(--status-later); border-left-width: var(--space-1); }
-.ct-rxrow--hard { border-color: var(--status-urgent); border-left-width: var(--space-1); border-left-style: double; }
+.ct-rxrow--risk { border-color: var(--status-urgent); background: var(--status-urgent-bg); }
+.ct-rxrow--low { border-color: var(--status-later); }
+.ct-rxrow--hard { border-color: var(--status-urgent); border-style: dashed; }
 .ct-rxrow--muted { background: var(--color-surface-sunken); border-style: dashed; }
 .ct-rxrow__name { font-weight: var(--weight-bold); }
 .ct-rxrow__when { grid-column: 1 / -1; font-size: var(--text-sm); color: var(--color-ink-muted); }
@@ -1439,14 +1439,18 @@ html.lenis, html.lenis body { height: auto; }
 /* Nurse check: the sheet beside the fields, one medicine at a time */
 .ct-verify { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) 0; border-bottom: 1px solid var(--color-border); }
 .ct-verify:last-child { border-bottom: 0; }
-.ct-verify__head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between; }
-.ct-verify__consent { display: inline-flex; gap: var(--space-1); align-items: center; }
+/* One row: who the sheet is for, with the consent beside the name. Where it came from sits under
+   them at full width, so a long line never pushes the consent down on its own. */
+.ct-verify__head { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; }
+.ct-verify__who { flex: 1 1 auto; min-width: 0; }
+.ct-verify__consent { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.ct-verify__from { flex: 1 1 100%; margin: 0; }
 .ct-verify__none { display: flex; gap: var(--space-2); align-items: center; }
 .ct-verify__none .ct-icon { color: var(--status-taken); flex: none; }
 .ct-verify__rx { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
-.ct-verify__rx--risk { border-color: var(--status-urgent); border-left-width: var(--space-1); }
-.ct-verify__rx--low { border-color: var(--status-later); border-left-width: var(--space-1); }
-.ct-verify__rx--hard { border-color: var(--status-urgent); border-left-width: var(--space-1); border-left-style: double; }
+.ct-verify__rx--risk { border-color: var(--status-urgent); background: var(--status-urgent-bg); }
+.ct-verify__rx--low { border-color: var(--status-later); }
+.ct-verify__rx--hard { border-color: var(--status-urgent); border-style: dashed; }
 .ct-verify__fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
 @media (max-width: 559px) { .ct-verify__fields { grid-template-columns: minmax(0, 1fr); } }
 .ct-verify__fields label { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); color: var(--color-ink-muted); }
@@ -1456,7 +1460,7 @@ html.lenis, html.lenis body { height: auto; }
 .ct-input--low { border-color: var(--status-later); background: var(--status-later-bg); }
 
 /* Flags by severity, closed only with an outcome */
-.ct-flag-item--critical { border-color: var(--status-urgent); border-left-width: var(--space-2); background: var(--status-urgent-bg); }
+.ct-flag-item--critical { border-color: var(--status-urgent); background: var(--status-urgent-bg); }
 .ct-flag-item__meds { font-size: var(--text-sm); color: var(--color-ink-muted); }
 .ct-flag-item__photo { max-width: 14rem; }
 .ct-flag-item__photo--wide { max-width: 22rem; }
@@ -1491,7 +1495,7 @@ html.lenis, html.lenis body { height: auto; }
 }
 .ct-tile .ct-icon { width: 1.6em; height: 1.6em; color: var(--color-primary); }
 .ct-tile:hover:not(:disabled) { border-color: var(--color-primary); }
-.ct-tile[aria-selected="true"] { border-color: var(--color-primary); background: var(--color-primary-soft); font-weight: var(--weight-bold); box-shadow: inset 0 calc(-1 * var(--space-1)) 0 var(--color-primary); }
+.ct-tile[aria-selected="true"] { border-color: var(--color-primary); background: var(--color-primary-soft); font-weight: var(--weight-bold); box-shadow: inset 0 0 0 1px var(--color-primary); }
 .ct-tile:disabled { opacity: 0.55; cursor: default; }
 @media (max-width: 719px) { .ct-tile { flex-direction: row; justify-content: flex-start; gap: var(--space-3); padding: var(--space-3); font-size: var(--text-md); text-align: left; } }
 /* On the narrowest phones the tile gives its room to the words, so no label breaks inside a word */
@@ -1538,10 +1542,16 @@ html.lenis, html.lenis body { height: auto; }
 
 /* Simulation: where the run is, and what is happening now */
 .ct-simbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3) var(--space-4); align-items: center; padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-primary-soft); border: 1px solid var(--color-primary); }
-.ct-simbar__steps { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-1); }
-.ct-simbar__steps li { height: var(--space-1); border-radius: var(--radius-pill); background: var(--color-border-strong); }
-.ct-simbar__steps li.is-done { background: var(--color-primary); }
-.ct-simbar__steps li.is-now { background: var(--color-accent); }
+/* The steps by name (see .ct-steps in motion.css). Six names do not fit across a phone, so
+   there the row is bars only and the step in hand is named on a line of its own. */
+.ct-simbar__steps { grid-column: 1 / -1; }
+.ct-simbar__where { display: none; }
+@media (max-width: 599px) { .ct-simbar__steps li { font-size: 0; } .ct-simbar__where { display: block; } }
+/* The text found on a page while it is read, and the patient's turn to answer. */
+.ct-simtext { margin: 0; padding: var(--space-3); max-height: 11rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-sans); font-size: var(--text-sm); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
+.ct-simask { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; padding-top: var(--space-2); }
+.ct-simask .ct-btn { gap: var(--space-2); background: var(--color-surface); }
+.ct-meds__puton { align-items: center; }
 .ct-simbar__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .ct-simbar__tools { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
 @media (max-width: 719px) { .ct-simbar { grid-template-columns: minmax(0, 1fr); } .ct-simbar__tools { justify-content: flex-start; } }
@@ -1648,3 +1658,68 @@ body[data-screen]:not([data-screen="home"]) .ct-footer { display: none; }
 .ct-visit__name { font-size: var(--text-xl); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
 .ct-visit__part { display: flex; flex-direction: column; gap: var(--space-3); }
 .ct-visit__part > h3 { font-size: var(--text-md); }
+
+/* ---- Hospital desk: recent patients as a row of pills -------------------------------------- */
+.ct-recent { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
+.ct-recent__label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-ink-muted); }
+.ct-recent__list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.ct-pill {
+  display: inline-flex; gap: var(--space-2); align-items: center; min-height: var(--tap-min); padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-ink);
+  font: inherit; font-size: var(--text-sm); cursor: pointer; max-width: 100%;
+}
+.ct-pill:hover { border-color: var(--color-primary); }
+.ct-pill.is-on { border-color: var(--color-primary); background: var(--color-primary-soft); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.ct-pill__name { font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16ch; }
+.ct-pill .ct-icon { flex: none; color: var(--color-primary); }
+.ct-pill .ct-status { font-size: var(--text-xs); }
+
+/* A card that opens: family contact, reports. Closed, it is one line and the next card follows. */
+.ct-fold { padding: 0; }
+.ct-fold__head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; justify-content: space-between; min-height: var(--tap-min); padding: var(--space-3) var(--space-5); cursor: pointer; list-style: none; }
+.ct-fold__head::-webkit-details-marker { display: none; }
+.ct-fold__head::after { content: ''; flex: none; width: var(--space-2); height: var(--space-2); margin-left: var(--space-2); border-right: 2px solid var(--color-ink-muted); border-bottom: 2px solid var(--color-ink-muted); transform: rotate(45deg); transition: transform var(--dur-2) var(--ease-out); }
+.ct-fold[open] > .ct-fold__head::after { transform: rotate(-135deg); }
+.ct-fold__hint { flex: 1; text-align: right; font-size: var(--text-sm); color: var(--color-ink-muted); }
+.ct-fold > :not(summary) { padding: 0 var(--space-5) var(--space-5); }
+/* On a phone the hint goes under the title at full width, and the arrow stays beside the title. */
+@media (max-width: 599px) {
+  .ct-fold__head .ct-section-title { flex: 1; }
+  .ct-fold__hint { order: 3; flex: 1 1 100%; text-align: left; }
+}
+.ct-fold__head:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-lg); }
+
+/* ---- a sheet being read: its pages on one side, the steps of the read on the other ---------- */
+.ct-spinner { display: inline-block; flex: none; width: 1.1em; height: 1.1em; border: 2px solid var(--color-border-strong); border-top-color: var(--color-primary); border-radius: 50%; animation: ct-spin 0.8s linear infinite; }
+.ct-reading { padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
+.ct-reading__title { display: flex; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--text-md); }
+.ct-reading__line { display: flex; gap: var(--space-2); align-items: center; margin: 0; font-size: var(--text-sm); }
+.ct-reading__steps { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.ct-reading__step { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); }
+.ct-reading__step > .ct-icon, .ct-reading__step > .ct-spinner { margin-top: var(--space-1); }
+.ct-reading__step--ok > .ct-icon { color: var(--status-taken); }
+.ct-reading__step--failed > .ct-icon { color: var(--status-later); }
+.ct-reading__step > span { min-width: 0; }
+.ct-reading__text > summary { cursor: pointer; color: var(--color-primary); font-size: var(--text-sm); min-height: var(--tap-min); display: flex; align-items: center; }
+.ct-reading__text pre { margin: 0; padding: var(--space-3); max-height: 14rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-sans); font-size: var(--text-sm); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.ct-sheet--opening { display: grid; place-items: center; min-height: 12rem; }
+.ct-rxread--reading .ct-sheet img { opacity: 0.85; }
+@media (max-width: 899px) { .ct-rxread { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .ct-spinner { animation-duration: 2.4s; } }
+
+/* ---- Nurse board: what was confirmed, and the things that are put on ------------------------ */
+.ct-done { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; padding: var(--space-4); border: 1px solid var(--status-taken); border-radius: var(--radius-md); background: var(--status-taken-bg); }
+.ct-done__what { display: flex; gap: var(--space-3); align-items: center; min-width: 0; }
+.ct-done__what .ct-icon { flex: none; width: 1.6em; height: 1.6em; color: var(--status-taken); }
+.ct-done__what p { margin: 0; }
+.ct-puton { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
+.ct-puton__head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: baseline; justify-content: space-between; }
+.ct-puton__head h3 { margin: 0; font-size: var(--text-md); }
+.ct-puton__list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ct-puton__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.ct-puton__item p { margin: 0; }
+.ct-puton__days { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.ct-puton__days .ct-input { width: 6rem; }
+/* One tick for every line in the nurse's dialog, set apart from the lines themselves. */
+.ct-checklist__all { padding: 0 var(--space-3); border-bottom: 1px solid var(--color-border); }
+.ct-simask .ct-listen { display: inline-flex; color: var(--color-primary); }

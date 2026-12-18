@@ -56,3 +56,9 @@ if (fs.existsSync(lenis)) {
   fs.writeFileSync(lenisDest, '/* optional lenis smooth scroll fallback */\n');
   console.log('vendor: wrote fallback lenis.min.js in public/vendor');
 }
+// The HEIC decoder for iPhone photos: fetched by the browser only when such a photo is chosen.
+const heic = path.join(root, 'node_modules', 'heic2any', 'dist', 'heic2any.min.js');
+if (fs.existsSync(heic)) {
+  fs.copyFileSync(heic, path.join(vendor, 'heic2any.min.js'));
+  console.log('vendor: heic2any.min.js in public/vendor');
+}

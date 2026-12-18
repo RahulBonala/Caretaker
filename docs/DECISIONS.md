@@ -297,3 +297,81 @@ Choices made during the build where the specification left room for interpretati
 - **Decision:** Under 13 (`M.carerAnswers`) the desk asks for the parent's or carer's phone and name, the Lens says at the top who holds the phone, and what the phone hears or sees is recorded as "Reported by a carer".
 - **Trade-off:** The words of the call itself are the same for every patient: it still asks for the child by name, in eleven languages. A carer version of those lines needs writing and a native review per language, and is listed as open.
 - **Checks:** `tests/lens-packs.test.js`.
+
+## 57. Things that are put on get reminders only if the patient wants them
+- **Context:** A real skin-clinic sheet was read live (thirteen lines). The face wash, the moisturiser and the body wash came back as tablets with doses, and round two gave creams no calls at all. The owner asked for both to change: "if they want reminders, you can ask them", acknowledged with one OK.
+- **Decision:** A fourth kind of line, `applied`: something put on the skin or hair at times the sheet gives. It becomes a draft like any other line, shown by how often and when and never by a dose. The Nurse board asks once for the whole sheet, "Does the patient want reminders for these?", and one OK confirms every line. "No" lists them for the patient with no calls (`status: 'listed'`). The patient can switch each one on or off on their own phone.
+- **Trade-off:** A reminder for a moisturiser is a phone call like any other. A lighter channel (a text, a notification) would suit it better and is not built.
+- **Checks:** `tests/put-on-products.test.js`.
+
+## 58. What a thing is comes from its own name
+- **Context:** The reader's own word for the form was trusted. It said "tablet" for a face wash.
+- **Decision:** `lexicon.formOf` reads the product name first. A word that says it is put on (wash, lotion, moisturiser, shampoo, serum, sunscreen, ointment, cream, gel, balm, dusting powder, hair oil) wins wherever it is found. A name that says it is not swallowed (mouthwash, gargle, drops, spray, inhaler, respules, patch, suppository) beats a reader that said tablet. A stomach gel is a liquid to swallow.
+- **Trade-off:** A patch and a suppository are medicines with their own times, so they keep their calls and are only worded as "used". Syrups, sachets and powders still hear "tablet" in the call.
+- **Checks:** `tests/put-on-products.test.js`.
+
+## 59. One OK confirms a sheet, all of it or none of it
+- **Context:** Confirming thirteen lines made thirteen requests, and the board repainted "needs verification" from a refresh that had started before the last one landed.
+- **Decision:** `POST /api/verify-many` confirms every line of a sheet in one save. It runs first on a copy of the state, so a line that still needs its times stops the whole sheet before anything has changed. The board marks its own list as checked at once and drops any refresh that began before the action.
+- **Trade-off:** The copy costs a few milliseconds per confirm. It is the price of never showing a sheet half confirmed.
+- **Checks:** `tests/put-on-products.test.js`.
+
+## 60. From the desk to the nurse to the phone without being told where to go
+- **Context:** The owner presents the flow by hand and asked for each step to open the next.
+- **Decision:** "Save and send for verification" opens the Nurse board at that patient (`#nurse?patient=...&then=phone`). When nothing of theirs is left to check, the board shows what was confirmed and opens the patient's phone with that patient chosen. "Stay on this board" stops it.
+- **Trade-off:** The wait before the phone opens is 2.4 seconds, long enough to read the confirmation. A nurse working through several patients presses "Stay".
+- **Checks:** `npm run ui-check` (group 8).
+
+## 61. A greeting is answered, and a yes with a time in it is a yes
+- **Context:** On the real test call "How can I help you?" got "I cannot advise on that", and "Yeah, I took it in the morning, after breakfast" was not understood twice.
+- **Decision:** A greeting or "who is this?" at the start is its own intent: Care Taker says who is calling and asks again, twice at most. Words that say when or how a dose was taken (in the morning, after breakfast, with water, an hour ago) no longer stop a yes from being clear.
+- **Trade-off:** "Yesterday" and "last night" are left out on purpose. A yes about another day is asked again, so a dose is never logged for the wrong day.
+- **Checks:** `tests/natural-talk.test.js`.
+
+## 62. "Is this the right one?" asks for a photo, and the photo joins the same flag
+- **Context:** The owner asked for the call to answer a doubt about the medicine by asking for a photo of the pack, in every language, with the upload right there.
+- **Decision:** A new intent, `checkMedicine`, heard before a question and after anything urgent. The call says "If you are comfortable, please send a photo of the box, bottle or strip", tells the nurse and ends. Nothing is logged as taken. The Patient phone screen then offers the photo. What is read from it is added to the flag the call raised, at the more serious of the two levels.
+- **Trade-off:** The call ends there. Waiting on the line for a photo would need a second channel into a live call.
+- **Checks:** `tests/natural-talk.test.js`, `tests/desk-to-call.test.js`.
+
+## 63. A carer is asked about the child by name, and a cream is "used"
+- **Context:** Open items 2 and 3 of the second round.
+- **Decision:** Twenty-five new lines in eleven languages. Under 13, the call asks whoever answers whether they look after the child, then "Has Arjun taken it?". For something put on, "Have you used it?", with no tablet check and "your next reminder".
+- **Trade-off:** Every new line waits for a native speaker's review, like the rest.
+- **Checks:** `tests/lang-files.test.js`, `tests/natural-talk.test.js`.
+
+## 64. A live call is followed three times a second, and heard words show before the reply
+- **Context:** Captions lagged the real call. Each refresh made three requests in a row from India to a server in the United States, then waited 0.7 seconds.
+- **Decision:** While a real call is live the Patient phone screen asks for that one call every 0.3 seconds and nothing else. What Twilio heard is stored as a caption before the model works out what it meant. Partial results are asked for on every spoken turn, with a speech model too.
+- **Trade-off:** About three small requests a second for the length of a call. Twilio's page for Gather does not say whether every speech model sends partial results; `TWILIO_LIVE_CAPTIONS=plain` goes back to the old rule.
+- **Checks:** `tests/live-captions.test.js`.
+
+## 65. The second reader gets a short wait, not the whole budget
+- **Context:** Live, ChatGPT gave no answer in 24 seconds and the read took 30.7 seconds with one reader.
+- **Decision:** ChatGPT is asked for little reasoning (`OPENAI_VISION_EFFORT`, default low) and the quicker model first. Once one reader has answered, the other gets `VISION_GRACE_MS` (9 seconds). A line read by one reader alone is never scored Clear.
+- **Trade-off:** A slow second reader is dropped, so some sheets are read once. Those lines all go to the nurse as "Check".
+- **Checks:** `tests/vision-live.test.js`. The live timing is not verified until this build is deployed.
+
+## 66. On the real clock, an old dose is not rung and a new course can start tonight
+- **Context:** The test call at 11 pm asked about a dose from the day before, and a medicine confirmed at 11:20 pm could not be rung until morning.
+- **Decision:** Dose times more than six hours old with no call made are marked missed, not known, with one flag. A dose time that passed in the last four hours is kept as the first of a new course. A read-back more than ninety minutes from the dose time leaves the clock time out.
+- **Trade-off:** Six and four hours are judgements, not clinical rules.
+- **Checks:** `tests/natural-talk.test.js`, `tests/real-time.test.js`.
+
+## 67. The simulation runs by itself, reads for real and speaks
+- **Context:** The owner could not tell whether to press "Next step", could not see the sheet being read, and heard no voice.
+- **Decision:** No "Next step". Six named steps, each with one line saying what is happening. The sheet is read live when the readers are set up, with each reader shown as it answers and the text found on the page. Care Taker's lines are said out loud. On the dose call whoever is watching answers for the patient by voice or by a tap; with no answer the first choice is given after 7.5 seconds.
+- **Trade-off:** A live reading that brings back nothing a call could be made from falls back to the sample's own reading, and says so. A line with no time of day is left for a real nurse.
+- **Checks:** Run in a browser here, start to finish, with no errors.
+
+## 68. Motion answers a question, and nothing is marked by a stripe
+- **Context:** The owner called the tile's heavy bottom edge and the notice's red left stripe leftovers, and asked for motion design to be made practical.
+- **Decision:** Every thick or one-sided border is gone: a state is an even border, a tint and words. `public/css/motion.css` holds all state motion under one rule: a movement must say whether something is working, whether it took, where it went or what comes next. The two buttons that wipe data need a hold, or two presses.
+- **Trade-off:** No dark theme, no rubber-band scrolling and no swipe that changes a record. Each was looked at and left out: see `docs/DESIGN.md`.
+- **Checks:** `npm run check`, `npm run ui-check`, `npm run call-suite`.
+
+## 69. A new patient starts in the language the desk used last
+- **Context:** The call language list is in alphabetical order, so every new patient started as Bengali. A desk in a hurry would save that, and the patient would be rung in a language they do not speak.
+- **Decision:** The Hospital desk starts a new patient in the language of its last registration (kept in the browser), or else the newest patient's. A language picked by hand stays. Correcting an older patient's details does not move it. The consent line names the language either way.
+- **Trade-off:** It is still a guess, and the nurse still has to look. A hospital-wide setting was left out: one more setting to get wrong the night before a demo.
+- **Checks:** In Chrome on a local server: a fresh browser, a patient opened and closed, a language picked by hand through four refreshes, a registration, and a correction.

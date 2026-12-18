@@ -3,8 +3,9 @@
 // self reported and goes to the care team, where a nurse checks it. With no network the phone
 // keeps the questions and the answers, and sends them when it is back online.
 import { api, post, esc, icon, toast, busy, config, empty, skeleton, status, severityStatus, when, hm, twelve, paint, store,
-  shrinkImage, imageFromUrl, fileToKeep, MAX_PAGES, SAMPLE_SHEETS, SAMPLE_PACKS, SAMPLE_REPORTS, readBy, rxRow, reportLine, reportedBy, SLOT_LABEL,
-  warningList, headerLine, packFacts, expiryChip, reportSummary, resultsTable, dateLong } from '../lib.js';
+  imageFromUrl, fileToKeep, MAX_PAGES, SAMPLE_SHEETS, SAMPLE_PACKS, SAMPLE_REPORTS, readBy, rxRow, reportLine, reportedBy, SLOT_LABEL, warningList, headerLine, packFacts, expiryChip,
+  reportSummary, resultsTable, dateLong, photosFrom, postStream, readSteps, readProgress } from '../lib.js';
+import { burst } from '../feedback.js';
 import * as voice from '../voice.js';
 import { SIM_STEPS, runSimulation } from '../lens-sim.js';
 
@@ -40,8 +41,9 @@ let docs = [];         // reports kept for this patient
 let docOpen = null;    // the report whose results are open: { id, rows }
 let typed = { say: '', pack: '', ask: '' };
 let sim = null;        // the running simulation, see lens-sim.js
+let sheetSteps = [];   // the steps of the sheet read in progress, as they happen
 
-function idleView() { return { kind: 'idle', src: '', fit: false, tag: '', lines: [], you: '' }; }
+function idleView() { return { kind: 'idle', src: '', fit: false, tag: '', lines: [], you: '', scanning: false }; }
 const isOnline = () => navigator.onLine !== false && !noNet;
 const queue = () => { try { return JSON.parse(store(QUEUE) || '[]'); } catch { return []; } };
 const saveQueue = (q) => store(QUEUE, JSON.stringify(q));
@@ -91,7 +93,7 @@ export async function mount(root, params) {
         <section class="ct-card" aria-labelledby="ln-q-title" id="ln-queue" hidden></section>
       </aside>
     </div>
-    <input class="ct-scan__file" id="ln-file" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+    <input class="ct-scan__file" id="ln-file" type="file" accept="image/*,.heic,.heif" multiple tabindex="-1" aria-hidden="true">
     <input class="ct-scan__file" id="ln-doc" type="file" accept="application/pdf,image/*" tabindex="-1" aria-hidden="true">
   </div>`;
 
@@ -203,6 +205,7 @@ function drawView() {
   const img = box.querySelector('.ct-lensview__still');
   const idle = box.querySelector('.ct-lensview__idle');
   box.dataset.kind = view.kind;
+  box.classList.toggle('ct-scanning', !!view.scanning && view.kind === 'still');
   video.hidden = view.kind !== 'camera';
   img.hidden = view.kind !== 'still';
   idle.hidden = view.kind !== 'idle';
@@ -350,7 +353,7 @@ function dosePanel() {
   const n = pack.next;
   const today = pack.today.length ? `<ul class="ct-list">${pack.today.map((s) => `<li><span>${esc(SLOT_LABEL[s.slot] || s.slot)}, ${esc(s.medicine)} <span class="small muted tabular">${esc(twelve(s.time))}</span></span>${todayStatus(s)}</li>`).join('')}</ul>` : '';
   return `${top}${res}
-    <p>Next: <strong>${esc(n.medicine)} ${esc(n.dose)}</strong>, ${esc((SLOT_LABEL[n.slot] || n.slot).toLowerCase())}, due ${esc(hm(n.due))}.</p>
+    <p>Next: <strong>${esc(`${n.medicine} ${n.dose || ''}`.trim())}</strong>, ${esc((SLOT_LABEL[n.slot] || n.slot).toLowerCase())}, due ${esc(hm(n.due))}.</p>
     ${today}
     <label class="ct-check"><input type="checkbox" id="ln-hands" ${handsFree ? 'checked' : ''}><span>Hands-free: say each question aloud and listen for the answer</span></label>
     <div class="ct-row"><button class="ct-btn ct-btn--primary" type="button" data-act="start">${icon('phone')}Start the check-in</button>
@@ -501,7 +504,12 @@ function sheetPanel() {
       <div class="ct-row"><button class="ct-btn ct-btn--primary" type="button" data-act="send-sheet">Send to my nurse</button>${more}
         <button class="ct-btn ct-btn--ghost" type="button" data-act="retake">Start again</button></div>`;
   }
-  if (shot) return `${top}${res}<p>${isOnline() ? `Reading ${shot.pages.length > 1 ? `${shot.pages.length} pages` : 'the sheet'}. This can take up to half a minute.` : ''}</p>${skeleton(3)}`;
+  if (shot) {
+    const at = readProgress(sheetSteps);
+    return `${top}${res}${isOnline() ? `<p class="ct-reading__title"><span class="ct-spinner" aria-hidden="true"></span><strong>Reading ${shot.pages.length > 1 ? `${shot.pages.length} pages as one sheet` : 'the sheet'}</strong></p>
+      <div class="ct-progress-steps ct-progress-steps--live" data-p="${at}" role="progressbar" aria-label="How far the read has come" aria-valuemin="0" aria-valuemax="4" aria-valuenow="${at}"><span class="ct-progress-steps__fill"></span></div>
+      ${readSteps(sheetSteps)}<p class="small muted">This can take up to half a minute.</p>` : skeleton(3)}`;
+  }
   return `${top}${res}
     ${photoActions('Lay the sheet flat in good light and keep the whole page in view. A sheet with more pages: add them one by one.')}
     <details class="ct-samples" data-samples><summary>Try a sample sheet (made up, for the demo)</summary>
@@ -602,11 +610,22 @@ function medsHtml() {
   if (!pack.regimen.length) return `${waiting}${w.length ? '' : empty('No medicines yet. They show here once a nurse has checked the prescription.', 'list')}`;
   const quiet = pack.noCalls || [];
   const noCalls = quiet.length ? `<h3 class="ct-lens__sub">No calls for these</h3><ul class="ct-list ct-list--top">${quiet.map((x) => `<li><span><strong>${esc(x.name)} ${esc(x.dose)}</strong><br><span class="small muted">${esc(x.when)}${x.instructions ? `. On the sheet: ${esc(x.instructions)}` : ''}</span></span></li>`).join('')}</ul>` : '';
-  return `${waiting}<ul class="ct-list ct-list--top">${pack.regimen.map((r) => `<li><span><strong>${esc(r.medicine)} ${esc(r.dose)}</strong>
+  const from = (r) => (r.doctor || r.source !== 'manual' ? `<br><span class="small muted">${esc([r.doctor, r.hospital].filter(Boolean).join(', '))}</span>` : '');
+  const checked = (r) => status('taken', r.verifiedBy ? `Checked by ${shortName(r.verifiedBy)}` : 'Checked by a nurse');
+  // Something put on the skin or hair: how often and when, and a switch for its reminders.
+  const PART = { breakfast: 'morning', lunch: 'afternoon', dinner: 'evening', night: 'night' };
+  const putOn = (r) => `<li class="ct-meds__puton"><span><strong>${esc(`${r.medicine} ${r.dose}`.trim())}</strong>
+      <br><span class="small muted">${esc([r.often, r.slots.map((x) => PART[x]).filter(Boolean).join(' and '), r.reminders ? `day ${r.day} of ${r.days}` : `for ${r.days} days`].filter(Boolean).join(', '))}</span>
+      ${r.instructions ? `<br><span class="small muted">On the sheet: ${esc(r.instructions)}</span>` : ''}${from(r)}</span>
+      <label class="ct-check ct-lens__switch"><input type="checkbox" data-reminders="${esc(r.id)}" ${r.reminders ? 'checked' : ''} ${isOnline() ? '' : 'disabled'}><span>Remind me</span></label></li>`;
+  const taken = (r) => `<li><span><strong>${esc(`${r.medicine} ${r.dose}`.trim())}</strong>
       <br><span lang="${esc(pack.patient.lang)}">${esc(r.slotNames.map((x) => x.text).join(', '))}</span>
       <br><span class="small muted">${esc(r.slots.map((x) => slotWord(x, r.relation)).join(', '))}, day ${r.day} of ${r.days}</span>
-      ${r.doctor || r.source !== 'manual' ? `<br><span class="small muted">${esc([r.doctor, r.hospital].filter(Boolean).join(', '))}</span>` : ''}</span>
-      ${status('taken', r.verifiedBy ? `Checked by ${shortName(r.verifiedBy)}` : 'Checked by a nurse')}</li>`).join('')}</ul>${noCalls}
+      ${from(r)}</span>${checked(r)}</li>`;
+  const swallow = pack.regimen.filter((r) => !r.optional);
+  const apply = pack.regimen.filter((r) => r.optional);
+  return `${waiting}${swallow.length ? `<ul class="ct-list ct-list--top">${swallow.map(taken).join('')}</ul>` : ''}
+    ${apply.length ? `<h3 class="ct-lens__sub">Put on the skin or hair</h3><ul class="ct-list ct-list--top">${apply.map(putOn).join('')}</ul><p class="small muted">A nurse checked these. Reminders for them are your choice: switch each one on or off.</p>` : ''}${noCalls}
     ${packLive ? '' : `<p class="small muted">Kept on this phone from ${when(pack.at)}.</p>`}`;
 }
 function teamHtml() {
@@ -739,7 +758,9 @@ async function comparePack(btn, inCheckin = false, sendAnyway = false) {
     return null;
   }
   try {
-    const r = await busy(btn, () => post('/api/lens/strip', { patientId: pid, image: shot.image, fixture: shot.fixture, text, sendAnyway: sendAnyway || undefined }));
+    setView({ scanning: true });
+    let r;
+    try { r = await busy(btn, () => post('/api/lens/strip', { patientId: pid, image: shot.image, fixture: shot.fixture, text, sendAnyway: sendAnyway || undefined })); } finally { setView({ scanning: false }); }
     done.pack = { ...r, packKind: r.kind };
     typed.pack = '';
     // The photo has been dealt with: the panel goes back to offering the camera for the next one.
@@ -763,8 +784,12 @@ async function readSheet() {
     return;
   }
   const mine = shot;
+  sheetSteps = [];
+  setView({ scanning: true });
   try {
-    const r = await post('/api/prescriptions/scan/preview', { patientId: pid, images: mine.pages, fixture: mine.fixture, lang: pack.patient.lang, source: 'patient_scan' });
+    const r = await postStream('/api/prescriptions/scan/preview', { patientId: pid, images: mine.pages, fixture: mine.fixture, lang: pack.patient.lang, source: 'patient_scan' },
+      (step) => { if (el && shot === mine) { sheetSteps.push(step); drawPanel(); } });
+    if (el && shot === mine) setView({ scanning: false });
     if (!el || shot !== mine) return;
     sheetRead = { items: r.items || [], mode: r.mode, provider: r.provider, header: r.header || {}, warnings: r.warnings || [], problems: r.problems || [], sheetNotes: r.sheetNotes || null, kind: r.kind || 'prescription' };
   } catch (err) {
@@ -774,6 +799,9 @@ async function readSheet() {
     setView(idleView());
   }
   drawPanel();
+  // The lines that were read come in one after another, once.
+  const rows = el.querySelector('#ln-panel .ct-rxrows');
+  if (rows && sheetRead) rows.classList.add('ct-arrive');
 }
 async function sendSheet(btn) {
   try {
@@ -831,16 +859,25 @@ function drawSim() {
   const btn = el.querySelector('#ln-sim');
   btn.disabled = !!sim && !sim.done;
   if (!sim) { paint(box, '', { fade: false }); return; }
-  const [title, text] = SIM_STEPS[Math.min(sim.step, SIM_STEPS.length - 1)];
-  const bars = SIM_STEPS.map((x, n) => `<li class="${n < sim.step || (sim.done && !sim.halted && !sim.error) ? 'is-done' : n === sim.step ? 'is-now' : ''}"><span class="ct-visually-hidden">${esc(x[0])}</span></li>`).join('');
+  const finished = sim.done && !sim.halted && !sim.error;
+  const [, text] = SIM_STEPS[Math.min(sim.step, SIM_STEPS.length - 1)];
+  const steps = SIM_STEPS.map((x, n) => `<li class="${n < sim.step || finished ? 'is-done' : n === sim.step ? (sim.error ? 'is-failed' : 'is-now') : ''}"${n === sim.step && !sim.done ? ' aria-current="step"' : ''}>${n + 1}. ${esc(x[0])}</li>`).join('');
   const body = sim.error ? `<p><strong>The simulation stopped.</strong> ${esc(sim.error)}</p>`
     : sim.halted ? '<p><strong>Simulation stopped.</strong> What it made so far stays until the next run clears it.</p>'
-    : sim.done ? '<p><strong>Simulation finished.</strong> Every step used the real screens and rules, on a made-up patient. The Nurse board now shows what the nurse would see.</p>'
-      : `<p class="small muted tabular">Step ${sim.step + 1} of ${SIM_STEPS.length}</p><p><strong>${esc(title)}.</strong> ${esc(text)}</p>`;
+    : finished ? '<p><strong>Simulation finished.</strong> Every step used the real screens and rules, on a made-up patient. The Nurse board now shows what the nurse would see.</p>'
+      : `<p class="ct-simbar__where small muted" aria-hidden="true">Step ${Math.min(sim.step, SIM_STEPS.length - 1) + 1} of ${SIM_STEPS.length}: ${esc(SIM_STEPS[Math.min(sim.step, SIM_STEPS.length - 1)][0])}</p><p><strong>${esc(text)}</strong></p><p class="small" role="status">${sim.paused ? 'Paused.' : esc(sim.now || 'Starting.')}</p>${sim.asking ? simAnswers() : ''}`;
   const tools = sim.done || sim.error
     ? `<a class="ct-btn ct-btn--primary ct-btn--sm" href="#nurse?section=nb-f-title">Open the Nurse board</a><button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="sim-again">Run again</button><button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="sim-close">Close</button>`
-    : `<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="sim-pause">${sim.paused ? 'Resume' : 'Pause'}</button><button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="sim-next">Next step</button><button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="sim-stop">Stop</button>`;
-  paint(box, `<div class="ct-simbar"><ol class="ct-simbar__steps" aria-label="Simulation progress">${bars}</ol><div class="ct-simbar__text">${body}</div><div class="ct-simbar__tools">${tools}</div></div>`, { fade: false });
+    : `<span class="small muted">It runs by itself</span><button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="sim-pause">${sim.paused ? 'Resume' : 'Pause'}</button><button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="sim-stop">Stop</button>`;
+  paint(box, `<div class="ct-simbar"><ol class="ct-steps ct-simbar__steps" aria-label="The steps of the simulation">${steps}</ol><div class="ct-simbar__text">${body}</div><div class="ct-simbar__tools">${tools}</div></div>`, { fade: false });
+}
+
+// The patient's turn in the simulation: the answers to tap, in the bar where they are always in view.
+function simAnswers() {
+  return `<div class="ct-simask" role="group" aria-label="Answer for the patient">
+      <span class="ct-reading__line"><span class="ct-listen is-on" aria-hidden="true"><i></i><i></i><i></i><i></i></span><strong>Your turn. Say it, or tap:</strong></span>
+      ${sim.options.map(([say, en]) => `<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="sim-say" data-say="${esc(say)}" data-en="${esc(en)}"><span lang="te">${esc(say)}</span><span class="small muted">${esc(en)}</span></button>`).join('')}
+    </div>`;
 }
 
 async function startSim() {
@@ -861,6 +898,20 @@ async function startSim() {
     setPatient: async (id) => { pid = id; store(PID, id); await loadPatients(id); },
     reload: async () => { await loadPack(); if (el) drawSide(); },
     getPack: () => pack,
+    // Care Taker's lines said out loud, and the patient's answer heard through the microphone.
+    speak: (lines) => speak(lines),
+    listen: async (prompt, ms) => {
+      if (!voice.canRecognize()) return null;
+      const my = ++token;
+      listening = true;
+      drawView();
+      const r = await voice.listen({ speechCode: langOf().speechCode, prompt, silenceMs: ms, onInterim: (t) => { if (my === token) setView({ you: t ? `Heard so far: ${t}` : '' }); } });
+      listening = false;
+      if (el) drawView();
+      return my === token && r && r.text ? r.text : null;
+    },
+    stopListening: () => { voice.stopListening(); listening = false; if (el) drawView(); },
+    scanning: (on) => setView({ scanning: !!on }),
   });
 }
 
@@ -921,8 +972,8 @@ async function onClick(e) {
   else if (act === 'flush') { await flush(); drawAll(); }
   else if (act === 'show-pack') showPackInCheckin(b);
   else if (act === 'sim-pause') { sim.paused = !sim.paused; drawSim(); }
-  else if (act === 'sim-next') { sim.paused = false; sim.skip = true; drawSim(); }
-  else if (act === 'sim-stop') { sim.stopped = true; }
+  else if (act === 'sim-say') { if (sim && sim.asking) sim.answer = { text: b.dataset.say, en: b.dataset.en, how: 'tapped' }; }
+  else if (act === 'sim-stop') { sim.stopped = true; token += 1; voice.stopSpeaking(); voice.stopListening(); }
   else if (act === 'sim-again') { sim = null; startSim(); }
   else if (act === 'sim-close') { sim = null; setView(idleView()); await loadPatients(pid); if (el) drawAll(); }
 }
@@ -973,14 +1024,32 @@ async function onChange(e) {
   } else if (e.target.id === 'ln-hands') {
     handsFree = e.target.checked;
   } else if (e.target.id === 'ln-file') {
-    const file = e.target.files && e.target.files[0];
+    const files = [...(e.target.files || [])];
     e.target.value = '';
-    if (!file) return;
+    if (!files.length) return;
     try {
-      const next = tab === 'sheet' && shot && shot.adding;
-      const image = await shrinkImage(file, next ? 1000 : 1100, next ? 0.58 : 0.62);
-      if (call && call.stage === 'confirm') { shot = { image, fixture: null }; setView({ kind: 'still', src: image, fit: false, tag: 'Your photo' }); await packInCheckin(); } else gotPhoto(image);
+      // On the prescription tile every photo picked is a page of the one sheet; elsewhere the first is used.
+      const before = tab === 'sheet' && shot && shot.adding && !shot.fixture ? shot.pages : [];
+      const room = tab === 'sheet' && !(call && call.stage === 'confirm') ? MAX_PAGES - before.length : 1;
+      toast(files.length > 1 && room > 1 ? `Opening ${Math.min(files.length, room)} photos` : 'Opening the photo');
+      const got = await photosFrom(files, { room });
+      for (const why of got.failed) toast(why, 'error');
+      if (!got.pages.length) return;
+      if (files.length > room && tab !== 'sheet') toast('One photo at a time here: the first one is used.');
+      if (got.left && tab === 'sheet') toast(`A sheet can have up to ${MAX_PAGES} pages: ${got.left} left out.`, 'error');
+      const image = got.pages[got.pages.length - 1];
+      if (call && call.stage === 'confirm') { shot = { image, fixture: null }; setView({ kind: 'still', src: image, fit: false, tag: 'Your photo' }); await packInCheckin(); }
+      else gotPhoto(image, null, tab === 'sheet' ? [...before, ...got.pages] : null);
     } catch (err) { toast(err.message, 'error'); }
+  } else if (e.target.matches('input[data-reminders]')) {
+    const box = e.target;
+    try {
+      await post(`/api/prescriptions/${encodeURIComponent(box.dataset.reminders)}/reminders`, { on: box.checked, by: pack.patient.name });
+      toast(box.checked ? 'Reminders on. You will be called at its times.' : 'Reminders off. It stays on your list.');
+      if (box.checked) burst(box.closest('label'));
+    } catch (err) { box.checked = !box.checked; toast(err.message, 'error'); }
+    await loadPack();
+    if (el) drawSide();
   }
 }
 function onInput(e) {

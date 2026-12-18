@@ -8,6 +8,10 @@ const os = require('os');
 const path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'caretaker-smoke-'));
+// The simulated clock, as in the unit tests: the dose call below is then for a dose of the clock's
+// own day at any hour this is run. On the real clock a call made just after midnight is about the
+// evening before, and "today's" count in the report would rightly not move.
+if (!process.env.CLOCK_MODE) process.env.CLOCK_MODE = 'simulated';
 for (const k of ['SARVAM_API_KEY', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'LLM_API_KEY', 'PUBLIC_URL']) delete process.env[k];
 const { createApp } = require('../server/app');
 const store = require('../server/store');

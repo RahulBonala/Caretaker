@@ -5,7 +5,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const SKIP_DIRS = new Set(['node_modules', '.git', 'data', 'fonts', '.impeccable', '.polish']);
+// vendor: other people's scripts copied in at install (scripts/copy-assets.js), not this repo's own code.
+const SKIP_DIRS = new Set(['node_modules', '.git', 'data', 'fonts', 'vendor', '.impeccable', '.polish']);
 const BINARY_EXT = new Set(['.woff2', '.woff', '.ttf', '.mp3', '.wav', '.png', '.jpg', '.jpeg', '.ico', '.webp', '.webm', '.mp4', '.zip', '.pdf']);
 
 let failed = false;
