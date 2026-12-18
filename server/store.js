@@ -79,6 +79,7 @@ function load() {
 function migrate(d) {
   d.devices = d.devices || [];
   d.readings = d.readings || [];
+  d.documents = d.documents || [];
   if (T.realTimeMode() && !d.realTime) { d.realTime = true; d.clock = T.nowIso(); }
   else if (!T.realTimeMode() && d.realTime) delete d.realTime;
   return d;
@@ -227,4 +228,85 @@ async function setVoice(id, value) {
   try { await redis(['SET', keyVoice(id), JSON.stringify(value), 'EX', String(VOICE_SECONDS)]); } catch { /* a cache miss next time, nothing more */ }
 }
 
-module.exports = { load, save, reset, get, refresh, commit, change, middleware, migrate, setPartial, getPartials, getVoice, getVoiceByKey, setVoice, SHARED, StoreConflict, FILE, KEY_DB, KEY_VER };
+// ---- photos
+// A photo of a prescription sheet or a medicine pack is kept apart from the state above, one entry
+// per photo under a random key. The state is loaded and saved whole on every request, so a photo
+// inside it would travel with every call reply; kept apart, the state stays small however many
+// photos are waiting. A photo is deleted when its job is done (see app.js) and in any case
+// expires after seven days. In file mode photos live in data/photos, or in memory if that
+// folder cannot be written.
+const PHOTO_SECONDS = 7 * 24 * 3600;
+const photos = new Map();
+const PHOTO_DIR = path.join(DATA_DIR, 'photos');
+const photoKeyOk = (key) => /^[0-9a-f-]{36}$/.test(String(key));
+const keyPhoto = (key) => `${PREFIX}${SCOPE}:photo:${key}`;
+async function setPhoto(key, dataUrl) {
+  if (!photoKeyOk(key)) throw new Error('bad photo key');
+  if (SHARED) { await redis(['SET', keyPhoto(key), dataUrl, 'EX', String(PHOTO_SECONDS)]); return; }
+  photos.set(key, dataUrl);
+  try { fs.mkdirSync(PHOTO_DIR, { recursive: true }); fs.writeFileSync(path.join(PHOTO_DIR, `${key}.txt`), dataUrl); } catch { /* kept in memory only */ }
+}
+async function getPhoto(key) {
+  if (!photoKeyOk(key)) return null;
+  if (SHARED) { try { return (await redis(['GET', keyPhoto(key)])) || null; } catch { return null; } }
+  if (photos.has(key)) return photos.get(key);
+  try { return fs.readFileSync(path.join(PHOTO_DIR, `${key}.txt`), 'utf8'); } catch { return null; }
+}
+async function delPhoto(key) {
+  if (!photoKeyOk(key)) return;
+  if (SHARED) { try { await redis(['DEL', keyPhoto(key)]); } catch { /* it expires by itself */ } return; }
+  photos.delete(key);
+  try { fs.rmSync(path.join(PHOTO_DIR, `${key}.txt`), { force: true }); } catch { /* nothing to delete */ }
+}
+
+// ---- documents
+// A lab report or another paper a patient wants kept for the next doctor visit. It is kept the same
+// way as a photo, apart from the state and under a random key, for much longer (180 days unless
+// DOCUMENT_DAYS says otherwise). A report is larger than a photo, and a Redis REST request has a
+// size limit, so in shared mode a document is kept in parts with the number of parts beside them.
+const DOC_SECONDS = Math.max(1, Number(process.env.DOCUMENT_DAYS) || 180) * 24 * 3600;
+const DOC_PART = 800000;
+const docs = new Map();
+const DOC_DIR = path.join(DATA_DIR, 'documents');
+const keyDoc = (key, part) => `${PREFIX}${SCOPE}:doc:${key}:${part}`;
+async function setDoc(key, dataUrl) {
+  if (!photoKeyOk(key)) throw new Error('bad document key');
+  if (SHARED) {
+    const parts = [];
+    for (let i = 0; i < dataUrl.length; i += DOC_PART) parts.push(dataUrl.slice(i, i + DOC_PART));
+    await Promise.all(parts.map((part, n) => redis(['SET', keyDoc(key, n), part, 'EX', String(DOC_SECONDS)])));
+    // The count is written last: a document with a count has every part.
+    await redis(['SET', keyDoc(key, 'parts'), String(parts.length), 'EX', String(DOC_SECONDS)]);
+    return;
+  }
+  docs.set(key, dataUrl);
+  try { fs.mkdirSync(DOC_DIR, { recursive: true }); fs.writeFileSync(path.join(DOC_DIR, `${key}.txt`), dataUrl); } catch { /* kept in memory only */ }
+}
+async function getDoc(key) {
+  if (!photoKeyOk(key)) return null;
+  if (SHARED) {
+    try {
+      const count = Number(await redis(['GET', keyDoc(key, 'parts')]));
+      if (!(count >= 1 && count <= 20)) return null;
+      const parts = await redis(['MGET', ...Array.from({ length: count }, (_, n) => keyDoc(key, n))]);
+      return parts.every((x) => typeof x === 'string') ? parts.join('') : null;
+    } catch { return null; }
+  }
+  if (docs.has(key)) return docs.get(key);
+  try { return fs.readFileSync(path.join(DOC_DIR, `${key}.txt`), 'utf8'); } catch { return null; }
+}
+async function delDoc(key) {
+  if (!photoKeyOk(key)) return;
+  if (SHARED) {
+    try {
+      const count = Math.min(20, Number(await redis(['GET', keyDoc(key, 'parts')])) || 0);
+      await redis(['DEL', keyDoc(key, 'parts'), ...Array.from({ length: count }, (_, n) => keyDoc(key, n))]);
+    } catch { /* it expires by itself */ }
+    return;
+  }
+  docs.delete(key);
+  try { fs.rmSync(path.join(DOC_DIR, `${key}.txt`), { force: true }); } catch { /* nothing to delete */ }
+}
+
+module.exports = { load, save, reset, get, refresh, commit, change, middleware, migrate, setPartial, getPartials, getVoice, getVoiceByKey, setVoice, setPhoto, getPhoto, delPhoto,
+  setDoc, getDoc, delDoc, SHARED, StoreConflict, FILE, KEY_DB, KEY_VER };

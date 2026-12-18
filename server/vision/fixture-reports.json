@@ -1,0 +1,906 @@
+{
+ "_about": "Sample lab reports for running with no reader key. The rows are real results with every name, number and lab removed. Sample data.",
+ "panel_october": {
+  "report": {
+   "lab": "Sample Diagnostics",
+   "title": "Follow-up panel",
+   "patient_name": "Arjun",
+   "age": "24",
+   "sex": "Male",
+   "collected": "2026-10-30",
+   "reported": "2026-10-30",
+   "referred_by": "Self"
+  },
+  "results": [
+   {
+    "panel": "HbA1c",
+    "test": "Glycosylated Hemoglobin (HbA1c)",
+    "value": "4.5",
+    "unit": "%",
+    "range": "< 5.7"
+   },
+   {
+    "panel": "HbA1c",
+    "test": "Estimated Average Glucose",
+    "value": "82.45",
+    "unit": "mg/dL",
+    "range": ""
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "Hemoglobin",
+    "value": "16.7",
+    "unit": "g/dL",
+    "range": "13.0 - 17.0"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "RBC Count",
+    "value": "5.2",
+    "unit": "10^6/µl",
+    "range": "4.5 - 5.5"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "PCV",
+    "value": "49.8",
+    "unit": "%",
+    "range": "40 - 50"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "MCV",
+    "value": "96.8",
+    "unit": "fl",
+    "range": "83 - 101"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "MCH",
+    "value": "32.5 H*",
+    "unit": "pg",
+    "range": "27 - 32"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "MCHC",
+    "value": "33.6",
+    "unit": "g/dL",
+    "range": "31.5 - 34.5"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "RDW (CV)",
+    "value": "14.7 H*",
+    "unit": "%",
+    "range": "11.6 - 14.0"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "RDW-SD",
+    "value": "51 H*",
+    "unit": "fl",
+    "range": "35.1 - 43.9"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "TLC",
+    "value": "6.5",
+    "unit": "10^3/µl",
+    "range": "4 - 10"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Neutrophils",
+    "value": "47.1",
+    "unit": "%",
+    "range": "40-80"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Lymphocytes",
+    "value": "42.2 H*",
+    "unit": "%",
+    "range": "20-40"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Monocytes",
+    "value": "8.7",
+    "unit": "%",
+    "range": "2-10"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Eosinophils",
+    "value": "1.8",
+    "unit": "%",
+    "range": "1-6"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Basophils",
+    "value": "0.2",
+    "unit": "%",
+    "range": "<2"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Neutrophils Count",
+    "value": "3.06",
+    "unit": "10^3/µl",
+    "range": "2-7"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Lymphocytes Count",
+    "value": "2.74",
+    "unit": "10^3/µl",
+    "range": "1-3"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Monocytes Count",
+    "value": "0.57",
+    "unit": "10^3/µl",
+    "range": "0.2 - 1.0"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Eosinophils Count",
+    "value": "0.12",
+    "unit": "10^3/µl",
+    "range": "0.02 - 0.5"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Basophils Count",
+    "value": "0.01 L*",
+    "unit": "10^3/µl",
+    "range": "0.02 - 0.5"
+   },
+   {
+    "panel": "Platelets",
+    "test": "Platelet Count",
+    "value": "217",
+    "unit": "10^3/µl",
+    "range": "150 - 410"
+   },
+   {
+    "panel": "Platelets",
+    "test": "Mean Platelet Volume (MPV)",
+    "value": "8.7 L*",
+    "unit": "fL",
+    "range": "9.3 - 12.1"
+   },
+   {
+    "panel": "Platelets",
+    "test": "PCT",
+    "value": "0.2",
+    "unit": "%",
+    "range": "0.17 - 0.32"
+   },
+   {
+    "panel": "Platelets",
+    "test": "PDW",
+    "value": "14.5",
+    "unit": "fL",
+    "range": "8.3 - 25.0"
+   },
+   {
+    "panel": "Platelets",
+    "test": "P-LCR",
+    "value": "25.9",
+    "unit": "%",
+    "range": "18 - 50"
+   },
+   {
+    "panel": "Platelets",
+    "test": "P-LCC",
+    "value": "56",
+    "unit": "10^9/L",
+    "range": "44 - 140"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "Mentzer Index",
+    "value": "18.62",
+    "unit": "%",
+    "range": "> 13"
+   },
+   {
+    "panel": "ESR",
+    "test": "ESR - Erythrocyte Sedimentation Rate",
+    "value": "5",
+    "unit": "mm/hr",
+    "range": "0 - 10"
+   },
+   {
+    "panel": "Blood sugar, fasting",
+    "test": "Glucose Fasting",
+    "value": "73",
+    "unit": "mg/dL",
+    "range": "70 - 100"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Bilirubin Total",
+    "value": "0.67",
+    "unit": "mg/dL",
+    "range": "0.2 - 1.2"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Bilirubin Direct",
+    "value": "0.35",
+    "unit": "mg/dL",
+    "range": "0.0 - 0.5"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Bilirubin Indirect",
+    "value": "0.32",
+    "unit": "mg/dL",
+    "range": "0.1 - 1.0"
+   },
+   {
+    "panel": "Liver function",
+    "test": "SGOT/AST",
+    "value": "26",
+    "unit": "U/L",
+    "range": "5 - 34 U/L"
+   },
+   {
+    "panel": "Liver function",
+    "test": "SGPT/ALT",
+    "value": "29",
+    "unit": "U/L",
+    "range": "0 to 55 U/L"
+   },
+   {
+    "panel": "Liver function",
+    "test": "SGOT/SGPT Ratio",
+    "value": "0.9",
+    "unit": "Ratio",
+    "range": "<1.00"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Alkaline Phosphatase",
+    "value": "82",
+    "unit": "U/L",
+    "range": "50-116"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Total Protein",
+    "value": "8",
+    "unit": "g/dL",
+    "range": "6.4 - 8.3"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Albumin",
+    "value": "5.1",
+    "unit": "g/dL",
+    "range": "3.5 - 5.2"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Globulin",
+    "value": "2.9",
+    "unit": "g/dL",
+    "range": "2.3 - 3.5"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Albumin :Globulin Ratio",
+    "value": "1.76",
+    "unit": "",
+    "range": "1.0 - 2.1"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Gamma Glutamyl Transferase (GGT)",
+    "value": "29",
+    "unit": "U/L",
+    "range": "12 - 64"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Blood Urea",
+    "value": "18.404 L*",
+    "unit": "mg/dL",
+    "range": "19.05-44.08"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Bun",
+    "value": "8.6 L*",
+    "unit": "mg/dL",
+    "range": "8.9 - 20.6"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Creatinine",
+    "value": "1.2",
+    "unit": "mg/dL",
+    "range": "0.6 - 1.2"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "eGFR (CKD-EPI)",
+    "value": "86.60",
+    "unit": "ml/min/1.73 sq m",
+    "range": "Normal Or High: >= 90"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Bun/Creatinine Ratio",
+    "value": "7.17 L*",
+    "unit": "Ratio",
+    "range": "12 - 20"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Urea / Creatinine Ratio",
+    "value": "15.34 L*",
+    "unit": "Ratio",
+    "range": "25.68- 42.8"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Uric Acid",
+    "value": "7.6",
+    "unit": "mg/dL",
+    "range": "3.7 - 7.7"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Calcium Serum",
+    "value": "10",
+    "unit": "mg/dL",
+    "range": "8.4 - 10.2"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Phosphorus",
+    "value": "3.8",
+    "unit": "mg/dL",
+    "range": "2.5 - 4.5"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Sodium",
+    "value": "140",
+    "unit": "mmol/L",
+    "range": "136 - 145"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Potassium",
+    "value": "3.6",
+    "unit": "mmol/L",
+    "range": "3.5 - 5.1"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Chloride",
+    "value": "100",
+    "unit": "mmol/L",
+    "range": "98 - 107"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Total Cholesterol",
+    "value": "174",
+    "unit": "mg/dL",
+    "range": "<200"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Triglycerides",
+    "value": "110",
+    "unit": "mg/dL",
+    "range": "<150"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "HDL Cholesterol",
+    "value": "43",
+    "unit": "mg/dL",
+    "range": ">40"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Non HDL Cholesterol",
+    "value": "131 H*",
+    "unit": "mg/dL",
+    "range": "<130"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "LDL Cholesterol",
+    "value": "109 H*",
+    "unit": "mg/dL",
+    "range": "<100"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "V.L.D.L Cholesterol",
+    "value": "22",
+    "unit": "mg/dL",
+    "range": "< 30"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Chol/HDL Ratio",
+    "value": "4.05",
+    "unit": "Ratio",
+    "range": "0.0 - 5.0"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "HDL/ LDL Ratio",
+    "value": "0.39 L*",
+    "unit": "Ratio",
+    "range": "0.5 - 3.0"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "LDL/HDL Ratio",
+    "value": "2.53",
+    "unit": "Ratio",
+    "range": "0.0- 3.0"
+   },
+   {
+    "panel": "Inflammation",
+    "test": "High sensitivity C-reactive protein (hs-CRP)",
+    "value": "0.49",
+    "unit": "mg/L",
+    "range": "< 1.00"
+   },
+   {
+    "panel": "Iron stores",
+    "test": "Ferritin",
+    "value": "161",
+    "unit": "ng/mL",
+    "range": "21.81 - 274.66"
+   },
+   {
+    "panel": "Vitamins",
+    "test": "Vitamin - B12",
+    "value": "540",
+    "unit": "pg/mL",
+    "range": "187 - 883"
+   },
+   {
+    "panel": "Vitamins",
+    "test": "Vitamin D 25 - Hydroxy",
+    "value": "20.95 L*",
+    "unit": "ng/mL",
+    "range": "Deficient <20"
+   },
+   {
+    "panel": "Thyroid",
+    "test": "Thyroid Stimulating Hormone (Ultrasensitive)",
+    "value": "1.08",
+    "unit": "mIU/L",
+    "range": "0.35 - 4.94"
+   },
+   {
+    "panel": "Insulin, fasting",
+    "test": "Insulin (Fasting)",
+    "value": "12.8",
+    "unit": "µU/mL",
+    "range": "<25.0"
+   }
+  ]
+ },
+ "checkup_november": {
+  "report": {
+   "lab": "Sample Health Labs",
+   "title": "Preventive health package",
+   "patient_name": "Arjun",
+   "age": "24",
+   "sex": "Male",
+   "collected": "2026-11-16",
+   "reported": "2026-11-16",
+   "referred_by": "Self"
+  },
+  "results": [
+   {
+    "panel": "Calcium",
+    "test": "Calcium - Serum",
+    "value": "9.99",
+    "unit": "mg/dL",
+    "range": "8.8-10.6"
+   },
+   {
+    "panel": "Blood sugar, fasting",
+    "test": "Glucose - Fasting",
+    "value": "89",
+    "unit": "mg/dL",
+    "range": "70-100"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Cholesterol - Total",
+    "value": "166",
+    "unit": "mg/dL",
+    "range": "0-200"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Cholesterol - HDL",
+    "value": "37",
+    "unit": "mg/dL",
+    "range": "40-60"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Cholesterol VLDL",
+    "value": "33",
+    "unit": "mg/dL",
+    "range": "5 - 40"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Cholesterol Total/HDL Ratio",
+    "value": "4.5",
+    "unit": "",
+    "range": "4-6"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Cholesterol LDL/HDL Ratio",
+    "value": "2.6",
+    "unit": "",
+    "range": "1.5 - 3.6"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Triglycerides",
+    "value": "166",
+    "unit": "mg/dL",
+    "range": "0-150"
+   },
+   {
+    "panel": "Lipid profile",
+    "test": "Cholesterol - LDL",
+    "value": "95.8",
+    "unit": "mg/dL",
+    "range": "0-100"
+   },
+   {
+    "panel": "HbA1c",
+    "test": "Hemoglobin A1c",
+    "value": "4.7",
+    "unit": "%",
+    "range": "0-5.7"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Urea - Serum",
+    "value": "24",
+    "unit": "mg/dL",
+    "range": "17-43"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Blood Urea Nitrogen (BUN)",
+    "value": "11",
+    "unit": "mg/dL",
+    "range": "8.0-20.0"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Creatinine - Serum",
+    "value": "1.12",
+    "unit": "mg/dL",
+    "range": "0.67-1.17"
+   },
+   {
+    "panel": "Thyroid",
+    "test": "TT3 (Tri-Iodothyronine Total)",
+    "value": "121",
+    "unit": "ng/dL",
+    "range": "84.00-201.00"
+   },
+   {
+    "panel": "Thyroid",
+    "test": "TT4 (Thyroxine - Total)",
+    "value": "7.03",
+    "unit": "µg/dL",
+    "range": "5.10-14.10"
+   },
+   {
+    "panel": "Thyroid",
+    "test": "TSH-Thyroid Stimulating Hormone",
+    "value": "2.00",
+    "unit": "µIU/mL",
+    "range": "0.27-4.20"
+   },
+   {
+    "panel": "Vitamins",
+    "test": "25 Hydroxy vitamin D",
+    "value": "19.5",
+    "unit": "ng/mL",
+    "range": "31-100"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Sodium - serum",
+    "value": "138",
+    "unit": "mmol/L",
+    "range": "136-146"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Potassium - Serum",
+    "value": "4.73",
+    "unit": "mmol/L",
+    "range": "3.5-5.1"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Chloride - Serum",
+    "value": "98.9",
+    "unit": "mmol/L",
+    "range": "101-109"
+   },
+   {
+    "panel": "Vitamins",
+    "test": "Vitamin B12",
+    "value": "1708",
+    "unit": "pg/mL",
+    "range": "197-771"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Bilirubin Total",
+    "value": "0.76",
+    "unit": "mg/dL",
+    "range": "0.3-1.2"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Bilirubin Direct",
+    "value": "0.27",
+    "unit": "mg/dL",
+    "range": "0.0-0.20"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Bilirubin Indirect",
+    "value": "0.49",
+    "unit": "mg/dL",
+    "range": "0 - 0.8"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Alanine Aminotransferase (ALT/SGPT)",
+    "value": "40.3",
+    "unit": "IU/L",
+    "range": "0-50"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Aspartate Aminotransferase (AST/SGOT)",
+    "value": "23.9",
+    "unit": "IU/L",
+    "range": "0-50"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Alkaline Phosphatase (ALP)",
+    "value": "69.9",
+    "unit": "IU/L",
+    "range": "30-120"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Protein - Serum",
+    "value": "7.9",
+    "unit": "gm/dL",
+    "range": "6.6-8.3"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Albumin-serum",
+    "value": "5.0",
+    "unit": "gm/dL",
+    "range": "3.5-5.2"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Globulin-Serum",
+    "value": "2.9",
+    "unit": "gm/dL",
+    "range": "2.2 - 4"
+   },
+   {
+    "panel": "Liver function",
+    "test": "Albumin/Globulin Ratio",
+    "value": "1.7",
+    "unit": "",
+    "range": "1.2-2.5"
+   },
+   {
+    "panel": "Kidney function",
+    "test": "Uric Acid - Serum",
+    "value": "7.44",
+    "unit": "mg/dL",
+    "range": "3.5-7.2"
+   },
+   {
+    "panel": "Iron",
+    "test": "Iron",
+    "value": "112",
+    "unit": "µg/dL",
+    "range": "70-180"
+   },
+   {
+    "panel": "ESR",
+    "test": "Erythrocyte Sedimentation Rate (ESR)",
+    "value": "4",
+    "unit": "mm",
+    "range": "0-10"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "Hemoglobin",
+    "value": "16.2",
+    "unit": "gm/dL",
+    "range": "13 - 17"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "Hematocrit",
+    "value": "45.9",
+    "unit": "%",
+    "range": "40 - 50"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "RBC COUNT",
+    "value": "5.21",
+    "unit": "Millions/cumm",
+    "range": "4.5 - 5.5"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "MCV",
+    "value": "88.1",
+    "unit": "fL",
+    "range": "83 - 101"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "MCH",
+    "value": "31.1",
+    "unit": "pg",
+    "range": "27 - 32"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "MCHC",
+    "value": "35.3",
+    "unit": "gm/dL",
+    "range": "31.5 - 34.5"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "RDW-CV",
+    "value": "11.7",
+    "unit": "%",
+    "range": "7.5 - 15.5"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "Total Leucocyte Count",
+    "value": "7980.0",
+    "unit": "/cumm",
+    "range": "4000 - 10000"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Neutrophils",
+    "value": "47.7",
+    "unit": "%",
+    "range": "40 - 80"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Lymphocytes",
+    "value": "40.6",
+    "unit": "%",
+    "range": "20 - 40"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Monocytes",
+    "value": "9.6",
+    "unit": "%",
+    "range": "2 - 10"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Eosinophils",
+    "value": "1.8",
+    "unit": "%",
+    "range": "1-6"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Basophils",
+    "value": "0.3",
+    "unit": "%",
+    "range": "0-1"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Neutrophil Count",
+    "value": "3810.0",
+    "unit": "/cumm",
+    "range": "2000 - 7000"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Lymphocyte Count",
+    "value": "3240.0",
+    "unit": "/cumm",
+    "range": "1000 - 3000"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Monocyte Count",
+    "value": "770.0",
+    "unit": "/cumm",
+    "range": "200 - 1000"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Eosinophil Count",
+    "value": "140.0",
+    "unit": "/cumm",
+    "range": "20-500"
+   },
+   {
+    "panel": "Differential count",
+    "test": "Absolute Basophil Count",
+    "value": "20.0",
+    "unit": "/cumm",
+    "range": "20 - 100"
+   },
+   {
+    "panel": "Platelets",
+    "test": "Platelet Count",
+    "value": "2.28",
+    "unit": "Lakhs/cumm",
+    "range": "1.5-4.0"
+   },
+   {
+    "panel": "Platelets",
+    "test": "Mean Platelet Volume",
+    "value": "9.8",
+    "unit": "fL",
+    "range": "7 - 11"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "Immature Granulocytes (IG) %",
+    "value": "0.6",
+    "unit": "%",
+    "range": "0.17-0.61"
+   },
+   {
+    "panel": "Complete blood count",
+    "test": "Immature Granulocytes - Absolute Count",
+    "value": "50.0",
+    "unit": "/cumm",
+    "range": "10-30"
+   }
+  ]
+ }
+}

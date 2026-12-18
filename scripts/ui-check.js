@@ -26,7 +26,7 @@ const store = require('../server/store');
 
 const PORT = 3999;
 const BASE = `http://127.0.0.1:${PORT}`;
-const ROUTES = ['home', 'tour', 'mobile', 'devices', 'desk', 'nurse', 'phone', 'family', 'doctor'];
+const ROUTES = ['home', 'tour', 'mobile', 'devices', 'desk', 'nurse', 'phone', 'family', 'doctor', 'lens'];
 const WIDTHS = [360, 768, 1280];
 
 let failed = 0;
@@ -51,7 +51,8 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
   const browser = await playwright.chromium.launch();
 
   try {
-    // 1. Routes at 360, 768, 1280: no console/page errors, no horizontal overflow, notice present
+    // 1. Routes at 360, 768, 1280: no console/page errors, no horizontal overflow. The notice and the
+    // footer are on the landing page only: a work screen does not repeat them (it is always printed).
     let group1Bad = 0;
     for (const w of WIDTHS) {
       const ctx = await browser.newContext({ viewport: { width: w, height: 800 } });
@@ -67,14 +68,16 @@ function fail(msg) { failed += 1; console.error(`FAIL  ${msg}`); }
           scrollWidth: document.documentElement.scrollWidth,
           innerWidth: window.innerWidth,
           notice: document.body.innerText.includes('Sample data. Not medical advice.'),
+          footer: getComputedStyle(document.querySelector('.ct-footer')).display !== 'none',
         }));
         if (check.overflow) { group1Bad++; fail(`#${r} at ${w}px overflows (${check.scrollWidth} > ${check.innerWidth})`); }
-        if (!check.notice) { group1Bad++; fail(`#${r} at ${w}px missing notice`); }
+        if (r === 'home' && !(check.notice && check.footer)) { group1Bad++; fail(`#home at ${w}px is missing the notice or the footer`); }
+        if (r !== 'home' && (check.notice || check.footer)) { group1Bad++; fail(`#${r} at ${w}px repeats the footer or the notice`); }
         if (errs.length) { group1Bad++; fail(`#${r} at ${w}px console/page error: ${errs.join('; ')}`); errs.length = 0; }
       }
       await ctx.close();
     }
-    if (!group1Bad) pass('1. All 9 routes at 360, 768, 1280 have no errors, no overflow, and show the notice');
+    if (!group1Bad) pass(`1. All ${ROUTES.length} routes at 360, 768, 1280 have no errors and no overflow; the notice and footer are on the landing page only`);
 
     // 2. Slow network (400ms latency): within 150ms of navigating to #nurse, #family, #doctor, #desk, every async region is filled or has [aria-busy="true"] with skeleton
     let group2Bad = 0;

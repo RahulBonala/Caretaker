@@ -101,13 +101,13 @@ async function fullCall(pg, label, replies) {
       // Telugu: identity, consent, taken, tablet check, yes.
       await pickPatient(pg, 'Lakshmi', 'te');
       check(await screen(pg) === 'idle', `${w}: idle lock screen`);
+      // While all is well the lock screen is only the time and the date: nothing on it imitates a
+      // phone's own notifications (removed on request, 18 Dec).
       const lock = await pg.textContent('#ph-notes');
-      check(/Care Taker/.test(lock) && /Next dose: Amoxiclav 625 mg/.test(lock) && /(This (morning|afternoon|evening)|Tonight|Tomorrow (morning|afternoon|evening|night)), \d{1,2}:\d\d [ap]m/.test(lock), `${w}: lock screen notification "Next dose: Amoxiclav 625 mg", "Tonight, 8:30 pm"`);
-      const oneLine = await pg.$eval('.ct-lock__note:not(.ct-lock__note--missed) .ct-lock__note-body', (n) => n.scrollWidth <= n.clientWidth + 1 && n.getClientRects().length === 1);
-      check(oneLine, `${w}: next dose body fits on one line`);
+      check(lock.trim() === '' && (await pg.$$('.ct-lock__note')).length === 0, `${w}: the lock screen shows only the time while all is well`);
       const sb = await pg.$$eval('.ct-hs .ct-sb svg', (n) => n.length);
       check(sb === 3, `${w}: status bar with signal, wifi and battery`);
-      check(!/Sample data/.test(await pg.textContent('.ct-hs__screen')) && /Sample data/.test(await pg.textContent('.ct-phone-page__badge')), `${w}: "Sample data" is a badge above the phone, not on its screen`);
+      check(!/Sample data/.test(await pg.textContent('#view')), `${w}: no "Sample data" pill on the phone or beside it`);
       const bleed = await pg.evaluate(() => { const g = document.querySelector('.ct-hs__glass'); const bg = getComputedStyle(g).backgroundImage; return /gradient/.test(bg) && getComputedStyle(document.querySelector('.ct-hs__screen')).backgroundColor === 'rgba(0, 0, 0, 0)'; });
       check(bleed, `${w}: wallpaper drawn on the whole glass (no white bands)`);
       check(!(await pg.isVisible('.ct-hs--touch .ct-hs__pad')), `${w}: no keypad on the lock screen`);

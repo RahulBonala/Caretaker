@@ -1,0 +1,163 @@
+# Vision Hack build: what changed, how to apply it, what is still open
+
+Built on the `Caretaker-main` code from the Wispr Flow hackathon, in two rounds on 18 December 2026. This file covers both. Sample data. Not medical advice.
+
+## How to apply
+
+The zip holds only the files that changed or are new, at their paths in the repository. It replaces the first zip: apply this one alone, whether or not the first was applied.
+
+1. Unzip it over the repository root, replacing files.
+2. Run `npm install`, then `npm test`, `npm run check` and `npm run smoke`. All three passed here: 908 of 908 tests, check clean, smoke clean.
+3. Optional, with Playwright installed (`npm i -g playwright`): `npm run ui-check` (12 groups) and `npm run call-suite`. Both passed here.
+4. Commit and push to `main`. Suggested message: `feat: two-reader prescription scan with scores, medicine packs, reports and visit pack, hardened Lens`.
+
+If `main` has moved on since the zip this was built from, replace-in-place can undo newer edits in the same files. In that case apply it on a branch and merge.
+
+## What was built
+
+### 1. Reading a prescription sheet
+- Up to four pages, photographed or chosen, read as one sheet. Five made-up sample sheets to try: printed with a pen correction, handwritten Telugu, an out-patient slip with two-mark doses, a two-page skin clinic sheet, an eight-medicine discharge summary.
+- **The same steps a careful person follows** (`server/vision/protocol.js`): say what the photo is and what is wrong with it; copy what is written before reading it; start with the print; read the handwriting one line at a time; check each name against known medicines and give the other names it could be; say how sure each field is.
+- **Two readers.** Sarvam OCR reads the text. Gemini and ChatGPT both read the photo when both keys are set, and their readings are compared line by line (`consensus.js`). They agree on a name only when it is the same name: one letter or one suffix apart (Telma and Telma H) is shown to the nurse as two readings.
+- **A score for every line**, 0 to 100, in three bands (Clear 85 and over, Check 60 to 84, Hard to read under 60), always with the reasons in plain words (`score.js`). Only two readers agreeing on everything makes a line Clear. A line with anything missing is never Clear.
+- **Checks on the whole sheet**: another person's name on it (a stop a nurse must tick), a date ahead of today, past its validity or older than 30 days, numbering that starts above 1 or skips, a medicine twice, two brands with the same contents, lines not read, a photo that is blurred, dark or cut off, a photo that is not a prescription.
+- **Nothing is invented.** A line with no dose, no unit, no time of day or no number of days stays that way. The board shows the field empty with the reason, and the line cannot start calls until the nurse has filled it in.
+- **Three kinds of line.** Taken at set times: a draft, the nurse checks, then calls. Only when needed: never called. Put on the skin or hair (lotion, shampoo, face wash, sunscreen, ointment): never called, listed for the patient.
+
+### 2. The hospital and doctor come from the prescription
+- The letterhead is read with the sheet: the hospital as printed, the same name in English letters, the doctors named, the date, who it is written for.
+- Each medicine keeps the hospital of its own sheet, and its calls say so: "from Viswasa Hospital after-care". The newest checked sheet's hospital becomes the patient's.
+- A name printed in an Indian script is said as printed in languages of that script, and in English letters elsewhere.
+- The desk shows the greeting before saving. The nurse can correct the hospital or doctor on the board; each correction is kept.
+
+### 3. Medicine packs
+- A strip, box, bottle or tube held up to the camera: whole, used, cut or torn, one pack or several in one photo. Only the printed words are read. Nine photographs of real packs are in the sample tray.
+- Eight answers: on the prescription; another brand of it; a close name that is not the same (Telma H for Telma, a slow-release form, a brand one letter away); another strength; part of the name missing but it fits one medicine; not on the prescription; the name with no strength read; could not be read.
+- The expiry date is compared with today: past, within 30 days, in date, not read. Two readings of a date that differ are "unsure", never "in date".
+- Everything that is not a plain match goes to the nurse with the photo. A photo nobody can read is first the patient's to take again. No answer tells a patient what to do with a medicine, and a pack never logs a dose.
+
+### 4. Reports, documents and the visit pack
+- A lab report or other paper (PDF or photo) is kept with the patient, at the desk, on the Nurse board or from the patient's Lens. The file is kept as it was given.
+- The result rows are copied as printed (test, value, unit, range, panel). A row is marked only when the report marks it, or the value is plainly outside the range printed beside it. The app never says what a result means.
+- Two sample reports with real result rows (every name, number and lab removed).
+- **Visit pack** on the Doctor screen: one patient on one page. Checked medicines with the doctor and hospital each came from, the last seven days, latest readings, reports with the rows outside range first. It prints as that page alone.
+
+### 5. Nurse board
+- The photo beside editable drafts, the letterhead, the sheet's warnings and score, each line with its score, reasons and the other names it could be.
+- The server, not only the screen, refuses to start calls until: unclear and high-risk lines are ticked; every line of a sheet a patient sent from home is ticked; a doubt about the whole sheet is ticked; times of day are chosen; the number of days is entered.
+- Flags sort Emergency, Urgent, Soon, Routine and close only with what was done. New flag kinds for a sheet and for a report. A report flag shows the rows outside range.
+- A "Reports and documents" card: add, open, read again, remove, and a link to the visit pack.
+
+### 6. The Lens (`/lens`)
+The phone's camera and microphone standing in for smart glasses. Five tiles: Dose check-in, Check a medicine, New prescription, My reports, Ask the nurse. It keeps working with no network, and a person is always one tap away.
+
+### 7. The reader from a terminal
+`npm run analyze -- photo.jpg` reads one photo or PDF with the app's own reader and prints who was asked, what was copied off the page, the reading, the score with its reasons and the warnings. `--kind sheet|pack|report`, `--reader gemini|chatgpt|both`, `--json`, `--prompt sheet` (the steps a model is given), `--sample neuro` (no key needed).
+
+## UI and UX changes, for presenting
+
+| Where | Change |
+|---|---|
+| Every work screen | The footer card, the "Sample data. Not medical advice." notice and the policy links are gone from Hospital desk, Nurse board, Patient phone, Family, Doctor, Health devices and Lens. They stay on the landing page, the policy pages and every printed page |
+| Every screen | A very long name or word breaks instead of pushing the page sideways. Text that looks like markup is shown as text |
+| Top bar and Overview | "Lens" link; a strip under the role tiles: "Run the simulation" and "Open Lens" |
+| Patient phone | The lock screen is the time and the date. The imitation notification cards and the "Sample data" pill are gone. After a missed call or a call that needs a nurse, one plain line says so |
+| Hospital desk | "Scan the prescription": several pages, five sample sheets in a tray, the pages beside what was read. A letterhead card with the hospital and doctor (editable) and the greeting the call will use. Warnings for the whole sheet, with a tick for a stop. A score for the sheet and for each line, with reasons. "Use this name for the patient". A "Reports to keep" card. For a child's age, a line asking for the parent's or carer's phone and name |
+| Nurse board | "Waiting for verification" at the top. For each sheet: photo, letterhead with Save, warnings, score. For each line: score chip, reasons, the reader's note, "Use <other name>" buttons, empty and marked fields for times or days the sheet did not give. Lines with no calls folded under the drafts. Sheet and report flags, with the rows outside range inside the flag. "Reports and documents" card. At tablet width a flag's buttons go under its words |
+| Lens | Five large tiles. A calm help row: "Need a person? Emergency: call 108". Pack results with what was read off each pack, the expiry chip, a summary for several packs, "Take another photo". A sheet shown back in plain words with what the nurse will do. "My reports" with results as printed. "My medicines" shows the doctor and hospital. For a child, a line at the top saying a parent or carer answers |
+| Doctor | "Visit pack" card with a patient picker and "Print or save this pack" |
+| Results tables | Four columns where there is room, two lines per result where there is not. Rows outside range are tinted and say "Above range" or "Below range" with an arrow |
+
+## What trying to break it found, and what was done
+
+Asked to judge it brutally, the build was attacked through the API (150 hostile requests), through every screen with hostile content and 56-letter words at three widths, and through scripted journeys for the nurse and the patient. These were the faults, most serious first. All are fixed and have tests.
+
+1. **A close relative of a medicine passed as a match.** A pack of Telma H 40/12.5 was "on your prescription" for Telma 40; a combination passed for the single medicine. Now `name_differs`, to the nurse.
+2. **Two readers "agreed" on names a letter or a suffix apart**, so a line could be scored Clear with the wrong name. Agreement is now exact.
+3. **A number of days was made up (5) when the sheet gave none**, and shown in the field like a value read off the sheet. Now empty, marked, and required.
+4. **A request with nothing in it saved a sample prescription** (Amoxiclav) as a draft. Now refused.
+5. **Scores came back through the patient's own phone and were trusted.** Every line a patient sends now needs the nurse's tick.
+6. **A handler left behind by the Phone app screen answered taps on other screens.** With a call open there, tapping a sample sheet at the desk would have been sent as the patient's reply. Removed when the screen closes.
+7. **One patient could bury the board.** The same pack shown 12 times made 12 flags. Now one; the same sheet is kept once; three sheets may wait.
+8. **Amoxiclav 625 against a pack printing 500 mg + 125 mg was "a different strength"**: a false urgent flag on a very common medicine. One number on a sheet can now be the sum on the pack.
+9. **A long typed list crashed the server** (6,000 lines made 18 million warnings). Capped at a sheet's worth of lines; each warning is said once.
+10. **A line with something missing could be called Clear.** Never now.
+11. **Two dates one day apart counted as the same date** in the letterhead comparison.
+12. **A hard-to-read pack was said flatly to be "not on your prescription".** Said with doubt now.
+13. **56-letter names pushed five screens sideways at 360 px; flags were squeezed into a ribbon at tablet width; result tables clipped in narrow panels.** Fixed with one wrapping rule and two container queries.
+14. **Words written for the nurse were shown to the patient** ("read it from the photo and add the medicines at the desk"). The Lens now says it in the patient's terms.
+15. **Text from outside was not bounded**: a medicine name could hold markup, an object could become "[object Object]", a patient name could be any length, an uploaded file had no `nosniff` header. All cleaned on the way in; every screen already escaped on the way out, and no injected script ran in any test.
+16. **Accessibility**: a tab list with no tabs on the Phone app, and tables that scrolled sideways without taking the keyboard focus. Fixed; the axe-core sweep is clean.
+
+Found earlier in the round and fixed: a real photo could be given a sample reading; sample readings invented "1 mg" and "1-0-1"; a consensus step merged two differently numbered lines into one; lookup tables answered to `__proto__`; a pack the readers disagreed on could pass as a match; a patient-sent sheet with nothing to confirm never reached the nurse; an oversized request returned a stack trace; reset left files behind in the store.
+
+## Privacy choices made while building
+
+- The real prescriptions and lab reports that were sent carry people's names, numbers and health data, and this repository is public. They were used as test cases and are **not** in the repository.
+- The sample sheets are made-up clinics and patients. The sample reports use the real result rows with every identity removed.
+- Nine cropped photographs of real medicine packs are in `public/img/rx/pack-*.jpg` and in the Lens sample tray. A pack carries no patient's name; one shows a hand holding a box; all show real brand packaging. To drop them, delete those files and the `real: true` entries in `public/js/lib.js`. Four more real packs were used as test cases only: what they read as is in the tests, their photographs are not in the repository. See `docs/REAL_WORLD_CASES.md`.
+
+## New and changed files
+
+New: `server/vision/` (12 files), `server/routes/` (`sheets.js`, `lens.js`, `documents.js`), `server/scans.js`, `server/lensflow.js`, `scripts/analyze.js`, `public/js/screens/lens.js`, `public/js/lens-sim.js`, `public/sw.js`, `public/img/rx/` (sample sheets and packs), `public/img/docs/` (two sample reports), eight test files (`vision-reader`, `vision-live`, `sheets-api`, `documents`, `lens-packs`, `lens-vision`, `lens-shared`, `analyze-script`), `docs/USER_JOURNEY.md`, `docs/VISION_HACK_PITCH.md`, `docs/REAL_WORLD_CASES.md`, this file.
+
+Changed: `server/app.js` (the scan, lens and document routes live in `server/routes/`, so it grew by under 50 lines), `server/adapters/vision.js` (now a thin door to `server/vision/`), `server/model.js`, `server/flow.js`, `server/store.js`, `server/seed.js`, `server/report.js`, `server/intents.js`, `server/screens.js`, `public/index.html`, `public/js/app.js`, `public/js/lib.js`, `public/js/home/features.js`, the `desk`, `nurse`, `doctor`, `phone` and `mobile` screens, `public/css/base.css`, `components.css`, `handset.css`, `print.css`, `public/sitemap.xml`, `scripts/ui-check.js`, `scripts/call-suite.js`, `package.json` (one new script, no new dependency), `tests/seo.test.js`, `tests/support/fake-redis.js`, `.env.example`, `docker-compose.yml`, `CLAUDE.md`, `README.md`, `docs/DESIGN.md`, `docs/DECISIONS.md` (44 to 56), `docs/DEMO_SCRIPT.md`, `docs/prompts/CHROME_TEST_PROMPT.md`.
+
+## Settings
+
+The keys already on the Vercel project are used as they are named there: `Sarvamapi`, `Gemini_api_key`, `Chatgpt_api_key`. Everything below is optional and has a default.
+
+| Name | Default | What it does |
+|---|---|---|
+| `GEMINI_VISION_MODEL`, `OPENAI_VISION_MODEL` | unset | The model each reader asks first for photos. Unset, names known to read images are tried in turn (`gemini-flash-latest`, `gemini-3.6-flash`, `gemini-2.5-flash`; `gpt-6.1-terra`, `gpt-6-luna`), and the one that answers is remembered |
+| `GEMINI_VISION_THINKING` | `low` | How long Gemini thinks before answering a photo |
+| `VISION_FIRST` | `gemini` | Which reader is asked first |
+| `VISION_SECOND_OPINION` | unset | `always` or `never`; unset means both for a sheet, the second only when unsure for a pack, one for a report |
+| `VISION_OCR_MS` | 4000 | How long the Sarvam step may take |
+| `VISION_TIMEOUT_MS` | 12000 | How long one model may take on a pack (twice for a sheet, four times for a report) |
+| `VISION_TOTAL_MS`, `VISION_REPORT_MS` | 30000, 55000 | How long all steps may take for a sheet or pack, and for a report |
+| `DOCUMENT_DAYS` | 180 | How long a kept report stays in the shared store |
+
+A sheet can take up to 30 seconds and a long report up to 55. Vercel's function time limit must allow that (it does by default on projects with Fluid compute; "Function Max Duration" in the project settings otherwise). If the host stops requests sooner, lower `VISION_TOTAL_MS` and `VISION_REPORT_MS` to fit.
+
+## What was tested, and how
+
+- `npm test`: 908 tests, 0 failed. 95 are new, in eight files; the 813 that were there still pass. The live reading path is tested with Sarvam, Gemini and ChatGPT stubbed: what is sent, who is asked when, and what happens when one is slow, wrong, refuses a setting or does not know a model name.
+- `npm run check`, `npm run smoke`, `npm run ui-check` (12 groups, now including the Lens and the rule that work screens do not repeat the footer) and `npm run call-suite`: pass.
+- An API attack script: 150 requests with wrong types, markup, oversized bodies, unknown ids, repeats and floods. No server error, no stack trace, nothing accepted that should be refused.
+- A hostile-content sweep: all ten screens at 360, 768 and 1280 px, loaded with a patient, a sheet, flags, reports and self reports full of markup and 56-letter words. No script ran, nothing scrolled sideways, no console error, and no axe-core violation (WCAG 2 A and AA, 2.1 AA, 2.2 AA).
+- Scripted journeys in Chrome: the nurse's (22 checks: empty days, missing times, the tick dialog, another name, correcting the hospital, removing a line, confirm all, the photo deleted), the patient's at 360 px (20 checks: no camera, a real photo with no reader, an unread sheet, a report, no network, back online), the simulation to the end, the desk, the doctor's visit pack on screen and printed to PDF.
+- The live site was read, not changed.
+
+Not tested, because no keys were available where this was built:
+- **The live Sarvam, Gemini and ChatGPT calls.** The built-in model names were checked on 18 December 2026: `gpt-6.1-terra` and `gpt-6-luna` against OpenAI's API changelog, where both are listed for Chat Completions and the GPT-6 models take text and images; `gemini-3.6-flash` against Google's Gemini API model pages. `gemini-flash-latest` is the name the app's call replies already use, and the older names stay on the list as fallbacks. The requests send no temperature or other sampling setting, which Google's notes for the current Gemini models say to leave out. A name that fails is skipped for the next, and `GEMINI_VISION_MODEL` and `OPENAI_VISION_MODEL` set the first choice. Before the demo, read one real sheet and one real strip on the deployed site, or run `npm run analyze` with the keys set: its first lines say which model answered.
+- A real phone camera and microphone, and real phone calls.
+
+## Before the demo
+
+1. Deploy. Open Hospital desk, "Take or choose a photo", and read one real sheet. The line beside the result says who read it. "Text by Sarvam OCR, then read by Gemini and ChatGPT, compared line by line" is the full live path. "Sample reading" means no reader key reached the server. "Could not be read" means a key is set and no reader answered in time.
+2. On the Lens, "Check a medicine", hold up one real strip.
+3. On Nurse board press "Reset sample data" once.
+4. Run the simulation once from start to finish on the phone or laptop you will present from.
+5. On that phone, allow the camera and microphone for the site, and open Lens once while online so the medicines are kept for the offline demo.
+
+## Still open
+
+1. **Live reads are untested here.** Everything above the model call is tested; the call itself is not.
+2. **Children.** The screens say a parent or carer answers and the record says so, but the call still asks for the child by name. A carer version of the spoken lines needs writing and a native review in eleven languages.
+3. **Things put on the skin get no calls at all.** The call lines say "taken" and "tablet". They are listed for the patient instead. A reminder worded for a cream or a shampoo is future work.
+4. **Removing the notice from work screens changes rule 6** in `CLAUDE.md`. It was asked for; the rule and the checks were updated to match. A reading that is a sample still says so beside it.
+5. **No login.** Anyone with the address can read any patient, scan or report. That is the prototype as it was; it must change before real data.
+6. **A lab report's range written in words is not worked out**, and a report with no reader key is kept unread.
+7. **The medicine lists are short** (a few hundred names). An unknown brand cannot be proved the same as its generic, so it goes to the nurse.
+8. **A photographed page can carry words meant to steer a model.** Two readers, the checks in code and the nurse's tick stand in the way; nothing a model says starts a call.
+9. **Reports are kept out of the family view**, and a patient may have 20.
+10. Not on B glasses: the phone stands in. Ask the hosts for a unit or SDK.
+11. One medicine per check-in. Merging doses that share a meal slot into one call is the next piece of work.
+12. Speech recognition in the browser needs a network. Offline answers are taps or typing.
+13. New on-screen labels on the Lens are in English. The spoken lines reuse the reviewed lines in eleven languages.
+14. "I do not have chest pain" still goes to the nurse. A negation test set per language is needed before that can change.
+15. The phone keeps the patient's medicines in the browser's own storage so the Lens works with no network. Real use needs the device protected.
+16. `npm run ui-check` group 11 (language switch) failed once here and passed on every other run. It races a background refresh; the check was there before this build.
+17. Rule 10 in `CLAUDE.md` says all code was written during the November hackathon. This build was written after it. Ask the Vision Hack hosts whether building on an existing prototype is allowed.
+18. No real patient until ethics review and clinician sign-off.

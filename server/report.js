@@ -14,10 +14,17 @@ function courseStats(db, rx) {
   const resolved = slots.filter((s) => s.status === 'taken' || MISSED.includes(s.status)).length;
   const status = rx.status || (rx.verified ? 'active' : 'draft_unverified');
   return {
-    prescriptionId: rx.id, medicine: rx.medicine, dose: rx.dose, slots: rx.slots, days: rx.days, verified: !!rx.verified,
+    prescriptionId: rx.id, medicine: rx.medicine, dose: rx.dose, slots: rx.slots, days: rx.days, daysNeeded: !!rx.daysNeeded, verified: !!rx.verified,
     status,
     highRiskFlag: !!rx.highRiskFlag, highRiskReason: rx.highRiskReason || null, needsReview: !!rx.needsReview,
     convertedFrom: rx.convertedFrom || null,
+    relation: rx.relation || 'after', source: rx.source || 'manual', scanId: rx.scanId || null, confidence: rx.confidence ?? null,
+    rawText: (rx.visionItem && rx.visionItem.raw_text) || null, form: (rx.visionItem && rx.visionItem.form) || null,
+    edits: (rx.audit || []).length,
+    unclear: rx.unclear || [], unclearWords: rx.unclearWords || [], readNote: rx.readNote || null, meaning: rx.meaning || null,
+    score: rx.score ?? null, band: rx.band || null, reasons: rx.reasons || [], alternatives: rx.alternatives || [], instructions: rx.instructions || null, lineNo: rx.lineNo || null,
+    hospital: rx.hospital || null, doctor: rx.doctor || null, sheetDate: rx.sheetDate || null,
+    verifiedBy: rx.verifiedBy || null, verifiedAt: rx.verifiedAt || null, checked: rx.checked || null,
     day: M.currentDay(db, rx), totalDoses: total, taken, resolved,
     missed: slots.filter((s) => MISSED.includes(s.status)).length,
     completionPct: total ? Math.round((taken / total) * 100) : 0,
@@ -45,11 +52,13 @@ function quotesFor(db, patientId, fromDate, { familyView = false } = {}) {
 }
 
 function sanitizeFlagForFamily(f) {
-  const isPrivate = f.type === 'urgent' || f.type === 'question' || PRIVATE_SYMPTOM_INTENTS.has(f.intent);
+  // A flag that came with a photo from the phone lens is the patient's own business too.
+  const isPrivate = f.type === 'urgent' || f.type === 'question' || PRIVATE_SYMPTOM_INTENTS.has(f.intent) || !!f.scanId;
   return {
     ...f,
     words: null,
     why: null,
+    scanId: null,
     reason: isPrivate ? 'Care team is following up directly with the patient' : f.reason,
   };
 }

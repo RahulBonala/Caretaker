@@ -16,7 +16,8 @@
     "smoke": "node scripts/smoke.js",
     "ui-check": "node scripts/ui-check.js",
     "call-suite": "node scripts/call-suite.js",
-    "review-sheet": "node scripts/review-sheet.js"
+    "review-sheet": "node scripts/review-sheet.js",
+    "analyze": "node scripts/analyze.js"
   },
   "dependencies": {
     "@fontsource/newsreader": "^5.3.0",

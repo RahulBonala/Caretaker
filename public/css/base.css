@@ -40,6 +40,13 @@ ul, ol { margin: 0; padding-left: var(--space-5); }
 
 /* Layout */
 #view { min-height: 100vh; overflow-anchor: none; }
+/* Words that come from outside (a name, a medicine, a hospital, what a patient said) can be longer
+   than the screen. They break where they must, and never push the page sideways. Controls and the
+   phone on the Patient phone screen keep their own words whole. */
+#view { overflow-wrap: anywhere; }
+#view :is(.ct-btn, .ct-status, .ct-chip, .ct-tile, .ct-hs) { overflow-wrap: normal; }
+/* A table column is never squeezed until an ordinary word breaks inside it: only a word too long for its own column does. */
+#view .ct-table { overflow-wrap: break-word; }
 .ct-footer { overflow-anchor: none; }
 .ct-page { max-width: var(--content-max); margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
 .ct-stack > * + * { margin-top: var(--space-4); }
@@ -65,3 +72,6 @@ ul, ol { margin: 0; padding-left: var(--space-5); }
 
 h1[tabindex="-1"]:focus-visible { box-shadow: none; }
 
+
+/* The hidden attribute always wins, whatever display a component sets. */
+[hidden] { display: none !important; }

@@ -33,9 +33,23 @@
     border-color: var(--color-border-strong);
     margin-bottom: var(--space-4);
   }
+  /* A printed page leaves the app, so it always carries the sample-data notice, on every screen. */
+  body[data-screen]:not([data-screen="home"]) .ct-footer {
+    display: block;
+  }
   .ct-footer {
     border-top: 1px solid var(--color-border-strong);
     margin-top: var(--space-5);
+  }
+  /* On paper a result is always one row of four columns, whatever the width of the screen it was printed from. */
+  .ct-results-wrap {
+    container-type: normal;
+  }
+  /* Printing the visit pack prints the pack alone. */
+  body[data-print="visit"] #view .ct-stack--lg > :not(#dr-visit),
+  body[data-print="visit"] .ct-docadd,
+  .ct-samples > summary {
+    display: none !important;
   }
   .ct-footer__inner {
     padding: var(--space-3) 0;

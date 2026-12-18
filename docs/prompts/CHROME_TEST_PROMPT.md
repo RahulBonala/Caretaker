@@ -17,10 +17,10 @@ Keep `?voice=simulated` in the address. It keeps this browser's microphone off, 
 
 ## Step 0: version check (no phone needed)
 
-1. Open the website. Confirm the footer says "Sample data. Not medical advice."
+1. Open the website. Confirm the footer of the landing page says "Sample data. Not medical advice." Then open Nurse board: it must show no footer and no such notice (they are on the landing page only).
 2. In the "Simulation" card, confirm there is a button "Reset for next language". If it is missing, STOP: the new version is not live yet. Tell me.
 3. Set Patient to "Lakshmi Devi" and press "Reset for next language" once, so we start from clean data.
-4. Look at the on-screen phone's lock screen. The notice must read "Next dose: Amoxiclav 625 mg" with a time below it written like "This morning, 9:00 am" or "Tonight, 8:30 pm". If you see a 24-hour time such as "Today 20:30", STOP: the new version is not live yet. Tell me.
+4. Look at the on-screen phone's lock screen. It must show only the time and the date. If you see a card that looks like a phone notification ("Next dose: Amoxiclav 625 mg") or a "Sample data" pill above the phone, STOP: the new version is not live yet. Tell me. The next dose is in the line under the phone type toggle, written like "Next dose 9:00 am".
 
 ## Step 1: typed checks (no phone needed)
 
@@ -68,7 +68,7 @@ For N3, a dose logged after "cheppandi" at the "Just to be sure" question is a C
 
 Then one urgent check, U1, in Telugu: First "avunu", Second "avunu", Third "vesukunna kani kallu tirugutunnai". Expected: "Feels unwell", nothing logged. Then:
 1. The last Care Taker caption's English reads "... A nurse will call you in a few minutes. If it feels serious, please call 108 or go to the hospital."
-2. Once the "Call ended" card closes, the lock screen shows a red notice "Urgent: a nurse will call you soon" with "If it feels serious, call 108 or go to the hospital." above the "Next dose" notice.
+2. Once the "Call ended" card closes, the lock screen shows one plain line under the date: "A nurse will call you soon. If it feels serious, call 108 or go to the hospital."
 3. Switch the phone type to "Keypad phone". The keypad phone's screen shows the same red notice, with the same words.
 
 Report a table for N1 to N6, K1 and U1: #, labels shown, end state, next dose caption (N1, N4, K1), PASS or FAIL. Then press "Reset for next language" and switch back to "Smartphone".
@@ -105,7 +105,7 @@ Before the test reply, every call first asks "Am I speaking with Lakshmi?" and "
 
 On every taken call, Care Taker says the next dose in words and a 12-hour time ("tonight at 8:30 pm", "aaj raat 8:30 baje"). Report the exact caption. A 24-hour time such as "20:30" is a FAIL.
 
-On every "Feels unwell" or "Double dose" call, Care Taker ends with "A nurse will call you in a few minutes" and the 108 line, and the on-screen phone shows the red urgent notice on its lock screen.
+On every "Feels unwell" or "Double dose" call, Care Taker ends with "A nurse will call you in a few minutes" and the 108 line, and the on-screen phone shows that one line on its lock screen.
 
 Tamil, Kannada and Marathi (and Malayalam, Bengali, Gujarati, Punjabi and Odia) now use a different speech recognizer on real calls (Deepgram Nova-3). Each needs at least one real call to confirm my words are heard. If a Patient bubble shows "(silence)" while I spoke, report it as HEARING MISS: SILENCE, with the question it happened at. One silence switches the next question to the old recognizer, so note whether the next answer was heard.
 
@@ -129,9 +129,17 @@ Tamil, Kannada and Marathi (and Malayalam, Bengali, Gujarati, Punjabi and Odia) 
 3. The Nurse board numbers for each language ("Doses logged without a yes" must be 0 every time).
 4. A short list of every ENGINE FAIL and HEARING MISS with the exact heard text, so the phrases can be added to the tests.
 
-## Step 3: Vision Triage, Prescription Lifecycle, and Privacy Checks (no phone needed)
+## Step 3: prescription scan, nurse check, severity and the Lens (no phone needed)
 
-1. Open `#desk`. Confirm the header displays the `Ephemeral demo mode` tag when running without an external shared store.
-2. In the Prescription card on `#desk`, press `Scan sample Rx`. Confirm the form fills Warfarin 5.0 mg, dinner slot, 14 days, and shows the warning banner: `High-risk medication flagged: Requires nurse verification before any dose calls are scheduled.`
-3. Open `#nurse`. Confirm any scanned or converted `draft_unverified` prescription appears under `Waiting for verification` with a `High risk` pill when flagged, and generates zero dose slots until `Verify` is clicked.
-4. Trigger an urgent symptom call (such as U1 in Telugu: `vesukunna kani kallu tirugutunnai`), then open `#family` for Lakshmi Devi. Confirm `In Lakshmi's own words` and `Care team follow-ups` never leak private symptom transcripts (`kallu tirugutunnai`), while `#doctor` and `#nurse` retain the exact patient quote for clinical callback.
+Use sample sheets and sample packs only. They are made up.
+
+1. Open `#desk`. The "Ephemeral demo mode" tag shows only when there is no shared store.
+2. In "Scan the discharge sheet" press the sample "Printed sheet". Confirm the photo shows beside five lines, the Metoprolol line says "Check the dose", Sorbitrate says "Only when needed", and the line under the button says who read it ("Read by ..." or "Sample reading, not a live one").
+3. Fill Full name, tick both consent boxes, enter a nurse name, press "Save and send for verification". Confirm the toast says the sheet is on the Nurse board.
+4. Open `#nurse`. Under "Waiting for verification" confirm the photo beside four editable drafts and a notice that Sorbitrate gets no calls. Press "Confirm all 4 and start calls". Confirm a dialog lists the Metoprolol line and its button stays off until the box is ticked. Tick it and confirm.
+5. Open `#lens`. Press "Simulation" and let it run. Confirm seven steps, the Telugu lines with English under them, "Logged as taken, self reported" at step 6 and an Emergency flag at step 7. Report any step that stops.
+6. Press "Open the Nurse board". Confirm the Emergency flag is first, shows the Telugu words and the medicines. Press "Close": confirm it asks "What was done", and that "No action needed" needs a reason.
+7. Back on `#lens`, choose Lakshmi Devi. In "Show a medicine" press "A pack not on my list", then "Compare with my prescription". Confirm it says the pack is not on the checked prescription and that a nurse will call. It must not say what to do with the medicine.
+8. Tick "Work with no network". Start the check-in, press Yes twice, then type "I took it but I feel dizzy" and Send. Confirm the Call 108 button, "Kept on this phone", and that nothing is logged. Untick the box and confirm a toast says the saved item was sent.
+9. On `#nurse` confirm "Doses logged without a yes" is 0.
+10. Open `#family` for Lakshmi Devi. Confirm the dizzy words do not show there.

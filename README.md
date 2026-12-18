@@ -50,6 +50,7 @@ npm start        # http://localhost:3000
 npm run dev      # watch mode
 npm test         # unit, acceptance and HTTP API tests
 npm run check    # syntax, pure-JS deps, env vars, secrets, dashes, design tokens, line count and tests
+npm run analyze -- photo.jpg   # read one photo or PDF with the app's reader and print every step
 ```
 
 ## Product website, interactive tour, mobile app, and role screens
@@ -69,6 +70,19 @@ Open `http://localhost:3000` to explore both the public product website and the 
 3. **Patient phone (`#phone`):** Keypad-phone simulator with **Answer**, **Decline**, keys **1** (Taken), **2** (Later), **3** (Nurse), and **9** (Stop calls, also bound to physical keyboard keys `1`, `2`, `3`, `9`), mic level meter, live transcript, `"Heard: {words} -> {intent}"`, the read-back confirmation chip (`Waiting for your yes` -> `Taken` with drawn checkmark and soft chime), and **Next slot** to ring the next dose now. The clock is the time now in India (set `CLOCK_MODE=simulated` for the old 8:55 am demo clock); a patient who says "call me in 5 minutes" is called back by itself at that time while any Care Taker page is open.
 4. **Family (`#family`):** Top-of-page today headline (`"{Name}'s doses today: {confirmed} of {due} confirmed, last at {h:mm am/pm} IST."`), **Print or save this week** button (`@media print`), read-only 7-day dose record, and weekly summary built from the patient's own spoken words, visible only when **Share with family** is enabled on the patient record.
 5. **Doctor (`#doctor`):** Course completion table sorted by clinical need (stopped early first, then lowest confirmed share) with the patient's latest spoken quote inline, **Print or save this week** button, devices and vitals with customizable alert ranges, and flags with the patient's exact words quoted for the next clinical review.
+
+## Prescription scan, medicine packs, reports and the Lens
+
+Added for Vision Hack (Lenskart and GrowthX, 19 December 2026). The full account is in [docs/VISION_HACK_HANDOFF.md](docs/VISION_HACK_HANDOFF.md); what real sheets and packs taught the reader is in [docs/REAL_WORLD_CASES.md](docs/REAL_WORLD_CASES.md).
+
+- **Reading a sheet**: photograph up to four pages. Sarvam OCR reads the text; Gemini and ChatGPT each read the photo by the same fixed steps, and their two readings are compared line by line. Every line gets a score from 0 to 100 (Clear, Check, Hard to read) with its reasons, and the whole sheet is checked: the wrong person's name, an old date, a missing page, a medicine twice. Nothing is invented: a line with no time of day or no number of days stays that way until a nurse fills it in.
+- **The hospital on the prescription**: the letterhead is read with the sheet. Calls for those medicines say they are from that hospital.
+- **Nurse board**: the photo beside editable drafts. Unclear and high-risk lines, and every line a patient sent from home, need a tick before calls start. Flags sort Emergency, Urgent, Soon, Routine and close only with what was done.
+- **Medicine packs**: a strip, box or bottle held up to the camera, whole, used, cut or torn, one or several. Only the printed words are read. A close relative of a medicine on the sheet (Telma H for Telma) is never passed as a match. The expiry date is checked against today.
+- **Reports and the visit pack**: a lab report (PDF or photo) is kept with the patient, its results copied as printed and marked only against the range the lab printed. The Doctor screen puts one patient on one page: checked medicines, the week, readings and reports.
+- **Lens** (`/lens`): the phone camera and microphone stand in for smart glasses. A hands-free dose check-in, a medicine check, a new prescription, reports and a question for the nurse, all recorded as self reported. It keeps working with no network.
+- **Simulation**: the button on the Lens screen plays the whole loop on a made-up patient.
+- **Try the reader from a terminal**: `npm run analyze -- photo.jpg` reads one photo or PDF with the same reader and prints every step. `npm run analyze -- --sample neuro` needs no key.
 
 ## Health devices
 
@@ -133,6 +147,15 @@ Patient -> Prescription -> DoseSlot -> Call -> DoseLog -> Flags / Reports
 | `GET /api/calls`, `POST /api/calls/:id/answer`, `decline`, `reply`, `key` | Call state machine turns |
 | `GET /api/flags`, `POST /api/flags/:id/close` | Sorted care-team flags and nurse callback closure |
 | `GET /api/report/:patientId`, `GET /api/measures`, `GET /api/misheard` | Family/Doctor reports, KPI tiles, and unclear reply log |
+| `POST /api/prescriptions/scan/preview`, `POST /api/prescriptions/scan` | Read a photographed sheet (nothing saved), then save it as `draft_unverified` prescriptions, one per medicine with set times |
+| `POST /api/prescriptions/:id/cancel`, `POST /api/prescriptions/:id/convert` | Stop a course, or copy it to a new draft for the nurse |
+| `GET /api/scans/:id`, `PATCH /api/scans/:id`, `POST /api/scans/:id/check` | The photo of a sheet and what was read from it, until the last line is checked; correct the hospital or doctor read off it; check a sheet that has no line with set times |
+| `POST /api/documents`, `GET /api/documents/:id`, `GET /api/documents/:id/file`, `DELETE /api/documents/:id` | Keep a report with a patient, open what was read from it, open the file itself, remove it |
+| `GET /api/visit/:patientId` | One patient on one page for the doctor: checked medicines, the week, readings and reports |
+| `GET /api/flags/outcomes`, `GET /api/selfreports` | What a flag can be closed with, and what patients reported on the Lens |
+| `GET /api/lens/pack/:patientId` | What the phone keeps for a patient: medicines, today's doses, the questions, emergency words |
+| `POST /api/lens/checkin`, `POST /api/lens/strip`, `POST /api/lens/sync` | A dose check-in on the Lens, a pack compared with the prescription, and answers kept with no network |
+| `POST /api/lens/sim/start`, `POST /api/lens/sim/clear` | The made-up patient for the Lens simulation |
 | `POST /api/reset` | Restore seeded sample data in `data/db.json` |
 
 ## Languages and review status
@@ -179,6 +202,13 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 | `DESK_PHONE` | unset | Phone number every patient gets by default (the desk fills it in; Reset gives it to the sample patients). Set it in the host's settings, never in the code |
 | `GOOGLE_SITE_VERIFICATION` | unset | Google Search Console HTML tag token. When set, the pages carry the verification meta tag |
 | `PUBLIC_URL` | unset | Public HTTPS URL of this server for Twilio speech/DTMF webhooks |
+| `GEMINI_API_KEY`, `OPENAI_API_KEY` | unset | Optional. Read a photographed sheet, pack or report, and long replies on a call. With both set, a sheet is read by both and the readings compared. `Gemini_api_key` and `Chatgpt_api_key` are read as the same keys |
+| `GEMINI_VISION_MODEL`, `OPENAI_VISION_MODEL` | unset | The model each reader asks first for photos. Unset, a short list of names known to read images is tried in turn (then `GEMINI_MODEL` or `OPENAI_MODEL`), and the one that answers is remembered |
+| `GEMINI_VISION_THINKING` | `low` | How long Gemini thinks before answering a photo: `minimal`, `low`, `medium`, `high`, or `default` to leave it to the model |
+| `VISION_FIRST` | `gemini` | Which reader is asked first: `gemini` or `chatgpt` |
+| `VISION_SECOND_OPINION` | unset | `always` or `never` asks the second reader for every kind of photo; unset follows the table in `server/vision/models.js` (always for a sheet, when unsure for a pack, never for a report) |
+| `VISION_OCR_MS`, `VISION_TIMEOUT_MS`, `VISION_TOTAL_MS`, `VISION_REPORT_MS` | `4000`, `12000`, `30000`, `55000` | Time limits: the Sarvam OCR step, each model for one pack (twice that for a sheet, four times for a report), all steps for a sheet or pack, and all steps for a report |
+| `DOCUMENT_DAYS` | `180` | How long a kept report stays in the shared store |
 | `LLM_API_KEY` | unset | Optional API key to suggest an intent label on the Nurse board Misheard list |
 | `LLM_MODEL` | `claude-haiku-5-5` | Model name used by the optional misheard-intent helper |
 | `LLM_API_URL` | `https://api.anthropic.com/v1/messages` | Endpoint for the optional misheard-intent helper |
@@ -199,6 +229,7 @@ Care Taker starts and runs the full demo flow with **no `.env` file and no API k
 - Submission checklist: `docs/SUBMISSION_CHECKLIST.md`
 - Legal open questions: `docs/LEGAL_NOTES.md`
 - Implementation decisions: `docs/DECISIONS.md`
+- Vision Hack build, what changed and what is open: `docs/VISION_HACK_HANDOFF.md`; the people and the journey: `docs/USER_JOURNEY.md`; real sheets, packs and reports: `docs/REAL_WORLD_CASES.md`
 - Prototype notices (also linked in the app footer): `/terms.html`, `/privacy.html`, `/disclaimer.html`, `/voice-data.html`
 
 ## License

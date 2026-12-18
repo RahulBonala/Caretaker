@@ -20,12 +20,25 @@ const llm = require('./adapters/llm');
 const vision = require('./adapters/vision');
 const twilio = require('./adapters/twilio');
 const phoneVoice = require('./adapters/phone-voice');
+const S = require('./scans');
+const { lensDone } = require('./lensflow');
+const sheetRoutes = require('./routes/sheets');
+const lensRoutes = require('./routes/lens');
+const documentRoutes = require('./routes/documents');
 
 const VALID_SLOTS = T.SLOT_ORDER;
 
 function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // A file is always taken as the type the server says it is, never guessed from its bytes: a report
+  // or a photo someone uploaded can then never run as a page.
+  app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
+  // Photos and documents are larger than every other request. A photo is made small in the browser
+  // first; a sheet may have four pages and a report is a PDF, so those routes take up to 4.4 MB
+  // (a hosted function accepts 4.5 MB in one request).
+  app.use(['/api/prescriptions/scan', '/api/documents'], express.json({ limit: '4400kb' }));
+  app.use(['/api/lens/sync', '/api/lens/strip'], express.json({ limit: '2mb' }));
   app.use(express.json({ limit: '200kb' }));
   // The raw form body is kept for Twilio's signature check (see phone-voice.js).
   app.use(express.urlencoded({ extended: false, verify: (req, res, buf) => { if (req.url.startsWith('/api/twilio/')) req.rawBody = buf.toString('utf8'); } }));
@@ -92,9 +105,13 @@ function createApp() {
 
   // Wraps a mutating handler: run, save, reply. Errors become 400 (or 503 for "key not set").
   // In shared mode, if another request saved first, the change runs again on the fresh state.
+  // A change may run again if another instance saved first, so a handler never deletes a photo
+  // or a document itself: it lists the keys in req.dropPhotos and req.dropDocs, and they are
+  // deleted once the change is saved.
   const act = (fn) => async (req, res) => {
     try {
-      const out = await store.change(() => fn(req, db()));
+      const out = await store.change(() => { req.dropPhotos = []; req.dropDocs = []; return fn(req, db()); });
+      await Promise.all([...(req.dropPhotos || []).map((key) => store.delPhoto(key)), ...(req.dropDocs || []).map((key) => store.delDoc(key))]);
       res.json(out);
     } catch (err) {
       const status = err.status || (err instanceof store.StoreConflict ? 409 : err instanceof flow.FlowError || err instanceof H.HealthError || err.userError ? 400 : 500);
@@ -150,19 +167,22 @@ function createApp() {
   });
   app.post('/api/patients', act((req, d) => {
     const b = req.body || {};
-    const name = String(b.name || '').trim();
+    // Typed words are kept as words, at a length a screen can show.
+    const text = (v, max) => String(v === null || v === undefined || typeof v === 'object' ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+    const name = text(b.name, 80);
     if (!name) throw bad('Name is required');
     if (!lang.codes().includes(b.lang)) throw bad('Choose a language');
     const consent = b.consent || {};
     if (!consent.calls || !consent.stopInfo) throw bad('Both consent boxes must be ticked');
-    const recordedBy = String(consent.recordedBy || '').trim();
+    const recordedBy = text(consent.recordedBy, 60);
     if (!recordedBy) throw bad('Enter the name of the nurse recording consent');
+    const age = Math.round(Number(b.age));
+    const family = b.family && typeof b.family === 'object' ? b.family : {};
     const p = {
-      id: M.nextId(d, 'pat'), name, age: Number(b.age) || null, lang: b.lang,
-      phoneType: b.phoneType === 'smart' ? 'smart' : 'keypad', phone: String(b.phone || '').trim(),
-      notes: String(b.notes || '').trim(), shareWithFamily: !!b.shareWithFamily,
-      family: { name: String((b.family && b.family.name) || '').trim(), relation: String((b.family && b.family.relation) || '').trim(),
-        phone: String((b.family && b.family.phone) || '').trim(), note: '' },
+      id: M.nextId(d, 'pat'), name, age: age > 0 && age <= 120 ? age : null, lang: b.lang,
+      phoneType: b.phoneType === 'smart' ? 'smart' : 'keypad', phone: text(b.phone, 24),
+      notes: text(b.notes, 400), shareWithFamily: !!b.shareWithFamily,
+      family: { name: text(family.name, 60), relation: text(family.relation, 40), phone: text(family.phone, 24), note: '' },
       consent: { calls: true, stopInfo: true, language: b.lang, recordedBy, at: d.clock },
       verified: false, callsStopped: false, createdAt: d.clock,
     };
@@ -196,7 +216,7 @@ function createApp() {
           ref: item.timeRef,
           minutes: minMatch ? Number(minMatch[1]) : 30,
           medicine: rx ? rx.medicine : '',
-          hospital: p.hospital || lang.script.hospital,
+          hospital: M.hospitalFor(p, rx),
           day: item.en && /tomorrow/.test(item.en) ? lang.script.days.tomorrow : lang.script.days.today,
           ...(flow.tabletVars(rx) || {}),
           count: rx ? Number(rx.tablets) || 1 : 1,
@@ -290,71 +310,8 @@ function createApp() {
     d.prescriptions.push(rx);
     return rx;
   }));
-  // Scan a prescription image or text using the env-gated vision adapter (with deterministic fixture fallback).
-  // Always creates a draft_unverified prescription requiring nurse confirmation before any calls run.
-  app.post('/api/prescriptions/scan', async (req, res, next) => {
-    const b = req.body || {};
-    try {
-      req.scanResult = await vision.scanPrescription({ image: b.image, text: b.text, fixture: b.fixture });
-      next();
-    } catch (err) {
-      next(err);
-    }
-  }, act((req, d) => {
-    const b = req.body || {};
-    const p = b.patientId ? M.patient(d, b.patientId) : d.patients[0];
-    if (!p) throw bad('Patient not found');
-    const scanResult = req.scanResult || { mode: 'fixture', provider: 'deterministic-fixture', items: [], high_risk_flag: false, needs_review: true };
-    const item0 = scanResult.items[0] || vision.normalizeVisionItem({
-      drug_name: b.medicine || 'Amoxiclav',
-      raw_text: b.text || `${b.medicine || 'Amoxiclav'} ${b.dose || '625 mg'}`,
-      strength: '625',
-      unit: 'mg',
-      duration_days: Number(b.days) || 5,
-    });
-    const medicine = String(b.medicine || item0.drug_name || 'Amoxiclav').trim();
-    const dose = String(b.dose || (item0.strength ? `${item0.strength} ${item0.unit || 'mg'}`.trim() : '625 mg')).trim();
-    const rawSlots = Array.isArray(b.slots) && b.slots.length ? b.slots : vision.slotsFromItem(item0);
-    const slots = rawSlots.filter((s) => VALID_SLOTS.includes(s));
-    const finalSlots = slots.length ? slots : ['breakfast', 'dinner'];
-    const days = Math.max(1, Math.min(365, Math.round(Number(b.days || item0.duration_days || 5))));
-    const relation = b.relation === 'before' || item0.meal_timing === 'before' ? 'before' : 'after';
-    const highRiskReason = item0.high_risk_reason || (scanResult.items.find((x) => x.high_risk_reason) || {}).high_risk_reason || null;
-    const rx = {
-      id: M.nextId(d, 'rx'),
-      patientId: p.id,
-      medicine,
-      dose,
-      slots: finalSlots,
-      days,
-      relation,
-      startDate: T.dateOf(d.clock),
-      verified: false,
-      status: 'draft_unverified',
-      source: 'vision_scan',
-      scanImage: b.image ? String(b.image).slice(0, 50000) : null,
-      scannedAt: d.clock,
-      visionMode: scanResult.mode,
-      visionProvider: scanResult.provider,
-      visionItems: scanResult.items,
-      confidence: item0.confidence,
-      highRiskFlag: Boolean(scanResult.high_risk_flag || item0.high_risk_flag),
-      highRiskReason,
-      needsReview: Boolean(scanResult.needs_review || item0.needs_review),
-      createdAt: d.clock,
-    };
-    d.prescriptions.push(rx);
-    return {
-      ...rx,
-      prescription: rx,
-      items: scanResult.items,
-      mode: scanResult.mode,
-      provider: scanResult.provider,
-      high_risk_flag: rx.highRiskFlag,
-      high_risk_reason: rx.highRiskReason,
-      needs_review: rx.needsReview,
-    };
-  }));
+  // Reading a prescription sheet from a photo: see routes/sheets.js.
+  sheetRoutes(app, { act, bad, db });
   // Cancel a prescription and wipe all future pending or postponed dose slots.
   app.post('/api/prescriptions/:id/cancel', act((req, d) => {
     const rx = M.rxOf(d, req.params.id);
@@ -371,6 +328,7 @@ function createApp() {
         wipedSlots += 1;
       }
     }
+    S.retireScan(d, req, rx);
     return { ...courseStats(d, rx), id: rx.id, status: 'cancelled', cancelledAt: rx.cancelledAt, wipedSlots, prescription: rx };
   }));
   // Convert/clone an existing prescription into a new draft_unverified prescription requiring nurse confirmation.
@@ -430,6 +388,54 @@ function createApp() {
     const rxs = byRx ? [byRx] : d.prescriptions.filter((r) => r.patientId === p.id && r.status !== 'cancelled');
     if (!rxs.length) throw bad('Add a prescription before verifying');
     const nurse = String((req.body && req.body.nurse) || 'Nurse on duty');
+    // A nurse may correct a draft against the sheet while checking it. Every change is kept.
+    const edits = byRx && req.body && req.body.edits;
+    if (edits && typeof edits === 'object' && (!byRx.verified || byRx.status === 'draft_unverified')) {
+      const next = {};
+      if (edits.medicine !== undefined) { next.medicine = String(edits.medicine).trim(); if (!next.medicine) throw bad('Enter the medicine name'); }
+      if (edits.dose !== undefined) next.dose = String(edits.dose).trim();
+      if (edits.slots !== undefined) {
+        next.slots = VALID_SLOTS.filter((x) => Array.isArray(edits.slots) && edits.slots.includes(x));
+        if (!next.slots.length) throw bad('Choose at least one meal slot');
+      }
+      if (edits.days !== undefined) {
+        next.days = Math.round(Number(edits.days));
+        if (!(next.days >= 1 && next.days <= 365)) throw bad('Days must be from 1 to 365');
+      }
+      if (edits.relation !== undefined) next.relation = edits.relation === 'before' ? 'before' : 'after';
+      for (const [field, to] of Object.entries(next)) {
+        // Days the sheet did not give were never a value: entering them is a change from nothing.
+        const from = field === 'days' && byRx.daysNeeded ? null : byRx[field] ?? null;
+        if (JSON.stringify(from) === JSON.stringify(to)) continue;
+        (byRx.audit = byRx.audit || []).push({ at: d.clock, by: nurse, field, from, to });
+        byRx[field] = to;
+      }
+      if (next.days !== undefined) byRx.daysNeeded = false;
+    }
+    // A scanned line that was hard to read, or a high-risk medicine, starts calls only after the
+    // nurse says it was checked against the photo. This is the human in the loop, kept by the server.
+    // So does every line of a sheet a patient photographed at home: nobody at the hospital has seen
+    // that paper, and its reading came back through the patient's own phone.
+    const mustCheck = (rx) => !!rx.scanId && rx.status === 'draft_unverified' && ((rx.unclear || []).length > 0 || rx.highRiskFlag || S.FROM_PATIENT.includes(rx.source)
+      || (rx.confidence !== null && rx.confidence !== undefined && Number(rx.confidence) < 0.85));
+    const acked = !!(req.body && req.body.ack === true);
+    const starting = rxs.filter((rx) => !rx.verified || rx.status === 'draft_unverified');
+    // A line read with no time of day has no slots: the nurse chooses them, the app never guesses.
+    const noTimes = starting.find((rx) => !(rx.slots || []).length);
+    if (noTimes) throw bad(`Choose the times of day for ${noTimes.medicine} first: the sheet does not say them`);
+    const noDays = starting.find((rx) => rx.daysNeeded);
+    if (noDays) throw bad(`Enter the number of days for ${noDays.medicine} first: the sheet does not say`);
+    if (starting.some((rx) => mustCheck(rx)) && !acked) throw bad('Tick each unclear or high-risk line as checked against the photo first');
+    // A doubt about the whole sheet (another person's name on it, an old date) is settled once, by a nurse.
+    const sheets = [...new Set(starting.map((rx) => rx.scanId).filter(Boolean))].map((id) => S.scanOf(d, id)).filter(Boolean);
+    const doubted = sheets.filter((scan) => (scan.warnings || []).some((w) => w.level === 'stop') && !scan.confirmed);
+    if (doubted.length && !(req.body && req.body.ackSheet === true)) throw bad(`${doubted[0].warnings.find((w) => w.level === 'stop').text} Tick the box to say you checked this.`);
+    for (const scan of doubted) scan.confirmed = { by: nurse, at: d.clock };
+    for (const rx of starting) if (mustCheck(rx)) rx.checked = { by: nurse, at: d.clock, fields: rx.unclear || [], highRisk: !!rx.highRiskFlag };
+    // The hospital on the newest checked sheet becomes the patient's hospital; each medicine keeps
+    // the hospital of its own sheet, and that is the name its calls use (see M.hospitalFor).
+    const named = starting.filter((rx) => rx.hospital).pop();
+    if (named) Object.assign(p, { hospital: named.hospital, hospitalLatin: named.hospitalLatin || null, hospitalFrom: named.scanId || null });
     p.verified = true;
     p.verifiedAt = d.clock;
     p.verifiedBy = nurse;
@@ -458,6 +464,7 @@ function createApp() {
         M.generateSlots(d, rx);
         // Slots already in the past on the first day are not called.
         for (const s of d.slots) if (s.prescriptionId === rx.id && s.due < d.clock) s.status = 'cancelled';
+        S.retireScan(d, req, rx);
       }
     }
     const view = patientView(d, p);
@@ -522,8 +529,11 @@ function createApp() {
     next();
   }, act((req, d) => {
     const b = req.body || {};
-    return flow.reply(d, call(d, req.params.id), { text: String(b.text || ''), confidence: typeof b.confidence === 'number' ? b.confidence : undefined,
+    const c = call(d, req.params.id);
+    const out = flow.reply(d, c, { text: String(b.text || ''), confidence: typeof b.confidence === 'number' ? b.confidence : undefined,
       silence: !!b.silence, live: b.live === true, via: b.via === 'typed' ? 'typed' : 'voice', understood: req.understood });
+    lensDone(d, c);
+    return out;
   }));
   app.post('/api/calls/:id/key', act((req, d) => flow.key(d, call(d, req.params.id), (req.body || {}).key ?? null)));
   // End on the page's phone: a simulated call hangs up here; a real call is ended through Twilio.
@@ -547,7 +557,9 @@ function createApp() {
       flow.phoneEnded(d, c, { status: c.answered ? 'completed' : 'canceled' });
       return c;
     }
-    return flow.hangUp(d, c);
+    const out = flow.hangUp(d, c);
+    lensDone(d, c);
+    return out;
   }));
 
   // ---- flags, misheard, reports
@@ -555,15 +567,30 @@ function createApp() {
     let list = db().flags;
     if (req.query.status) list = list.filter((f) => f.status === req.query.status);
     if (req.query.patientId) list = list.filter((f) => f.patientId === req.query.patientId);
-    res.json(M.sortFlags(list).map((f) => ({ ...f, label: M.FLAG_LABELS[f.type], patientName: (M.patient(db(), f.patientId) || {}).name })));
+    // Each flag carries the medicines the patient is on, so the nurse does not have to look them up.
+    const meds = (pid) => db().prescriptions.filter((r) => r.patientId === pid && r.verified && r.status !== 'cancelled' && r.status !== 'converted')
+      .map((r) => `${r.medicine}${r.dose ? ` ${r.dose}` : ''}`);
+    res.json(M.sortFlags(list).map((f) => ({ ...f, label: M.FLAG_LABELS[f.type], severityLabel: M.SEVERITY_LABELS[f.severity] || null,
+      medicines: meds(f.patientId), patientName: (M.patient(db(), f.patientId) || {}).name })));
   });
+  app.get('/api/flags/outcomes', (req, res) => res.json(M.FLAG_OUTCOMES));
   app.post('/api/flags/:id/close', act((req, d) => {
     const f = d.flags.find((x) => x.id === req.params.id);
     if (!f) throw bad('Flag not found');
+    // Closing a flag records what the nurse did. "No action needed" has to say why.
+    const b = req.body || {};
+    const outcome = b.outcome === undefined ? 'called_patient' : String(b.outcome);
+    if (!M.FLAG_OUTCOMES[outcome]) throw bad('Choose what was done before closing');
+    const reason = String(b.reason || '').trim();
+    if (outcome === 'no_action_needed' && !reason) throw bad('Say why no action is needed');
     f.status = 'closed';
     f.closedAt = d.clock;
-    f.closedBy = String((req.body && req.body.nurse) || 'Nurse on duty');
-    f.note = String((req.body && req.body.note) || 'Called back');
+    f.closedBy = String(b.nurse || 'Nurse on duty');
+    f.outcome = outcome;
+    f.outcomeReason = reason || null;
+    f.note = String(b.note || (b.outcome === undefined ? 'Called back' : M.FLAG_OUTCOMES[outcome]));
+    (f.audit = f.audit || []).push({ at: d.clock, by: f.closedBy, action: 'closed', outcome, reason: f.outcomeReason });
+    S.dropPhotos(d, req, f.scanId && S.scanOf(d, f.scanId));
     return f;
   }));
   app.get('/api/misheard', (req, res) => res.json([...db().misheard].reverse().map((m) => ({ ...m, patientName: (M.patient(db(), m.patientId) || {}).name }))));
@@ -846,11 +873,31 @@ function createApp() {
   });
   app.put('/api/ranges/:patientId', act((req, d) => H.setRanges(d, req.params.patientId, req.body || {}, (req.body || {}).doctor)));
 
-  app.post('/api/reset', act(() => { store.reset(); return { ok: true }; }));
+  // ---- lens (the phone camera standing in for smart glasses) and documents kept with a patient
+  lensRoutes(app, { act, bad, db });
+  documentRoutes(app, { act, bad, db });
+
+  // Starting again deletes every kept photo and document with the state they belonged to.
+  app.post('/api/reset', act((req, d) => {
+    for (const scan of d.scans || []) req.dropPhotos.push(...S.keysOf(scan));
+    for (const doc of d.documents || []) req.dropDocs.push(...[doc.blobKey, doc.rowsKey].filter(Boolean));
+    store.reset();
+    return { ok: true };
+  }));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
   // Any other unknown address gets a real page, with the banner and the legal links.
   app.use((req, res) => res.status(404).sendFile(path.join(__dirname, '..', 'public', '404.html')));
+  // What went wrong before a handler ran (a body too large, or not JSON) or was passed on by one.
+  // The caller gets plain words as JSON and never a stack trace; the detail goes to the log.
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    const status = Number(err.status || err.statusCode) || 500;
+    if (status >= 500) console.error(err);
+    if (res.headersSent) return;
+    const message = status === 413 ? 'That photo or file is too large to send. Use a smaller one.' : status >= 500 ? 'Something went wrong. Try again.' : 'The request could not be read.';
+    res.status(status).json({ error: message });
+  });
   return app;
 }
 

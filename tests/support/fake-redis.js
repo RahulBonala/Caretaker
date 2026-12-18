@@ -10,6 +10,7 @@ function fakeRedis(token) {
       case 'GET': return data.has(a[0]) ? data.get(a[0]) : null;
       case 'MGET': return a.map((k) => (data.has(k) ? data.get(k) : null));
       case 'SET': data.set(a[0], String(a[1])); return 'OK';
+      case 'DEL': { let n = 0; for (const k of a) if (data.delete(k)) n += 1; return n; }
       case 'EVAL': {
         if (!String(a[0]).includes('caretaker-cas')) throw new Error('unknown script');
         const [, , kDb, kVer, expected, json] = a;

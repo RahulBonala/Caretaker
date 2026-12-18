@@ -41,7 +41,7 @@ let tick = null;            // the in-call timer
 let padOpen = false;        // the smartphone keypad is hidden until tapped
 let muted = false;
 let speaker = false;
-let missedNote = null;      // { at, text }: the lock screen's missed call notification
+let missedNote = null;      // what the lock screen says after a missed call, until the next call
 let summaryUntil = 0;       // the ended card shows until then
 let summaryTimer = 0;
 let capCount = -1;
@@ -160,7 +160,7 @@ export function mount(root) {
             <span class="ct-phone__homebar" aria-hidden="true"></span>`;
   el.innerHTML = `
   <div class="ct-phone-page">
-    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone" aria-busy="${bootKind ? 'false' : 'true'}"><p class="ct-phone-page__badge"><span class="ct-sample-badge">Sample data</span></p>${handset({ kind: bootKind || 'touch', id: 'ph', live: true, screen })}</div>
+    <div class="ct-phone-page__device" id="ph-device" aria-label="Patient's phone" aria-busy="${bootKind ? 'false' : 'true'}">${handset({ kind: bootKind || 'touch', id: 'ph', live: true, screen })}</div>
     <div class="ct-phone-page__side ct-stack">
         <div class="ct-stack"><div class="ct-row"><h1>Patient phone</h1><span id="ph-voice"></span></div><p class="muted">What the patient hears and says. Next slot rings the next dose now. Every key works, as on a real phone.</p><div id="ph-voicenote"></div><div id="ph-langnote"></div></div>
         <section class="ct-card">
@@ -480,7 +480,7 @@ function renderPhone() {
   const [lockClock, ampm = ''] = clockTime().split(' ');
   el.querySelector('#ph-lock-time').innerHTML = `${esc(lockClock)}<span class="ct-lock__ampm">${esc(ampm)}</span>`;
   el.querySelector('#ph-lock-date').textContent = clockDay();
-  paint(el.querySelector('#ph-notes'), lockNotes(p));
+  paint(el.querySelector('#ph-notes'), lockNotes());
 
   const sub = el.querySelector('#ph-sub');
   if (screenName === 'incoming') sub.textContent = cfg.maxRings > 1 ? `Ring ${call.rings} of ${cfg.maxRings}` : 'Incoming call';
@@ -615,7 +615,6 @@ function showSummary() {
   api('/api/patients').then((list) => { if (t === token && !langBusy && gen === writeGen) { patients = list; renderPhone(); } }).catch(() => {});
 }
 
-const medLabel = (rx) => (rx ? `${rx.medicine} ${rx.dose || ''}`.trim() : '');
 // As the call says it: "Tonight, 8:30 pm", "Tomorrow morning, 9:00 am" or "Mon, 9:00 am".
 const dayKey = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 const TODAY_PART = { morning: 'This morning', afternoon: 'This afternoon', evening: 'This evening', night: 'Tonight' };
@@ -627,26 +626,15 @@ export function whenLabel(iso, nowIso) {
   return `${day}, ${hm(iso)}`;
 }
 
-// A lock screen notification, as a phone shows it: app icon, app name and time, a bold title,
-// and one line of text.
-const notice = (kind, ic, app, title, body) => `<div class="ct-lock__note${kind}">
-  <div class="ct-lock__note-head"><span class="ct-lock__app">${ic}</span><span class="ct-lock__appname">${esc(app)}</span><span class="ct-lock__when">now</span></div>
-  <p class="ct-lock__note-title">${esc(title)}</p><p class="ct-lock__note-body">${esc(body)}</p></div>`;
-
-// Lock screen notifications: an urgent call, a missed call, then the next dose. The urgent one
-// says what the call said, on a smartphone and a keypad phone alike, until the next call.
-const URGENT_NOTE = ['Urgent: a nurse will call you soon', 'If it feels serious, call 108 or go to the hospital.'];
-function lockNotes(p) {
-  const notes = [];
-  if (call && call.status === 'ended' && call.outcome === 'urgent' && call.patientId === pid) notes.push(notice(' ct-lock__note--urgent', icon('alert'), 'Care Taker', ...URGENT_NOTE));
-  if (missedNote) notes.push(notice(' ct-lock__note--missed', icon('missed'), 'Phone', 'Missed call: Care Taker', missedNote));
-  if (p) {
-    const rx = p.prescriptions && p.prescriptions[0];
-    if (p.callsStopped) notes.push(notice('', icon('mark'), 'Care Taker', 'Calls stopped', 'Stopped at your request'));
-    else if (p.nextDue) notes.push(notice('', icon('mark'), 'Care Taker', medLabel(rx) ? `Next dose: ${medLabel(rx)}` : 'Next dose', whenLabel(p.nextDue, clockIso())));
-    else notes.push(notice('', icon('mark'), 'Care Taker', 'Course complete', 'No doses left in this course'));
-  }
-  return notes.join('');
+// The lock screen shows the time and the date, and nothing else while all is well. After a call
+// that needs a nurse, or a missed call, one plain line under the date says so until the next call,
+// on a smartphone and a keypad phone alike.
+const URGENT_NOTE = 'A nurse will call you soon. If it feels serious, call 108 or go to the hospital.';
+function lockNotes() {
+  const lines = [];
+  if (call && call.status === 'ended' && call.outcome === 'urgent' && call.patientId === pid) lines.push(`<p class="ct-lock__line ct-lock__line--urgent">${icon('alert')}<span>${esc(URGENT_NOTE)}</span></p>`);
+  if (missedNote) lines.push(`<p class="ct-lock__line">${icon('missed')}<span><strong>Missed call: Care Taker.</strong> ${esc(missedNote)}</span></p>`);
+  return lines.join('');
 }
 
 // In a call: the line Care Taker is saying now, with its English below.

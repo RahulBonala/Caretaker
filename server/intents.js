@@ -208,7 +208,7 @@ function saidInEnglish(text, code) {
   return r.english / (r.english + r.other) >= 0.75;
 }
 
-function parse(text, opts = {}) {
+function parseWords(text, opts = {}) {
   const first = parseOnce(text, opts);
   if (first.reason === 'low confidence' || first.reason === 'nothing heard') return first;
   // Read again with English words written back in English: "नो आई एम योर ब्रदर" is
@@ -320,7 +320,26 @@ function saysTwo(r, code) {
 
 // Deterministic clinical triage severity classification for patient replies and flags.
 // Never generates medical advice; only categorises urgency for nurse callback routing.
-const CRITICAL_SYMPTOM_RE = /\b(chest\s*pain|breath(?:ing|less)|shortness\s*of\s*breath|faint(?:ed|ing)?|unconscious|bleed(?:ing)?|blood|seizure|stroke|collapse|overdose|108|took\s*(?:three|four|3|4|5)\b|छाती\s*में\s*दर्द|सांस|बेहोश|खून|ఊపిరి|ఛాతీ\s*నొప్పి|స్పృహ|மூச்சு|நெஞ்சு\s*வலி|ಉಸಿರು|ಎದೆ\s*ನೋವು)/i;
+// Latin-script words are matched on word edges. Indian scripts are matched as written: a word
+// edge (\b) only knows Latin letters, so it must not be used around them.
+const CRITICAL_LATIN_RE = /\b(chest\s*pain|breath(?:ing|less)|shortness\s*of\s*breath|faint(?:ed|ing)?|unconscious|bleed(?:ing)?|blood|seizure|stroke|collapse|overdose|108|took\s*(?:three|four|3|4|5)\b|seene\s*(?:me|mein)\s*dard|chh?aa?ti\s*(?:me|mein)\s*dard|saans\s*(?:nahi|nahin|phool)|behosh|chh?aa?th?i\s*noppi|gunde\s*noppi|oopiri)/i;
+const CRITICAL_INDIC_RE = /(छाती\s*में\s*दर्द|सीने\s*में\s*दर्द|सांस|साँस|बेहोश|खून|ఊపిరి|ఛాతీ\s*నొప్పి|ఛాతి\s*నొప్పి|గుండె\s*నొప్పి|స్పృహ|மூச்சு|நெஞ்சு\s*வலி|ಉಸಿರು|ಎದೆ\s*ನೋವು)/;
+const CRITICAL_SYMPTOM_RE = { test: (text) => CRITICAL_LATIN_RE.test(text) || CRITICAL_INDIC_RE.test(text) || EMERGENCY_LATIN_RE.test(text) };
+
+// A few phrases mean "get a nurse now", whatever else was said and whichever language the
+// patient's record names. They win over a yes, a no and an unclear reply, so "yes, but I cannot
+// breathe" is never read as a plain yes. Said with "not" in front they still go to the nurse:
+// a needless call back is the safe mistake.
+const EMERGENCY_LATIN_RE = /\b(chest\s*pain|(?:can\s*not|cannot|can'?t|not\s*able\s*to|unable\s*to|hard\s*to|trouble|difficulty)\s*breath(?:e|ing)?|breathless|shortness\s*of\s*breath|faint(?:ed|ing)?|unconscious|seizure|collapsed?|bleeding|seene\s*(?:me|mein)\s*dard|chh?aa?ti\s*(?:me|mein)\s*dard|saans\s*(?:nahi|nahin|phool)|behosh|chh?aa?th?i\s*noppi|gunde\s*noppi|oopiri)/i;
+const EMERGENCY_INDIC_RE = /(छाती\s*में\s*दर्द|सीने\s*में\s*दर्द|सांस|साँस|बेहोश|ఊపిరి|ఛాతీ\s*నొప్పి|ఛాతి\s*నొప్పి|గుండె\s*నొప్పి|స్పృహ|மூச்சு|நெஞ்சு\s*வலி|ಉಸಿರು|ಎದೆ\s*ನೋವು)/;
+const ALREADY_URGENT = ['unwell', 'doubleDose', 'wrongMedicine', 'wantPerson'];
+function parse(text, opts = {}) {
+  const r = parseWords(text, opts);
+  if (r.reason === 'nothing heard' || ALREADY_URGENT.includes(r.intent)) return r;
+  const said = String(text || '');
+  if (!EMERGENCY_LATIN_RE.test(said) && !EMERGENCY_INDIC_RE.test(said)) return r;
+  return { ...r, intent: 'unwell', reason: 'emergency phrase', wasIntent: r.intent };
+}
 function classifySeverity(input = {}, opts = {}) {
   const isStr = typeof input === 'string';
   const text = isStr ? input : String(input.words || input.text || input.reason || '');

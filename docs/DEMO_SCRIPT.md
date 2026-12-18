@@ -69,7 +69,7 @@
 **On screen:**
 1. Open **Features -> Doctor** (`#doctor`).
 2. Point to **Course completion**: `Meena` (who stopped early) and `Arjun` (lowest confirmed share) sort above `Lakshmi Devi`, with each patient's latest spoken quote shown directly under their row.
-3. Point to **Print or save this week**, **Devices and vitals** with customizable alert ranges, and the footer notice (`Sample data. Not medical advice.`).
+3. Point to **Print or save this week**, the **Visit pack** for one patient, and **Devices and vitals** with customizable alert ranges. The notice (`Sample data. Not medical advice.`) is on the landing page and on every printed page.
 
 **Narration:**
 > "On the Doctor screen, courses sort automatically by clinical need: patients who stopped early appear first, with their latest spoken words right underneath and a one-click print view for the review visit. Care Taker starts in one `docker compose up` with zero API keys, works across eleven languages by voice or keypad, and never logs a dose without the patient's yes."

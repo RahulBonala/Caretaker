@@ -21,6 +21,8 @@ const SCREENS = {
     desc: 'A read-only Care Taker view for family members: the dose record and what the patient said, in the patient\'s own words.' },
   doctor: { title: 'Doctor', h1: 'Doctor',
     desc: 'The Care Taker doctor review: course completion and what patients said about their medicines, ready for the next review.' },
+  lens: { title: 'Lens: phone camera and hands-free check-in', h1: 'Lens',
+    desc: 'The phone camera stands in for smart glasses: scan a prescription, show a medicine pack and answer the dose call hands-free. A nurse checks it all.' },
   devices: { title: 'Health devices', h1: 'Health devices',
     desc: 'Blood pressure, sugar, steps, calories, heart rate and sleep from connected devices, shown next to the Care Taker dose record.' },
 };

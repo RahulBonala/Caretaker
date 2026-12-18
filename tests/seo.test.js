@@ -51,7 +51,7 @@ test('robots.txt and the sitemap are served and list only real pages', async () 
   assert.match(await robots.text(), /Sitemap: https:\/\/caretaker-seven\.vercel\.app\/sitemap\.xml/);
   const map = await (await fetch(`${base}/sitemap.xml`)).text();
   const locs = [...map.matchAll(/<loc>https:\/\/caretaker-seven\.vercel\.app([^<]*)<\/loc>/g)].map((m) => m[1]);
-  assert.deepEqual(locs, ['/', '/tour', '/phone', '/nurse', '/desk', '/family', '/doctor', '/devices', '/mobile', '/privacy.html', '/terms.html', '/disclaimer.html', '/voice-data.html']);
+  assert.deepEqual(locs, ['/', '/tour', '/phone', '/nurse', '/desk', '/family', '/doctor', '/devices', '/lens', '/mobile', '/privacy.html', '/terms.html', '/disclaimer.html', '/voice-data.html']);
   for (const loc of locs) assert.equal((await fetch(base + loc)).status, 200, `${loc} is served`);
 });
 

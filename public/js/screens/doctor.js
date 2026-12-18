@@ -1,5 +1,5 @@
 // Doctor: course completion for every patient and every flag with the patient's own words.
-import { api, fillSelect, esc, toast, icon, config, empty, skeleton, errorBox, progress, flagStatus, when, langTag, paint } from '../lib.js';
+import { api, fillSelect, esc, toast, icon, config, empty, skeleton, errorBox, progress, flagStatus, when, langTag, paint, busy, status, severityStatus, SLOT_LABEL, dateLong, dayName, reportLine, reportedBy, reportSummary, resultsTable } from '../lib.js';
 
 let el;
 let cfg;
@@ -8,9 +8,15 @@ let failCount = 0;
 let prevCourses = null;
 let prevVitals = null;
 let prevFlags = null;
+// The visit pack: one patient, everything for the next visit. Rows of an opened report are fetched once.
+let visitPid = null;
+const visitRows = new Map();
+let visitOpen = null;
 
-export async function mount(root) {
+export async function mount(root, params) {
   el = root;
+  visitPid = (params && params.get('visit')) || visitPid;
+  visitOpen = null;
   rangesReady = false;
   loaded = false;
   failCount = 0;
@@ -23,6 +29,14 @@ export async function mount(root) {
       <div><h1>Doctor</h1><p class="muted">Course completion and what patients said, for the next review.</p></div>
       <button type="button" class="ct-btn ct-btn--secondary" id="dr-print">${icon('calendar')}Print or save this week</button>
     </div>
+    <section class="ct-card" id="dr-visit" aria-labelledby="dr-visit-title">
+      <div class="ct-card__head"><h2 class="ct-section-title" id="dr-visit-title">${icon('file')}Visit pack</h2><p>One patient: the medicines, the sheets they came from, the week, and the reports</p></div>
+      <div class="ct-docadd">
+        <label class="ct-field ct-field--picker"><span class="ct-field__label">Patient</span><select class="ct-select" id="dr-visit-patient"></select></label>
+        <button type="button" class="ct-btn ct-btn--secondary" id="dr-visit-print">${icon('calendar')}Print or save this pack</button>
+      </div>
+      <div class="ct-visit" id="dr-visit-body" aria-busy="true">${skeleton(4)}</div>
+    </section>
     <section class="ct-card">
       <div class="ct-card__head"><h2 class="ct-section-title">${icon('chart')}Course completion</h2><p>Confirmed doses out of all doses in the course</p></div>
       <div class="ct-table-wrap"><table class="ct-table">
@@ -49,10 +63,84 @@ export async function mount(root) {
     </section>
   </div>`;
   el.querySelector('#dr-print').addEventListener('click', () => window.print());
-  el.addEventListener('click', (e) => { if (e.target.closest('button[data-retry]')) refresh(); });
+  // Printing the pack prints only the pack: the rest of the page steps aside while it prints.
+  el.querySelector('#dr-visit-print').addEventListener('click', () => {
+    document.body.dataset.print = 'visit';
+    window.addEventListener('afterprint', () => { delete document.body.dataset.print; }, { once: true });
+    window.print();
+  });
+  el.querySelector('#dr-visit-patient').addEventListener('change', (e) => { visitPid = e.target.value; visitOpen = null; refresh(); });
+  el.addEventListener('click', async (e) => {
+    if (e.target.closest('button[data-retry]')) { refresh(); return; }
+    const b = e.target.closest('button[data-visit-doc]');
+    if (!b) return;
+    const id = b.dataset.visitDoc;
+    visitOpen = visitOpen === id ? null : id;
+    if (visitOpen && !visitRows.has(id)) {
+      try { const full = await busy(b, () => api(`/api/documents/${id}`)); visitRows.set(id, (full.read && full.read.results) || []); } catch (err) { toast(err.message, 'error'); visitOpen = null; }
+    }
+    refresh();
+  });
   refresh();
 }
-export function unmount() { el = null; }
+export function unmount() { el = null; delete document.body.dataset.print; }
+
+// ---- the visit pack ---------------------------------------------------------------------------
+const slotWords = (m) => m.slots.map((x) => (SLOT_LABEL[x] || x).replace(/^After /, m.relation === 'before' ? 'Before ' : 'After ')).join(', ');
+const part = (title, body) => (body ? `<section class="ct-visit__part"><h3>${esc(title)}</h3>${body}</section>` : '');
+function visitHtml(v) {
+  const meds = v.medicines.length ? `<div class="ct-table-wrap"><table class="ct-table">
+      <thead><tr><th scope="col">Medicine</th><th scope="col">When</th><th scope="col">Course</th><th scope="col">Confirmed</th><th scope="col">From</th></tr></thead>
+      <tbody>${v.medicines.map((m) => `<tr><td data-label="Medicine"><strong>${esc(m.medicine)}</strong> ${esc(m.dose)}${m.highRisk ? ` <span class="ct-status ct-status--urgent">${icon('alert')}High risk</span>` : ''}</td>
+        <td data-label="When">${esc(slotWords(m))}</td><td data-label="Course" class="tabular">Day ${esc(m.day)} of ${esc(m.days)}</td>
+        <td data-label="Confirmed" class="tabular">${esc(m.taken ?? 0)} taken, ${esc(m.missed ?? 0)} not confirmed</td>
+        <td data-label="From">${esc([m.doctor, m.hospital].filter(Boolean).join(', ') || 'Entered at the desk')}<br><span class="small muted">${m.verifiedBy ? `Checked by ${esc(m.verifiedBy)}` : 'Checked by a nurse'}</span></td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="muted">No medicine has been checked by a nurse yet.</p>';
+  const waiting = v.waiting.length ? `<p class="small">${icon('clock')} Waiting for a nurse to check: ${esc(v.waiting.map((m) => `${m.medicine} ${m.dose}`.trim()).join(', '))}.</p>` : '';
+  const quiet = v.noCalls.length ? `<ul class="ct-list ct-list--top">${v.noCalls.map((x) => `<li><span><strong>${esc(x.name)} ${esc(x.dose)}</strong><br><span class="small muted">${esc(x.when)}${x.instructions ? `. On the sheet: ${esc(x.instructions)}` : ''}${x.doctor || x.hospital ? `. ${esc([x.doctor, x.hospital].filter(Boolean).join(', '))}` : ''}</span></span></li>`).join('')}</ul>` : '';
+  const sheets = v.sheets.length ? `<ul class="ct-list ct-list--top">${v.sheets.map((x) => `<li><span><strong>${esc([x.hospital, x.doctor].filter(Boolean).join(', ') || 'Sheet with no letterhead read')}</strong>
+      <br><span class="small muted">${x.date ? `Dated ${esc(dateLong(x.date))}` : 'No date read'}, ${x.lines} ${x.lines === 1 ? 'line' : 'lines'}, scanned ${when(x.at)}</span>
+      ${[x.complaints ? `Complaints as written: ${x.complaints}` : '', x.diagnosis ? `Diagnosis as written: ${x.diagnosis}` : '', x.testsAdvised.length ? `Tests advised: ${x.testsAdvised.join(', ')}` : '', x.followUp ? `Follow-up: ${x.followUp}` : ''].filter(Boolean).map((t) => `<br><span class="small">${esc(t)}</span>`).join('')}</span>
+      ${x.checked ? status('taken', 'Checked by a nurse') : status('later', 'Waiting for a nurse')}</li>`).join('')}</ul>` : '';
+  const week = `<div class="ct-week">${v.week.map((d) => `<div class="ct-week__day"><span class="small muted">${esc(dayName(d.date))}</span><strong class="tabular">${d.taken}/${d.taken + d.missed + d.open}</strong></div>`).join('')}</div>
+    <p class="small muted">Doses confirmed out of doses due, each day. This week: ${v.weekTotals.taken} of ${v.weekTotals.due} confirmed${v.weekTotals.missed ? `, ${v.weekTotals.missed} not confirmed` : ''}.</p>`;
+  const flags = v.flags.length ? `<ul class="ct-flag-list">${v.flags.map((f) => `<li class="ct-flag-item"><div class="ct-flag-item__head">${f.severity ? severityStatus(f.severity) : ''}<span class="ct-flag-item__name">${esc(f.label || f.type)}</span><span class="small muted">${when(f.at)}</span></div>
+      <div class="ct-flag-item__body"><p>${esc(f.reason)}</p>${f.words ? `<blockquote class="ct-quote" lang="und">${esc(f.words)}</blockquote>` : ''}</div></li>`).join('')}</ul>` : '';
+  const said = v.selfReports.length ? `<ul class="ct-list ct-list--top">${v.selfReports.map((r) => { const line = reportLine(r); return `<li><span class="small">${esc(line.text)} <span class="muted">${when(r.at)}</span></span>${status(line.status, reportedBy(r))}</li>`; }).join('')}</ul>` : '';
+  const last = v.readings || {};
+  const vitals = [last.bp ? `Blood pressure ${last.bp.value.sys}/${last.bp.value.dia}, ${dateLong(String(last.bp.at).slice(0, 10))}` : '', last.glucose ? `Sugar ${last.glucose.value.mgdl} mg/dL, ${dateLong(String(last.glucose.at).slice(0, 10))}` : '',
+    last.heartRate ? `Heart rate ${last.heartRate.value.bpm}` : '', last.spo2 ? `Oxygen ${last.spo2.value.pct}%` : ''].filter(Boolean);
+  const reports = v.documents.length ? `<ul class="ct-doclist">${v.documents.map((d) => {
+    const h = (d.read && d.read.header) || {};
+    const out = (d.read && d.read.outside) || [];
+    const open = visitOpen === d.id;
+    const readOk = d.read && d.read.mode !== 'unread';
+    return `<li class="ct-doc"><div class="ct-doc__head"><span><strong>${esc(d.title)}</strong> <span class="ct-tag">${esc(d.kindLabel)}</span><br><span class="small muted">${esc([h.lab, h.collected ? `sample taken ${dateLong(h.collected)}` : `added ${dateLong(String(d.at).slice(0, 10))}`, d.sample ? 'sample report' : ''].filter(Boolean).join(', '))}</span></span></div>
+      <p class="small">${esc(reportSummary(d))}${d.nameDoubt ? ` <strong>The name on it reads ${esc(d.nameDoubt)}.</strong>` : ''}</p>
+      ${open ? resultsTable(visitRows.get(d.id) || []) : out.length ? resultsTable(out, { caption: 'Results outside the range printed on the report' }) : ''}
+      <div class="ct-row">${readOk ? `<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-visit-doc="${esc(d.id)}" aria-expanded="${open}">${open ? 'Show only the marked results' : `Show all ${d.read.summary.total} results`}</button>` : ''}
+        ${d.hasFile ? `<a class="ct-btn ct-btn--ghost ct-btn--sm" href="/api/documents/${esc(d.id)}/file" target="_blank" rel="noopener">Open the file</a>` : ''}</div></li>`;
+  }).join('')}</ul>` : '<p class="muted">No reports are kept for this patient.</p>';
+  return `<header class="ct-visit__head"><div><p class="ct-visit__name">${esc(v.patient.name)}${v.patient.age ? `, ${esc(v.patient.age)}` : ''}</p>
+      <p class="small muted">As of ${when(v.at)}. What the patient reported is marked as self reported. Results are copied as printed: the app does not interpret them.</p></div></header>
+    ${part('Medicines a nurse has checked', `${meds}${waiting}`)}
+    ${part('Medicines with no calls', quiet)}
+    ${part('Prescription sheets', sheets)}
+    ${part('The last 7 days', week)}
+    ${part('Open with the care team', flags)}
+    ${part('Shown or said on the phone lens', said)}
+    ${part('Latest readings', vitals.length ? `<p>${esc(vitals.join('. '))}.</p>` : '')}
+    ${part('Reports and documents', reports)}`;
+}
+async function drawVisit(patients) {
+  const sel = el.querySelector('#dr-visit-patient');
+  if (!visitPid || !patients.some((p) => p.id === visitPid)) visitPid = (patients.find((p) => p.verified) || patients[0] || {}).id || null;
+  fillSelect(sel, patients.map((p) => ({ value: p.id, label: p.name })), visitPid);
+  const box = el.querySelector('#dr-visit-body');
+  if (!visitPid) { paint(box, empty('No patients yet.', 'user')); return; }
+  const v = await api(`/api/visit/${encodeURIComponent(visitPid)}`);
+  if (el) paint(box, visitHtml(v), { fade: false });
+}
 
 const RANGE_FIELDS = [
   ['bpSysMax', 'Systolic, upper'], ['bpDiaMax', 'Diastolic, upper'], ['bpSysMin', 'Systolic, lower'], ['bpDiaMin', 'Diastolic, lower'],
@@ -113,6 +201,8 @@ export async function refresh() {
         if (firstLoad) node.classList.add('ct-loaded-fade');
       }
     }
+    await drawVisit(patients);
+    if (!el) return;
     const rows = [];
     const nextCourses = new Map();
     const courseItems = [];
@@ -185,6 +275,7 @@ export async function refresh() {
         const node = el.querySelector(sel);
         if (node) node.removeAttribute('aria-busy');
       }
+      paint(el.querySelector('#dr-visit-body'), errorBox());
       paint(el.querySelector('#dr-rows'), `<tr><td colspan="5">${errorBox()}</td></tr>`);
       paint(el.querySelector('#dr-vitals'), `<tr><td colspan="6">${errorBox()}</td></tr>`);
       paint(el.querySelector('#dr-r-fields'), errorBox());

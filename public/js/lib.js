@@ -69,7 +69,7 @@ const INTENT_KIND = { taken: 'taken', yes: 'taken', key1: 'taken', later: 'later
 export const intentStatus = (intent, label) => status(INTENT_KIND[intent] || 'unclear', label);
 
 // Flag type -> pill
-const FLAG_KIND = { urgent: ['urgent', 'Urgent'], reading: ['later', 'Reading to review'], question: ['later', 'Health question'], checkTablet: ['pending', 'Check tablet'], stoppedEarly: ['stopped', 'Stopped early'], notReachable: ['missed', 'Not reachable'], nurse: ['later', 'Nurse to call'], tabletCount: ['later', 'Tablet count'], missed: ['missed', 'Missed'] };
+const FLAG_KIND = { urgent: ['urgent', 'Urgent'], reading: ['later', 'Reading to review'], report: ['later', 'Report to review'], sheet: ['later', 'Prescription to check'], question: ['later', 'Health question'], checkTablet: ['pending', 'Check tablet'], stoppedEarly: ['stopped', 'Stopped early'], notReachable: ['missed', 'Not reachable'], nurse: ['later', 'Nurse to call'], tabletCount: ['later', 'Tablet count'], missed: ['missed', 'Missed'] };
 export const flagStatus = (f) => status(...(FLAG_KIND[f.type] || ['missed', f.type]));
 
 const IST = { timeZone: 'Asia/Kolkata' };
@@ -149,6 +149,25 @@ function focusKey(n) {
   if (n.name) parts.push(`[name="${CSS.escape(n.name)}"]`);
   return parts.length ? n.tagName.toLowerCase() + parts.join('') : null;
 }
+// A table too wide for its box scrolls sideways inside it. A keyboard can only scroll a box that
+// takes the focus, so the box is given one for as long as it scrolls, and loses it when it fits.
+// It is looked at again whenever its contents are painted or its own width changes.
+function fitTable(box) {
+  if (box.scrollWidth > box.clientWidth + 1) {
+    box.tabIndex = 0;
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', ((box.querySelector('caption') || {}).textContent || 'Table').trim());
+  } else for (const a of ['tabindex', 'role', 'aria-label']) box.removeAttribute(a);
+}
+const tableBoxes = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => entries.forEach((e) => fitTable(e.target))) : null;
+function watchTables(node) {
+  const around = node.closest('.ct-table-wrap');
+  for (const box of [...(around ? [around] : []), ...node.querySelectorAll('.ct-table-wrap')]) {
+    fitTable(box);
+    if (tableBoxes) tableBoxes.observe(box);
+  }
+}
+
 export function paint(node, html, { fade = true } = {}) {
   if (!node) return false;
   node.removeAttribute('aria-busy');
@@ -160,6 +179,7 @@ export function paint(node, html, { fade = true } = {}) {
   node.innerHTML = html;
   node.dataset.html = html;
   node.scrollTop = top;
+  watchTables(node);
   if (key) { const back = node.querySelector(key); if (back) back.focus({ preventScroll: true }); }
   if (fade && !first && !REDUCED()) {
     node.classList.remove('ct-refreshed');
@@ -215,4 +235,281 @@ export function waitLabel(createdAt) {
   if (!createdAt || !clock.clock) return '';
   const mins = Math.max(0, Math.round((Date.parse(clock.clock) - Date.parse(createdAt)) / 60000));
   return mins >= 60 ? `Waiting ${Math.round(mins / 60)} h` : `Waiting ${mins} min`;
+}
+
+// ---- prescription photos, packs, reports and triage ---------------------------------------------
+// A phone photo is several megabytes. It is drawn smaller here, in the browser, so the upload is
+// quick on a slow network and the nurse still reads every line.
+export function shrinkImage(file, max = 1100, quality = 0.62) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not a photo this browser can open.')); };
+    img.src = url;
+  });
+}
+export async function imageFromUrl(url) {
+  const blob = await (await fetch(url)).blob();
+  return shrinkImage(blob);
+}
+// A sheet can have up to four pages, and all of them travel in one request.
+export const MAX_PAGES = 4;
+// A report to keep: a photo is made smaller like any other photo, a PDF is taken as it is.
+const MAX_DOC_BYTES = 2900000;
+export function fileToKeep(file) {
+  if (file.type === 'application/pdf') {
+    if (file.size > MAX_DOC_BYTES) return Promise.reject(new Error('That PDF is over 3 MB. Take a photo of each page instead.'));
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('That file could not be opened.'));
+      reader.readAsDataURL(file);
+    });
+  }
+  if (!/^image\//.test(file.type)) return Promise.reject(new Error('Choose a PDF or a photo.'));
+  return shrinkImage(file, 1600, 0.7);
+}
+
+// The made-up sample sheets for the demo: photos in public/img/rx and a reading to fall back on.
+export const SAMPLE_SHEETS = [
+  { key: 'cardiology', label: 'Printed sheet', note: 'One dose corrected by hand', pages: ['/img/rx/sample-printed.jpg'] },
+  { key: 'handwritten', label: 'Handwritten, Telugu', note: 'Two lines are hard to read', pages: ['/img/rx/sample-handwritten.jpg'] },
+  { key: 'neuro', label: 'Out-patient slip', note: 'Two-mark doses, one written over', pages: ['/img/rx/sample-neuro.jpg'] },
+  { key: 'skin', label: 'Skin clinic, 2 pages', note: 'Creams, a shampoo, a line with no times', pages: ['/img/rx/sample-skin-1.jpg', '/img/rx/sample-skin-2.jpg'] },
+  { key: 'discharge', label: 'Discharge summary', note: 'Eight medicines, three high risk', pages: ['/img/rx/sample-discharge.jpg'] },
+].map((x) => ({ ...x, src: x.pages[0] }));
+// Packs to hold up to the camera. The first group are photos of real packs (a pack carries no
+// patient's name); the second are made up, drawn to match the sample sheets.
+export const SAMPLE_PACKS = [
+  { key: 'ginkoren_box', label: 'A box', src: '/img/rx/pack-ginkoren-box.jpg', real: true },
+  { key: 'inderal_cut', label: 'A strip cut short', src: '/img/rx/pack-inderal-cut.jpg', real: true },
+  { key: 'flupistor_cut', label: 'Half a strip', src: '/img/rx/pack-flupistor-cut.jpg', real: true },
+  { key: 'telvas_h', label: 'A full strip, back', src: '/img/rx/pack-telvas-h.jpg', real: true },
+  { key: 'easywin_torn', label: 'A torn strip', src: '/img/rx/pack-easywin-torn.jpg', real: true },
+  { key: 'redotil', label: 'One capsule left', src: '/img/rx/pack-redotil.jpg', real: true },
+  { key: 'plain_foil', label: 'The plain side', src: '/img/rx/pack-plain-foil.jpg', real: true },
+  { key: 'three', label: 'Three strips at once', src: '/img/rx/pack-three.jpg', real: true },
+  { key: 'acnelude', label: 'A spray box', src: '/img/rx/pack-acnelude.jpg', real: true },
+  { key: 'aspirin', label: 'Aspirin 75', src: '/img/rx/strip-aspirin.jpg' },
+  { key: 'atorvastatin', label: 'Atorvastatin 40', src: '/img/rx/strip-atorvastatin.jpg' },
+  { key: 'metoprolol', label: 'Metoprolol 25', src: '/img/rx/strip-metoprolol.jpg' },
+  { key: 'pantoprazole', label: 'Pantoprazole 40', src: '/img/rx/strip-pantoprazole.jpg' },
+  { key: 'amoxiclav', label: 'Amoxiclav 625', src: '/img/rx/strip-amoxiclav.jpg' },
+  { key: 'cetirizine', label: 'Cetirizine 10', src: '/img/rx/strip-cetirizine.jpg' },
+  { key: 'expired', label: 'Past its expiry date', src: '/img/rx/strip-expired.jpg' },
+  { key: 'blurred', label: 'A blurred photo', src: '/img/rx/strip-blurred.jpg' },
+];
+// Sample lab reports: real result rows, with a made-up person and lab.
+export const SAMPLE_REPORTS = [
+  { key: 'checkup_november', label: 'Health check, 56 results' },
+  { key: 'panel_october', label: 'Follow-up panel, 69 results' },
+];
+
+// How a sheet was read, said plainly, so a sample reading is never mistaken for a live one.
+const READERS = { 'sarvam-ocr': 'Sarvam OCR', gemini: 'Gemini', chatgpt: 'ChatGPT', rules: 'the form rules' };
+export function readBy(mode, provider = '') {
+  if (mode === 'fixture') return 'Sample reading, not a live one';
+  if (mode === 'parsed') return 'Read from the typed text';
+  if (mode === 'unread') return 'Could not be read';
+  if (provider === 'previewed') return 'Read from the photo';
+  const names = String(provider).split('+').map((x) => READERS[x]).filter(Boolean);
+  if (!names.length) return 'Read from the photo';
+  const [ocr, ...models] = names[0] === 'Sarvam OCR' ? names : [null, ...names];
+  const who = models.length > 1 ? `${models.join(' and ')}, compared line by line` : models[0] || 'the form rules';
+  return `${ocr ? 'Text by Sarvam OCR, then read' : 'Read'} by ${who}`;
+}
+
+// ---- how sure a reading is: one scale, three bands, always with the reasons -------------------
+const BAND = { clear: ['taken', 'check', 'Clear'], check: ['later', 'question', 'Check'], hard: ['urgent', 'alert', 'Hard to read'] };
+const bandOf = (score) => (score >= 85 ? 'clear' : score >= 60 ? 'check' : 'hard');
+// The band as a pill: colour, icon and word together, with the score beside the word.
+export function bandChip(band, score) {
+  const [cls, ic, text] = BAND[band] || BAND.check;
+  const n = Number.isFinite(Number(score)) ? ` <span class="tabular">${Math.round(Number(score))}</span>` : '';
+  return `<span class="ct-status ct-status--${cls}" title="How sure the reading is, out of 100">${icon(ic)}${text}${n}</span>`;
+}
+// A line as the screens carry it: from a sheet preview (snake case) or from a saved draft.
+function lineFacts(i) {
+  const score = i.score ?? (i.confidence !== null && i.confidence !== undefined ? Math.round(Number(i.confidence) * 100) : null);
+  return { score, band: i.band || (score === null ? 'check' : bandOf(score)), reasons: i.reasons || [], unclear: i.unclear_words || i.unclearWords || [], alternatives: i.alternatives || [] };
+}
+export const lineBand = (i) => lineFacts(i).band;
+const KIND_TAG = { as_needed: ['pending', 'Only when needed: no calls'], as_directed: ['pending', 'Put on or used: no calls'] };
+
+// One line read from a sheet: what it says, what it means in plain words, and what to look at twice.
+// plain: the row as a patient sees it, with no score and no reasons, only whether the nurse will
+// look at the line twice.
+export function rxRow(i, { plain = false } = {}) {
+  const f = lineFacts(i);
+  const noCalls = i.schedule && i.schedule !== 'timed';
+  const noTimes = i.schedule === 'timed' && !(i.slots || []).length;
+  const cls = noCalls ? 'ct-rxrow--muted' : i.high_risk_flag ? 'ct-rxrow--risk' : f.band === 'clear' ? '' : f.band === 'hard' ? 'ct-rxrow--hard' : 'ct-rxrow--low';
+  const sure = f.band === 'clear' && !i.high_risk_flag && !noTimes;
+  const tags = [
+    i.high_risk_flag && !plain ? `<span class="ct-status ct-status--urgent">${icon('alert')}High risk</span>` : '',
+    noCalls ? `<span class="ct-status ct-status--${KIND_TAG[i.schedule][0]}">${icon('pending')}${KIND_TAG[i.schedule][1]}</span>` : '',
+    noTimes && !plain ? `<span class="ct-status ct-status--urgent">${icon('clock')}Times not on the sheet</span>` : '',
+    plain ? (noCalls ? '' : sure ? `<span class="ct-status ct-status--taken">${icon('check')}Read clearly</span>` : `<span class="ct-status ct-status--later">${icon('question')}Your nurse will double-check</span>`)
+      : f.score === null ? '' : bandChip(f.band, f.score),
+  ].join('');
+  const why = plain ? [] : [...f.reasons];
+  if (!plain && !why.length && f.unclear.length) why.push(`Not sure of the ${f.unclear.join(' and ')}`);
+  const dose = `${i.strength || ''} ${i.unit || ''}`.trim();
+  // The form is said only when the name does not already say it ("Ketoconazole Shampoo").
+  const form = i.form && i.form !== 'tablet' && !new RegExp(`${i.form}|solution|soln|cream|gel|wash|moisturi`, 'i').test(i.drug_name || '') ? i.form : '';
+  if (plain) {
+    return `<li class="ct-rxrow ${cls}"><span class="ct-rxrow__name">${esc(i.drug_name || 'A line that could not be read')} <span class="muted">${esc(dose)}${form ? `${dose ? ', ' : ''}${esc(form)}` : ''}</span></span>
+      <span class="ct-rxrow__tags">${tags}</span>
+      <span class="ct-rxrow__when">${esc(i.meaning || '')}</span>
+      ${i.instructions ? `<span class="ct-rxrow__when">On the sheet: ${esc(i.instructions)}</span>` : ''}</li>`;
+  }
+  return `<li class="ct-rxrow ${cls}"><span class="ct-rxrow__name">${i.no ? `<span class="ct-rxrow__no tabular">${esc(i.no)}</span>` : ''}${esc(i.drug_name || 'Name not read')} <span class="muted">${esc(dose)}${form ? `${dose ? ', ' : ''}${esc(form)}` : ''}</span></span>
+    <span class="ct-rxrow__tags">${tags}</span>
+    <span class="ct-rxrow__when">${esc(i.meaning || '')}</span>
+    ${i.instructions ? `<span class="ct-rxrow__when">On the sheet: ${esc(i.instructions)}</span>` : ''}
+    ${why.length ? `<ul class="ct-rxrow__why">${why.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+    ${f.alternatives.length ? `<span class="ct-rxrow__note">Could also be: ${esc(f.alternatives.join(', '))}</span>` : ''}
+    ${i.note ? `<span class="ct-rxrow__note">${esc(i.note)}</span>` : ''}
+    ${i.high_risk_reason ? `<span class="ct-rxrow__risk">${esc(i.high_risk_reason)}</span>` : ''}
+    <span class="ct-rxrow__raw">As written: ${esc(i.raw_text)}</span></li>`;
+}
+// The whole sheet in one line: its band, and how many lines sit in each.
+export function sheetScore(sheet) {
+  if (!sheet || !sheet.lines) return '';
+  const parts = [sheet.clear ? `${sheet.clear} clear` : '', sheet.check ? `${sheet.check} to check` : '', sheet.hard ? `${sheet.hard} hard to read` : ''].filter(Boolean).join(', ');
+  return `<p class="ct-sheetscore">${bandChip(sheet.band, sheet.score)}<span>The reading of this sheet: ${esc(parts)}. A nurse checks every line whatever the score.</span></p>`;
+}
+// What the checks found about the whole sheet. stop: someone must say it is right. ack names the
+// checkbox that says so (left out where nobody on this screen can settle it).
+const WARN = { stop: ['urgent', 'alert'], warn: ['warn', 'question'], info: ['', 'info'] };
+export function warningList(warnings = [], { ack = '', acked = false, ackText = 'I have checked this and it is right' } = {}) {
+  if (!warnings.length) return '';
+  const stops = warnings.filter((w) => w.level === 'stop');
+  const row = (w) => { const [kind, ic] = WARN[w.level] || WARN.info; return `<div class="ct-notice ${kind ? `ct-notice--${kind}` : ''}">${icon(ic)}<p class="small">${esc(w.text)}</p></div>`; };
+  const tick = stops.length && ack ? `<label class="ct-check ct-warnings__ack"><input type="checkbox" ${ack} ${acked ? 'checked' : ''}><span>${esc(ackText)}</span></label>` : '';
+  return `<div class="ct-warnings">${warnings.map(row).join('')}${tick}</div>`;
+}
+export const hasStop = (warnings = []) => warnings.some((w) => w.level === 'stop');
+// The printed top of a sheet: where it is from, who wrote it and when.
+export const dateLong = (isoDate) => (isoDate ? new Date(`${isoDate}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+export function headerLine(h) {
+  if (!h) return '';
+  const bits = [h.hospital, h.doctor, h.date ? dateLong(h.date) : ''].filter(Boolean);
+  return bits.length ? bits.join(', ') : '';
+}
+
+// A photo of a sheet or pack, with a note under it and a zoom control (handled by onSheetClick).
+export function sheetFigure(src, alt, caption) {
+  return `<figure class="ct-sheet"><div class="ct-sheet__view" data-zoom tabindex="0" role="group" aria-label="${esc(alt)}. Scroll to read it.">
+    <img src="${esc(src)}" alt="${esc(alt)}"></div>
+    <figcaption><span>${esc(caption)}</span><button class="ct-sheet__zoom" type="button" data-zoom>Zoom in</button></figcaption></figure>`;
+}
+// Every page of a sheet, one under the other, each with its own zoom.
+export function sheetPages(images, alt, caption) {
+  const list = (images || []).filter(Boolean);
+  if (list.length < 2) return list.length ? sheetFigure(list[0], alt, caption) : '';
+  return `<div class="ct-sheets">${list.map((src, n) => sheetFigure(src, `${alt}, page ${n + 1} of ${list.length}`, `Page ${n + 1} of ${list.length}. ${caption}`)).join('')}</div>`;
+}
+export function onSheetClick(e) {
+  const z = e.target.closest('[data-zoom]');
+  if (!z) return false;
+  const fig = z.closest('.ct-sheet');
+  const on = fig.classList.toggle('is-zoomed');
+  fig.querySelector('.ct-sheet__zoom').textContent = on ? 'Fit to width' : 'Zoom in';
+  return true;
+}
+
+// Severity pill: colour, icon and words together, never colour alone.
+const SEVERITY = { critical: ['urgent', 'alert', 'Emergency'], high: ['urgent', 'alert', 'Urgent'], medium: ['later', 'clock', 'Soon'], low: ['missed', 'pending', 'Routine'] };
+export function severityStatus(sev) {
+  const [cls, ic, text] = SEVERITY[sev] || SEVERITY.low;
+  return `<span class="ct-status ct-status--${cls}${sev === 'critical' ? ' ct-status--solid' : ''}">${icon(ic)}${esc(text)}</span>`;
+}
+
+// ---- a medicine pack that was shown to the camera ---------------------------------------------
+const EXPIRY = { expired: ['urgent', 'alert', 'Past its expiry date'], soon: ['later', 'clock', 'Expires soon'], ok: ['taken', 'check', 'In date'], unsure: ['later', 'question', 'Date not sure'], unknown: ['pending', 'question', 'Not read'] };
+export function expiryChip(st) {
+  const [cls, ic, text] = EXPIRY[st] || EXPIRY.unknown;
+  return `<span class="ct-status ct-status--${cls}">${icon(ic)}${text}</span>`;
+}
+const PACK_WORD = { strip: 'Strip', box: 'Box', bottle: 'Bottle', tube: 'Tube', sachet: 'Sachet', pack: 'Pack' };
+// What was read off one pack, as a short list. Only what was read is shown.
+export function packFacts(p) {
+  const made = (p.composition || []).map((c) => `${c.name}${c.strength ? ` ${c.strength} ${c.unit || ''}`.trimEnd() : ''}`).join(' + ');
+  const left = p.unitsLeft !== null && p.unitsLeft !== undefined ? `${p.unitsLeft}${p.unitsTotal ? ` of ${p.unitsTotal}` : ''} left in the pack` : '';
+  const rows = [
+    ['Printed name', p.brand || ''], ['Contains', made],
+    ['Expiry date', `${p.expiry ? `${esc(p.expiry)} ` : ''}${expiryChip(p.expiryStatus)}`, true],
+    ['Made', p.made || ''], ['Batch', p.batch || ''], ['Count', left], ['Written by hand', p.handNotes || ''],
+  ].filter(([, v]) => v);
+  const why = (p.reasons || []).length ? `<ul class="ct-rxrow__why">${p.reasons.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
+  return `<div class="ct-packfacts"><p class="ct-packfacts__head"><strong>${esc(PACK_WORD[p.type] || 'Pack')}${p.partial ? ', part of it missing' : ''}</strong>${p.readable ? bandChip(p.band, p.score) : ''}</p>
+    <dl class="ct-dl">${rows.map(([k, v, html]) => `<dt>${esc(k)}</dt><dd>${html ? v : esc(v)}</dd>`).join('')}</dl>${why}
+    ${p.note ? `<p class="small muted">${esc(p.note)}</p>` : ''}</div>`;
+}
+
+// ---- reports and other documents --------------------------------------------------------------
+// "Range" here is always the range printed on the report beside the result (the column says so).
+const OUTSIDE = { high: 'Above range', low: 'Below range', critical_high: 'Critical, high', critical_low: 'Critical, low' };
+// What a report shows, in one plain line: how many rows, how many outside their printed range.
+export function reportSummary(doc) {
+  const r = doc.read;
+  if (!r) return 'Kept as a file. Not read yet.';
+  if (r.mode === 'unread') return 'Kept as a file. The app could not read the results from it.';
+  const s = r.summary || {};
+  const out = s.outside ? `${s.outside} outside the range printed on the report${s.critical ? `, ${s.critical} marked critical` : ''}` : 'none marked outside the printed range';
+  return `${s.total} ${s.total === 1 ? 'result' : 'results'} read, ${out}.`;
+}
+// Result rows as printed. With only: 'outside', just the rows outside their printed range.
+export function resultsTable(rows, { caption = 'Results as printed on the report' } = {}) {
+  if (!rows || !rows.length) return '';
+  // Rows of one panel stay together, panels in the order the report first names them.
+  const order = [...new Set(rows.map((r) => r.panel || ''))];
+  const sorted = [...rows].sort((a, b) => order.indexOf(a.panel || '') - order.indexOf(b.panel || ''));
+  let panel = null;
+  const body = sorted.map((r) => {
+    const head = r.panel !== panel ? `<tr class="ct-results__panel"><th colspan="4" scope="colgroup">${esc(r.panel || 'Results')}</th></tr>` : '';
+    panel = r.panel;
+    const mark = r.outside ? `<span class="ct-status ct-status--${r.outside.startsWith('critical') ? 'urgent' : 'later'}">${icon(r.outside.endsWith('low') ? 'arrow-down' : 'arrow-up')}${esc(OUTSIDE[r.outside])}</span>` : '';
+    return `${head}<tr class="${r.outside ? 'ct-results__out' : ''}"><th scope="row">${esc(r.test)}</th><td class="tabular"><strong>${esc(r.value)}</strong> ${esc(r.unit || '')}</td><td class="tabular"${r.range ? ' data-label="Range"' : ''}>${esc(r.range || '')}</td><td>${mark}</td></tr>`;
+  }).join('');
+  return `<div class="ct-table-wrap ct-results-wrap"><table class="ct-table ct-results"><caption class="visually-hidden">${esc(caption)}</caption>
+    <thead><tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Range printed</th><th scope="col">Against that range</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+// Who a report from the phone lens came from, for the small label beside it.
+export const reportedBy = (r) => (r.byCarer ? 'Reported by a carer' : 'Self reported');
+// A self report from the phone lens, in one plain line. status: taken, later, urgent or missed.
+export function reportLine(r) {
+  const pack = r.printed ? `reads ${r.printed}` : '';
+  const many = r.packs > 1 ? `Showed ${r.packs} packs` : 'Showed a pack';
+  if (r.kind === 'checkin') {
+    if (r.logged) return { text: `Dose check-in${r.medicine ? ` for ${r.medicine}` : ''}: said yes and confirmed it. Logged as taken.`, status: 'taken' };
+    if (r.result === 'urgent') return { text: `Dose check-in${r.medicine ? ` for ${r.medicine}` : ''}: needs a nurse. Not logged as taken.`, status: 'urgent' };
+    if (r.result === 'postponed') return { text: 'Dose check-in: asked to be called later. Not logged.', status: 'later' };
+    return { text: `Dose check-in ended without a clear yes${r.result ? ` (${r.result})` : ''}. Not logged.`, status: 'missed' };
+  }
+  if (r.kind === 'strip') {
+    if (r.match === 'matched' && r.expiry === 'expired') return { text: `${many}: ${pack}. It is on the checked prescription, but past its expiry date.`, status: 'urgent' };
+    if (r.match === 'matched') return { text: `${many}: ${pack}. It is on the checked prescription.`, status: 'taken' };
+    if (r.match === 'different') return { text: `${many}: ${pack}. Not on the checked prescription.`, status: 'urgent' };
+    if (r.match === 'strength_differs') return { text: `${many}: ${pack}. The prescription says ${r.medicine || 'a different strength'}.`, status: 'urgent' };
+    if (r.match === 'name_differs') return { text: `${many}: ${pack}. The prescription says ${r.medicine || 'a name close to it'}: ${r.sameContents ? 'the same contents' : 'close'}, but not the same name.`, status: r.sameContents ? 'later' : 'urgent' };
+    if (r.match === 'same_ingredient') return { text: `${many}: ${pack}. Another brand of ${r.medicine || 'a medicine on the prescription'}.`, status: 'later' };
+    if (r.match === 'partial') return { text: `${many} with part of the name missing: ${pack}. It looks like ${r.medicine || 'a medicine on the prescription'}.`, status: 'later' };
+    if (r.match === 'unsure') return { text: `${many}: it seems to read ${r.printed || 'a name'}, but not for sure.`, status: 'later' };
+    if (r.match === 'name_only') return { text: `Showed ${r.medicine || 'a pack'}: the strength could not be read.`, status: 'later' };
+    if (r.match === 'worried') return { text: `${many}${pack ? ` (${pack})` : ''} and said something a nurse must hear.`, status: 'urgent' };
+    return { text: `${many}: the photo could not be read.`, status: 'later' };
+  }
+  return { text: `Asked the nurse${r.hasPhoto ? ', with a photo' : ''}${r.words ? `: "${r.words}"` : ''}.`, status: r.severity === 'critical' || r.severity === 'high' ? 'urgent' : 'later' };
 }

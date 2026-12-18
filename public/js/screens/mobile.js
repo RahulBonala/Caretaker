@@ -203,7 +203,7 @@ export async function mount(root, params) {
           </div>
           <section class="ct-card ct-stack">
             <div class="ct-card__head"><h2>1. Choose who is holding the device</h2></div>
-            <div class="ct-segmented" role="tablist" aria-label="Mobile persona">
+            <div class="ct-segmented" role="group" aria-label="Who is holding the device">
               <button type="button" class="ct-segmented__item" data-persona="patient">${icon('phone')}Patient &amp; family</button>
               <button type="button" class="ct-segmented__item" data-persona="doctor">${icon('stethoscope')}Doctor &amp; nurse</button>
             </div>
@@ -244,6 +244,9 @@ export function unmount() {
   voice.stopSpeaking();
   voice.stopListening();
   voice.stopRing();
+  // This screen listens on the page's own root, which stays when the screen goes. Left behind, its
+  // handlers would answer taps on other screens (a sample, a tab, a keypad key).
+  if (el) for (const [type, fn] of [['click', onClick], ['change', onChange], ['input', onInput], ['submit', onSubmit]]) el.removeEventListener(type, fn);
   el = null;
 }
 
@@ -583,6 +586,8 @@ function renderPatientApp() {
   const ui = l.ui || {};
   if (appTab === 'today') {
     const todaySlots = (patientReport && patientReport.today) || [];
+    // Every medicine a nurse has confirmed, including the ones read from a scanned sheet.
+    const meds = (p.prescriptions || []).filter((r) => r.verified && r.status === 'active');
     return `
       <div class="ct-stack">
         <div class="ct-row ct-row--between">
@@ -601,6 +606,14 @@ function renderPatientApp() {
           ${p.callsStopped
             ? `<div class="ct-notice ct-notice--warn">${icon('stop')}<p class="small">${esc(ui.callsStopped)}</p></div>`
             : `<button type="button" class="ct-btn ct-btn--primary ct-btn--block" data-act="ring-next">${icon('phone')}${esc(ui.ringNext)}${p.nextDue ? `, ${esc(hm(p.nextDue))}` : ''}</button>`}
+        </div>` : ''}
+
+        ${meds.length ? `<div class="ct-card ct-stack">
+          <div class="ct-row ct-row--between"><strong>${esc(ui.myMedicines || 'My medicines')}</strong><span class="small muted">${esc(ui.checkedByNurse || 'Checked by a nurse')}</span></div>
+          <ul class="ct-list">
+            ${meds.map((m) => `<li><span><strong>${esc(m.medicine)} ${esc(m.dose)}</strong><br><span class="small muted">${esc(m.slots.map((x) => slotName(ui, x)).join(', '))}</span></span>${m.source && m.source !== 'manual' ? `<span class="ct-tag">${icon('camera')}${esc(ui.fromSheet || 'From the scanned sheet')}</span>` : ''}</li>`).join('')}
+          </ul>
+          <a class="ct-btn ct-btn--secondary ct-btn--block" href="#lens?patient=${esc(p.id)}">${icon('camera')}${esc(ui.openLens || 'Show a medicine or ask, with the camera')}</a>
         </div>` : ''}
 
         <div class="ct-card ct-stack">
@@ -778,7 +791,7 @@ function renderDoctorApp() {
             <ul class="ct-list">
               ${waiting.map((p) => {
                 const rx = p.prescriptions[0];
-                return `<li><span><strong>${esc(p.name)}</strong><br><span class="small muted">${rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, ${rx.days}d` : 'No Rx'}</span></span>
+                return `<li><span><strong>${esc(p.name)}</strong><br><span class="small muted">${rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, ${rx.daysNeeded ? 'days to enter' : `${rx.days}d`}` : 'No Rx'}</span></span>
                   <button type="button" class="ct-btn ct-btn--primary ct-btn--sm" data-verify="${esc(p.id)}">Verify</button></li>`;
               }).join('')}
             </ul>

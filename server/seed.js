@@ -4,11 +4,13 @@ const T = require('./time');
 const M = require('./model');
 const H = require('./health');
 const { deskPhone } = require('./adapters/keys');
+const { REPORTS, SAMPLE_REPORT_FILES } = require('./vision/fixtures');
+const { normalizeReport, summaryOf } = require('./vision/labreport');
 
 // With realTime, the clock starts at `now` and keeps following real time (see store.js); otherwise
 // it starts at 8:55 am and moves only with the calls.
 function seed(now = new Date(), { realTime = false } = {}) {
-  const db = { version: 1, seq: 0, clock: null, patients: [], prescriptions: [], slots: [], calls: [], doseLogs: [], flags: [], misheard: [], devices: [], readings: [] };
+  const db = { version: 1, seq: 0, clock: null, patients: [], prescriptions: [], slots: [], calls: [], doseLogs: [], flags: [], misheard: [], devices: [], readings: [], documents: [] };
   const today = T.dateOf(now.toISOString());
   db.clock = realTime ? now.toISOString() : T.at(today, '08:55');
   if (realTime) db.realTime = true;
@@ -103,6 +105,15 @@ function seed(now = new Date(), { realTime = false } = {}) {
   if (high) {
     db.readings.splice(db.readings.indexOf(high), 1);
     H.addReading(db, { patientId: bpDev.patientId, deviceId: bpDev.id, type: 'bp', value: { sys: 162, dia: 98, pulse: 84 }, at: high.at, source: 'sample' });
+  }
+  // Two sample lab reports kept with Arjun, as a patient would bring to the next visit. The result
+  // rows are real; every name, number and lab on them is made up (see vision/fixtures.js).
+  for (const [n, name] of ['panel_october', 'checkup_november'].entries()) {
+    const read = normalizeReport(REPORTS[name]);
+    const at = T.at(T.addDays(today, n ? -5 : -12), '10:40');
+    db.documents.push({ id: M.nextId(db, 'doc'), patientId: byName('Arjun').id, at, by: 'Nurse Priya', source: 'desk', name: SAMPLE_REPORT_FILES[name].name, mime: 'application/pdf',
+      hash: `sample:${name}`, blobKey: null, rowsKey: null, sampleFile: SAMPLE_REPORT_FILES[name].file, kind: 'lab_report', title: null, note: null,
+      read: { at, mode: 'fixture', provider: 'deterministic-fixture', kind: 'lab_report', problems: [], header: read.header, summary: summaryOf(read.results), outside: read.results.filter((r) => r.outside), steps: [] } });
   }
   return db;
 }

@@ -211,3 +211,89 @@ Choices made during the build where the specification left room for interpretati
 - **Decision:** The nurse's line is "As per our calculation, one dose may have been missed. Can you tell me when?" The functions run in `iad1`, next to the store and Twilio. Each spoken line has its own address made from its words and voice (`/api/twilio/line/{key}.mp3`, signed), served without loading the call state and marked to be kept for a year, so Twilio and the CDN fetch a line once and play it at once after that. The model that reads unclear or long replies now has 2.5 s in total on a live call (`LLM_LIVE_BUDGET_MS`), not 4 s for each model in turn (up to 8 s of silence with two keys), and Gemini is asked with thinking off (`GEMINI_THINKING`), since picking one label needs none; a model that refuses that setting is asked again plainly.
 - **Trade-off:** Pages opened in India now reach the US once per request (about 0.2 s), which is less than the two or three store round trips each request made before. A line never said before still waits for the voice service, a little longer from the US. A reply the model would have read after 2.5 s is decided by the keyword rules alone, so it may be asked again; the model never decides a "taken" either way. Moving the store to India instead would need a new database and would still leave Twilio in the US.
 - **Checks:** `tests/phone-voice.test.js` (line addresses, same address on the next call, cache header, token per line), `tests/model-reading.test.js` (2.5 s budget, no second model when no time is left, thinking off and the plain retry), `tests/tablet-count.test.js` (the nurse's new line), `tests/repo-rules.test.js` (region).
+
+
+## 44. A photographed sheet makes drafts; a nurse's tick starts the calls
+- **Context:** The owner asked for the nurse to photograph the discharge sheet with a phone, for Sarvam OCR and then Gemini to read it, with ChatGPT as a backup, and for anything unclear to be shown to the nurse with what it means and a prompt to confirm.
+- **Decision:** `server/adapters/vision.js` reads in steps: Sarvam Document AI for the text, then Gemini with the photo and that text, then ChatGPT. Each line gets the 13 schema fields, a plain-words meaning and the fields the reader was unsure of. `POST /api/prescriptions/scan` with `all: true` makes one `draft_unverified` prescription per medicine with set times; as-needed medicines stay on the scan and get no calls. `POST /api/verify/:id` refuses a draft with an unclear field, a high-risk medicine or a confidence under 0.85 unless the nurse sends `ack: true`, and logs each correction.
+- **Trade-off:** A reader that is down costs the nurse some typing, never a wrong call: a real photo that could not be read is reported as unread, not replaced by a sample. Three calls in a row can take up to 20 seconds, so each has its own time limit.
+- **Checks:** `tests/lens-vision.test.js` (drafts and no slots before the tick, refusal without `ack`, corrections kept, photo deleted after the last line, bad edits refused), `tests/vision-triage.test.js` (the 13 fields, unchanged).
+
+## 44a. A photo is kept apart from the state
+- **Context:** On the hosted demo the state is one document, loaded and saved whole on every request. A photo inside it would travel with every call reply and push the document toward the shared store's request limit.
+- **Decision:** `store.setPhoto`, `getPhoto` and `delPhoto` keep each photo as its own entry under a random key (Redis in shared mode, `data/photos` in file mode). The state holds only the key. A handler never deletes a photo itself: it lists keys in `req.dropPhotos` and they are deleted after the change is saved, so a change that runs twice cannot lose a photo that is still needed. The browser makes a photo small before sending it (1100 pixels on the long side). Photos expire after seven days.
+- **Trade-off:** One photo is one request of at most about 900,000 characters. A photo whose change failed is left until it expires.
+- **Checks:** `tests/lens-shared.test.js` (two instances: one key per photo, not inside the state, read on the other instance, deleted when checked and when a flag closes, none kept for a match).
+
+## 45. Flags sorted by severity, closed with what was done
+- **Context:** Flags were sorted by kind and newest first, and one tap closed them as "Called back". An urgent flag about chest pain sat level with one about dizziness.
+- **Decision:** Open flags sort by severity (critical, high, medium, low), then kind, then the longest wait. The patient's words can raise an urgent flag to critical. `POST /api/flags/:id/close` takes an outcome from a fixed list; "No action needed" needs a reason; each close is added to the flag's audit list.
+- **Trade-off:** The old one-tap close still works through the API and is recorded as "Called the patient", so nothing that called it breaks. The Nurse board always asks.
+- **Checks:** `tests/lens-vision.test.js` (order, outcome needed, reason needed, old close).
+
+## 46. Emergency words win over a yes, in any script
+- **Context:** Testing found that "I cannot breathe" was read as unclear, the Telugu for it as "no", and that no emergency word in an Indian script ever raised a flag to critical: the pattern used `\b`, which only knows Latin letters.
+- **Decision:** `intents.parse` checks a short list of emergency phrases (chest pain, cannot breathe, fainted, and their Hindi, Telugu, Tamil and Kannada forms, in script and in Latin letters) after the keyword rules. A hit makes the reply `unwell` unless it is already urgent. The severity pattern is split into a Latin one with word edges and an Indian-script one without.
+- **Trade-off:** "I do not have chest pain" also goes to the nurse. A needless call back is the safe mistake; a negation test set per language is needed before that changes.
+- **Checks:** `tests/lens-vision.test.js` (eight phrases in five languages, and that a plain yes stays a yes), all eleven language suites unchanged.
+
+## 47. The Lens: the phone stands in for the glasses, and a photo never decides
+- **Context:** Vision Hack track 1 asks for an assistant for smart glasses that sees, hears and remembers and works with no network. There is no glasses unit or SDK to build on yet. The owner asked for the patient to show a medicine to the camera and for it to be recorded as self reported, with the nurse told of anything worrying.
+- **Decision:** `/lens` uses the phone's camera and microphone. A dose check-in there is the dose call itself (`POST /api/lens/checkin`, then the same reply route), so the same rules decide and the read-back yes is still needed. A pack shown to the camera has only its printed words read and compared with the verified prescription (`POST /api/lens/strip`): a match is written down as self reported, anything else is a flag with the photo. Nothing is worked out from colour or shape, and no result tells the patient what to do.
+- **Trade-off:** A photo shows what is in the patient's hand, not that it was swallowed, and the record says so. A pack under a brand name the short list does not know goes to the nurse.
+- **Checks:** `tests/lens-vision.test.js` (check-in logs only after the read-back, five match results, photo kept only with a flag and deleted on close, showing a pack never logs a dose).
+
+## 48. With no network the phone keeps the questions and the answers
+- **Context:** The track says the assistant has to keep working through the phone with no network.
+- **Decision:** The Lens keeps a pack per patient on the phone (medicines, today's doses, the four questions, the words that mean "get a nurse"). A check-in with no network asks from the pack and keeps the answers; emergency words are understood on the phone and show Call the nurse desk and Call 108. `POST /api/lens/sync` runs kept answers through the same call flow, once per event id. A small service worker (`public/sw.js`, network first) lets the screen reload with no network.
+- **Trade-off:** A kept "yes" is not a logged dose until it arrives and the rules have read it, and the screen says so. Browser speech recognition needs a network, so offline answers are taps or typing.
+- **Checks:** `tests/lens-vision.test.js` (kept answers read by the same rules, a symptom never logged, sent twice counted once), and a browser run with the network switched off.
+
+
+## 49. The reader works the way a careful person reads, and two readers are compared
+- **Context:** Real sheets and packs arrived: printed letterheads with handwriting under them, dose marks with one stroke missing, a dose written over another, strips used, cut and torn, a box, three strips in one photo. One model asked once got most of it and was confidently wrong on the rest.
+- **Decision:** `server/vision/protocol.js` tells a model to work in a fixed order: say what the photo is and what is wrong with it, copy what is written before reading it, start with the print, read handwriting a line at a time, check each name against known medicines and give the other names it could be, and say how sure it is of each field. The keys of the answer are in that order, so the model writes what it sees before it decides. For a sheet, Gemini and ChatGPT are both asked when both keys are set and `consensus.js` compares them line by line; for a pack the second is asked only when the first is unsure; a report is read once. `score.js` turns it into one figure from 0 to 100 in three bands, with the reasons in plain words.
+- **Trade-off:** Two model calls for every sheet, and up to 30 seconds. Agreement is strict on purpose: a name one letter or one suffix apart counts as a disagreement, which means more lines for the nurse to look at and fewer wrong ones passed.
+- **Checks:** `tests/vision-reader.test.js`, `tests/vision-live.test.js` (the services stubbed: what is sent, who is asked when, what happens when one is slow, wrong or refuses a setting), `npm run analyze`.
+
+## 50. The reader never invents: what is missing stays missing
+- **Context:** The first version filled gaps so a draft always looked complete: `1-0-1` for a line with no times, `mg` for a number with no unit, 5 for a line with no days. On the board those looked exactly like values read off the sheet.
+- **Decision:** From a photo, a dose is only what the reader gave or a number with its unit; a line with no time of day keeps no meal slots; a line with no days carries `daysNeeded`. The board shows the field empty with the reason under it, the line is never scored Clear, and `POST /api/verify/:id` refuses until the nurse has chosen the times and entered the days. Entering them is kept as a change from nothing.
+- **Trade-off:** More typing for the nurse on sloppy sheets. Typed entry at the desk keeps its visible default of 5 days, because the nurse sees and owns that number.
+- **Checks:** `tests/sheets-api.test.js` (no times, no days, confirm-all stopped the same way), `tests/vision-reader.test.js` (never Clear with something missing).
+
+## 51. The hospital a call names is the hospital on the prescription
+- **Context:** The owner asked for it directly: a patient whose sheet is from Viswasa Hospital should hear "from Viswasa Hospital", and the name should follow the prescription.
+- **Decision:** The letterhead is read with the sheet (hospital as printed, the same name in English letters, the doctor, the date, who it is written for). Each medicine keeps the hospital of its own sheet and its calls use it (`M.hospitalFor`); the newest checked sheet's hospital becomes the patient's. A name printed in an Indian script is said as printed in languages of that script and in English letters elsewhere. The desk shows the greeting before saving, and the nurse can correct the name on the board (`PATCH /api/scans/:id`, kept with who and when).
+- **Trade-off:** A patient with sheets from two hospitals hears two names, one per medicine. That is the truth of their prescriptions.
+- **Checks:** `tests/sheets-api.test.js` (the greeting, the script rule, the correction).
+
+## 52. A pack is the product on the sheet, or it goes to the nurse
+- **Context:** The first match rule was "the name on the sheet is somewhere on the pack and the first number fits". Trying to break it found that Telma H 40/12.5 passed for Telma 40, a combination passed for the single medicine, and Inderal LA for Inderal. It also found the opposite fault: Amoxiclav 625 against a pack printing 500 mg + 125 mg was called a different strength.
+- **Decision:** `sameProduct` in `server/vision/pack.js`: where the medicine lists know both, the contents must be the same, and neither name may have a word the other lacks; a slow-release word the sheet did not ask for counts. A close relative is `name_differs`: an urgent flag, or a nurse's look when the lists say the contents are the same (Omlek RD SR for Omlek RD). A combination written as one number on the sheet matches the sum the pack prints. Several packs in one photo are each checked and make one flag. A photo nobody can read is first the patient's to take again.
+- **Trade-off:** Some right packs now reach the nurse as a look (a brand whose printed name has one more word than the doctor wrote). A needless look is the safe mistake.
+- **Checks:** `tests/vision-reader.test.js` (eight answers, every real pack that was photographed), `tests/lens-packs.test.js`.
+
+## 53. Reports are kept as given, copied as printed, and never interpreted
+- **Context:** The owner asked that lab reports and other papers be kept with the prescription, so the next doctor sees both.
+- **Decision:** `POST /api/documents` keeps the file as it was given (PDF or photo, up to about 3 MB, 20 per patient, the same file once), reads the result rows off it and marks a row only when the report marks it or the value is plainly outside the range printed beside it. The state keeps the header, the counts and the rows outside range; every row is kept beside the file and fetched when the report is opened. `GET /api/visit/:patientId` puts one patient on one page for the doctor: checked medicines with the sheet each came from, the week, the latest readings and the reports. Reports are not shown in the family view.
+- **Trade-off:** The app says "Above range" and "Below range" against the printed range and nothing more. A range written in words ("Deficient below 20") is not worked out.
+- **Checks:** `tests/documents.test.js`, `tests/lens-shared.test.js` (the shared store).
+
+## 54. What a patient sends from home is always checked, and cannot bury the board
+- **Context:** A sheet photographed at the desk is in the nurse's hand. A sheet photographed at home is not, and its reading comes back through the patient's own phone. Trying to break it also found that tapping Send again made a new flag every time.
+- **Decision:** Every line of a patient-sent sheet needs the nurse's tick whatever its score. The same photo sent again while the first is waiting is the same sheet. A patient may have three sheets waiting. The same pack shown again, or the same words said again, within ten minutes joins the flag already open. A patient's own photo is never given a sample reading: with no reader it goes to the nurse as a photo.
+- **Trade-off:** A fourth sheet is refused in plain words until the nurse has looked at one.
+- **Checks:** `tests/sheets-api.test.js`, `tests/lens-packs.test.js`.
+
+## 55. The footer, the notice and the imitation notifications leave the work screens
+- **Context:** The owner asked for the footer card, the "Sample data" pill and the notice to be removed from every work screen (they are on the landing page), and for the phone-screen notification cards to go.
+- **Decision:** The footer shows on the Overview page only. The Patient phone's lock screen is the time and the date; after a missed call or a call that needs a nurse, one plain line says so. `scripts/ui-check.js` now fails if a work screen repeats the footer, and `scripts/call-suite.js` if the lock screen shows a notification card.
+- **Trade-off:** This changes rule 6 in `CLAUDE.md`. The notice stays on the landing page, the policy pages, the 404 page, the no-script notice and every printed page, and a sample reading still says "Sample reading" beside it.
+- **Checks:** `npm run ui-check` (group 1), `npm run call-suite`.
+
+## 56. A young child's phone is in a grown-up's hands
+- **Context:** The owner asked for the child's point of view. A seven-year-old does not answer a dose call or hold up a strip alone.
+- **Decision:** Under 13 (`M.carerAnswers`) the desk asks for the parent's or carer's phone and name, the Lens says at the top who holds the phone, and what the phone hears or sees is recorded as "Reported by a carer".
+- **Trade-off:** The words of the call itself are the same for every patient: it still asks for the child by name, in eleven languages. A carer version of those lines needs writing and a native review per language, and is listed as open.
+- **Checks:** `tests/lens-packs.test.js`.

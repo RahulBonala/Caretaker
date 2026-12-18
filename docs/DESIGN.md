@@ -154,7 +154,7 @@ Under 720px rows become stacked cards and each cell shows its `data-label`.
 One realistic phone for the Patient phone screen and the tour (`js/handset.js`, `css/handset.css`). Two bodies with the same keys: `ct-hs--keypad` is a candybar keypad phone (small screen, green and red call keys, 12 hard keys); `ct-hs--touch` is a smartphone in a call (9:19 glass, island, on-screen dial pad, round answer and decline). The body matches the patient's own phone (`phoneType`). Every key is there: 1 to 9, * , 0 and #; 1, 2, 3 and 9 carry their meaning under the digit in the patient's language, the rest show their letters and only say "Key N does nothing here". The body has a fixed size and fits the viewport: the transcript scrolls inside the screen, so the phone never grows with the call. States on `.ct-hs`: `is-ringing` (green key pulses), `is-oncall` (caller shrinks to one row), `is-keys` and `is-lit` (1, 2, 3, 9 light up). The call's own pieces keep the `ct-phone__*` names (status, caller, transcript, lines, live, state). What Care Taker heard and the dose chip sit in the `ct-understood` card beside the phone, not on it, because the patient does not see them.
 
 ### Phone screens: `ct-lock`, `ct-phone__ctl`, `ct-phone__now`, `ct-phone__summary`
-On the Patient phone screen the handset shows one screen at a time, set by `data-screen` on `.ct-hs`: `idle` is the lock screen (`ct-lock`: time, date, soft wallpaper, a missed call and a "Next dose HH:MM, Medicine" notification, no keys), `incoming` shows the caller ("Care Taker, Hospital after-care", ring N of 3) with Answer and Decline only, `call` shows the caller in one row with a timer, the line being said now (`ct-phone__now`, English below in grey) and the controls Mute, Keypad, Speaker, End (`ct-phone__ctl`, 48 px rounds, `aria-pressed` on toggles), and `ended` shows the `ct-phone__summary` card for five seconds. The smartphone keypad is hidden until Keypad is tapped (`is-padopen`) or a key is asked for. Nothing scrolls inside the phone, so no line is ever clipped under the status bar.
+On the Patient phone screen the handset shows one screen at a time, set by `data-screen` on `.ct-hs`: `idle` is the lock screen (`ct-lock`: time, date and soft wallpaper, no keys. Nothing on it imitates a phone's own notifications: while all is well it is only the time. After a missed call, or a call that needs a nurse, one plain line under the date says so, `ct-lock__line`), `incoming` shows the caller ("Care Taker, Hospital after-care", ring N of 3) with Answer and Decline only, `call` shows the caller in one row with a timer, the line being said now (`ct-phone__now`, English below in grey) and the controls Mute, Keypad, Speaker, End (`ct-phone__ctl`, 48 px rounds, `aria-pressed` on toggles), and `ended` shows the `ct-phone__summary` card for five seconds. The smartphone keypad is hidden until Keypad is tapped (`is-padopen`) or a key is asked for. Nothing scrolls inside the phone, so no line is ever clipped under the status bar.
 
 ### `ct-course` (Course preview, hospital desk)
 Under the prescription fields: how much to take each time (dose and medicine), the meal times and how many doses in all, then one `ct-course__day` chip per day (dots for each meal time), with `--last` marked in marigold and a line naming the last dose's date. It restates the prescription only, never advice. The chips appear one after another (`--stagger`); reduced motion shows them at once. Courses longer than ten days show the first seven, a gap and the last day.
@@ -209,6 +209,38 @@ A Tablet count flag (`tabletCount`, marigold "later" status) adds a `ct-dl` with
 - `ct-faq`: accessible `<details>` / `<summary>` accordion with 48px minimum tap rows.
 - `ct-device`, `ct-otp-row`, `ct-stage-pills`, `ct-dots`: mobile application prototype shell showing onboarding tour, sample OTP sign-in, first-time setup, and bottom-tab navigation for both patient/family and doctor/nurse personas.
 - `ct-signature`: full-width inline SVG footer lockup using brand tokens only.
+
+### Scan, nurse check and the Lens (Vision Hack build)
+- `ct-scan`, `ct-sample`: take or choose a photo, or pick a sample sheet. One primary button; samples are quiet tiles with a thumbnail.
+- `ct-sheet`: a photo of a sheet or pack with a caption and a zoom control. On wide screens it stays in view (`ct-rxread`) while the lines beside it are checked.
+- `ct-rxrow`: one line read from a sheet. Name, pills, the meaning in plain words, the reader's note, the line as written. A left edge in the later colour means "look twice", in the urgent colour "high risk". Colour is never the only sign: each has a pill with an icon and words.
+- `ct-verify`: a draft being checked. Fields the reader was unsure of use `ct-input--low`.
+- `ct-dialog` with `ct-checklist`: one question that must be answered before going on. Used when unclear or high-risk lines need the nurse's tick. The confirm button stays off until every line is ticked.
+- `ct-outcome`: the "What was done" row that opens inside a flag when Close is pressed.
+- `ct-status--solid`: the Emergency pill. Used for nothing else.
+- `ct-lensview`: the Lens viewport. Dark, with the words said laid under the picture like subtitles: the patient's language first, English under it. With the camera off it is only as tall as its words.
+- `ct-simbar`: where the simulation is (seven segments), what is happening now, and Pause, Next step, Stop.
+- `ct-talk`: a conversation in the simulation: Care Taker left, the patient right, notes in the middle.
+- `ct-notice--ok`, `ct-notice--urgent`: how something ended. Always starts with the outcome in bold.
+- The footer, with the sample-data notice and the policies, shows on the Overview page only (`body[data-screen]`). Work screens do not repeat it; a printed page always carries the notice (`print.css`).
+
+## Components added for sheets, packs and reports (18 Dec)
+
+- `ct-letterhead`: what was read off the top of a sheet (hospital, doctor, date, who it is for), with the two names editable. Under it `ct-greeting` shows how the call will greet the patient, so the nurse sees what a wrong hospital name would do.
+- `ct-rxrow`: one line read from a sheet. Its number, the name, a score chip (`Clear`, `Check`, `Hard to read`, always with the figure), the line in plain words, the reasons for the score as a short list (`ct-rxrow__why`), the reader's note, and the line as written. `--hard` for a line that is hard to read. With `plain` (the patient's view) it says only what the nurse will do.
+- `ct-warnings`: what is wrong with the whole sheet. A `stop` warning (another person's name, not a prescription) carries a tick box that must be ticked by a person.
+- `ct-sheetscore`: the score for the sheet, with how many lines are clear, to check and hard to read.
+- `ct-verify__slots--needed` and the red note under a days field: the sheet gave no time of day, or no number of days. The field is empty, never pre-filled, and the line cannot be confirmed until it is chosen.
+- `ct-tile` in `ct-lens__tiles`: the five things a patient can do on the Lens. Large, one line of words each, two to a row on a phone. A label never breaks inside a word.
+- `ct-packfacts`: what was read off one pack: name, contents, expiry date with its chip, batch, and the reasons for its score.
+- `ct-doclist`, `ct-doc`: a report kept with a patient: its title, where and when, how many results were read and how many are outside the printed range.
+- `ct-results` inside `ct-results-wrap`: results as printed. Four columns where there is room. In a narrow box (a phone, a flag, the Lens panel) each result is two lines: the test and how it sits against the range, then the result and the range. The table measures its own box with a container query, so it is right wherever it is put. Rows outside the range are tinted and say "Above range" or "Below range" with an arrow: never colour alone.
+- `ct-visit`: the visit pack for the doctor: checked medicines with the sheet they came from, the last seven days, latest readings, reports. `body[data-print="visit"]` prints the pack alone.
+- `ct-flag-item__wide`: a list or table inside a flag takes the full width of the card, under the words and the buttons. A flag measures its own list (container query): in a narrow column the buttons go under the words.
+
+Rules that came out of testing with hostile and very long content:
+- Words from outside can be longer than the screen. `#view` breaks them where it must (`overflow-wrap: anywhere`); buttons, chips, tiles and the handset keep their words whole; a table column never breaks an ordinary word.
+- A table that scrolls sideways takes the keyboard focus for as long as it scrolls (`lib.js`, `fitTable`).
 
 ## Do and don't
 

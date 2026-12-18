@@ -12,8 +12,9 @@ import * as phone from './screens/phone.js';
 import * as family from './screens/family.js';
 import * as doctor from './screens/doctor.js';
 import * as devices from './screens/devices.js';
+import * as lens from './screens/lens.js';
 
-const SCREENS = { home, tour, mobile, devices, desk, nurse, phone, family, doctor };
+const SCREENS = { home, tour, mobile, devices, desk, nurse, phone, family, doctor, lens };
 const TITLES = {
   home: 'Voice-first hospital after-care for India',
   tour: 'Interactive application tour',
@@ -24,11 +25,12 @@ const TITLES = {
   family: 'Family',
   doctor: 'Doctor',
   devices: 'Health devices',
+  lens: 'Lens: phone camera and hands-free check-in',
 };
 const POLL_MS = 2000;
 const LIVE_POLL_MS = 700; // a screen with a live phone call (captions) asks for this
 const CALLBACK_MS = 5000; // how often an open page asks whether a call-back is due
-const ROLE_SCREENS = ['desk', 'nurse', 'phone', 'family', 'doctor', 'devices'];
+const ROLE_SCREENS = ['desk', 'nurse', 'phone', 'family', 'doctor', 'devices', 'lens'];
 let current = null;
 let timer = null;
 
@@ -55,7 +57,9 @@ function doRoute() {
     if (a.getAttribute('href') === `#${key}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  document.querySelector('.ct-nav-dd__btn').classList.toggle('is-current', ROLE_SCREENS.includes(key) && key !== 'devices');
+  document.querySelector('.ct-nav-dd__btn').classList.toggle('is-current', ROLE_SCREENS.includes(key) && key !== 'devices' && key !== 'lens');
+  // The full footer shows on the overview page only: work screens keep one line (see components.css).
+  document.body.dataset.screen = key;
   closeMenus();
   if (current && current.unmount) current.unmount();
   current = SCREENS[key];

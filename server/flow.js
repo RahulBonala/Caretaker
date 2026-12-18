@@ -236,12 +236,13 @@ function finish(db, call, outcome, lines, { bye = true } = {}) {
 // D1: greeting and identity check. The medicine is never named before the patient is confirmed.
 function answer(db, call) {
   if (call.status !== 'ringing') throw new FlowError('Call is not ringing');
-  const { p, code } = ctx(db, call);
+  const { p, rx, code } = ctx(db, call);
   call.status = 'active';
   call.answered = true;
   call.stage = 'identity';
   note(call, db, `Answered at ${T.twelve(db.clock)}`);
-  return say(db, call, [lang.line(code, 'hello', { hospital: p.hospital || script.hospital }), lang.line(code, 'testCall'),
+  // The greeting names the hospital on the prescription this call is about (see M.hospitalFor).
+  return say(db, call, [lang.line(code, 'hello', { hospital: M.hospitalFor(p, rx) }), lang.line(code, 'testCall'),
     q(db, call, 'askIdentity', { name: p.name.split(' ')[0] })], 'speech');
 }
 
