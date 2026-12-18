@@ -5,14 +5,19 @@ const M = require('./model');
 const { LABELS } = require('./intents');
 
 const MISSED = ['missed', 'stopped', 'flagged', 'cancelled'];
+const PRIVATE_SYMPTOM_INTENTS = new Set(['unwell', 'doubleDose', 'wrongMedicine', 'question']);
 
 function courseStats(db, rx) {
   const slots = db.slots.filter((s) => s.prescriptionId === rx.id);
   const total = slots.length || rx.days * rx.slots.length;
   const taken = slots.filter((s) => s.status === 'taken').length;
   const resolved = slots.filter((s) => s.status === 'taken' || MISSED.includes(s.status)).length;
+  const status = rx.status || (rx.verified ? 'active' : 'draft_unverified');
   return {
     prescriptionId: rx.id, medicine: rx.medicine, dose: rx.dose, slots: rx.slots, days: rx.days, verified: !!rx.verified,
+    status,
+    highRiskFlag: !!rx.highRiskFlag, highRiskReason: rx.highRiskReason || null, needsReview: !!rx.needsReview,
+    convertedFrom: rx.convertedFrom || null,
     day: M.currentDay(db, rx), totalDoses: total, taken, resolved,
     missed: slots.filter((s) => MISSED.includes(s.status)).length,
     completionPct: total ? Math.round((taken / total) * 100) : 0,
@@ -23,11 +28,12 @@ function courseStats(db, rx) {
   };
 }
 
-function quotesFor(db, patientId, fromDate) {
+function quotesFor(db, patientId, fromDate, { familyView = false } = {}) {
   const quotes = [];
   for (const c of db.calls.filter((x) => x.patientId === patientId)) {
     for (const t of c.transcript) {
       if (t.who === 'patient' && t.via !== 'key' && t.via !== 'silence' && t.text && T.dateOf(t.at) >= fromDate) {
+        if (familyView && PRIVATE_SYMPTOM_INTENTS.has(t.intent)) continue;
         quotes.push({ at: t.at, words: t.text, intent: t.intent, label: t.label || LABELS[t.intent] });
       }
     }
@@ -38,7 +44,18 @@ function quotesFor(db, patientId, fromDate) {
   return quotes.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-function report(db, patientId) {
+function sanitizeFlagForFamily(f) {
+  const isPrivate = f.type === 'urgent' || f.type === 'question' || PRIVATE_SYMPTOM_INTENTS.has(f.intent);
+  return {
+    ...f,
+    words: null,
+    why: null,
+    reason: isPrivate ? 'Care team is following up directly with the patient' : f.reason,
+  };
+}
+
+function report(db, patientId, opts = {}) {
+  const familyView = opts.view === 'family';
   const p = M.patient(db, patientId);
   if (!p) return null;
   const today = T.dateOf(db.clock);
@@ -53,7 +70,8 @@ function report(db, patientId) {
       missed: day.filter((s) => MISSED.includes(s.status)).length,
       open: day.filter((s) => ['pending', 'postponed', 'calling'].includes(s.status)).length });
   }
-  const flags = M.sortFlags(db.flags.filter((f) => f.patientId === p.id));
+  const rawFlags = M.sortFlags(db.flags.filter((f) => f.patientId === p.id));
+  const flags = familyView ? rawFlags.map(sanitizeFlagForFamily) : rawFlags;
   const weekTaken = week.reduce((a, d) => a + d.taken, 0);
   const weekDone = week.reduce((a, d) => a + d.taken + d.missed, 0);
   const first = p.name.split(' ')[0];
@@ -69,7 +87,7 @@ function report(db, patientId) {
   const lastTakenAt = confirmedToday.map((s) => s.takenAt).filter(Boolean).sort().pop() || null;
   return {
     patient: p, courses, week, summary, flags,
-    quotes: quotesFor(db, p.id, from).slice(0, 20),
+    quotes: quotesFor(db, p.id, from, { familyView }).slice(0, 20),
     today: todaySlots,
     todaySummary: { due: dueToday.length, confirmed: confirmedToday.length, lastTakenAt },
   };
@@ -85,7 +103,7 @@ function measures(db) {
   for (const t of Object.keys(M.FLAG_ORDER)) byType[t] = open.filter((f) => f.type === t).length;
   return {
     activePatients: db.patients.filter((p) => p.verified && !p.callsStopped).length,
-    awaitingVerify: db.patients.filter((p) => !p.verified).length,
+    awaitingVerify: db.patients.filter((p) => !p.verified || db.prescriptions.some((r) => r.patientId === p.id && (!r.verified || r.status === 'draft_unverified') && r.status !== 'cancelled')).length,
     dosesResolved: resolved.length, taken,
     takenPct: resolved.length ? Math.round((taken / resolved.length) * 100) : 0,
     missed: resolved.length - taken,

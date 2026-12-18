@@ -51,7 +51,7 @@ function seed(now = new Date(), { realTime = false } = {}) {
     db.patients.push(patient);
     const pres = { id: M.nextId(db, 'rx'), patientId: patient.id, medicine: rx.medicine, dose: rx.dose,
       slots: rx.slots, days: rx.days, relation: 'after', startDate: T.addDays(today, -(rx.day - 1)),
-      tablets: rx.tablets || 1, tablet: rx.tablet || null, verified: true, createdAt: patient.createdAt };
+      tablets: rx.tablets || 1, tablet: rx.tablet || null, verified: true, status: 'active', createdAt: patient.createdAt };
     db.prescriptions.push(pres);
     M.generateSlots(db, pres);
 

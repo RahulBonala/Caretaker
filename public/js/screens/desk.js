@@ -18,7 +18,10 @@ export async function mount(root) {
   failCount = 0;
   el.innerHTML = `
   <div class="ct-stack--lg">
-    <div><h1>Hospital desk</h1><p class="muted">Register a patient going home with medicines. A nurse verifies before any call is made.</p></div>
+    <div class="ct-row ct-row--between">
+      <div><h1>Hospital desk</h1><p class="muted">Register a patient going home with medicines. A nurse verifies before any call is made.</p></div>
+      <span class="ct-tag" id="desk-storage-mode" hidden>Ephemeral demo mode</span>
+    </div>
     <div class="ct-grid">
       <form class="ct-col-8 ct-stack--lg" id="desk-form" novalidate>
         <section class="ct-card">
@@ -60,8 +63,10 @@ export async function mount(root) {
                 <input class="ct-input" id="f-dictate" autocomplete="off">
                 <button class="ct-btn ct-btn--secondary" type="button" id="f-mic" aria-pressed="false">${icon('mic')}<span>Dictate</span><span class="ct-listen" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
                 <button class="ct-btn ct-btn--ghost" type="button" id="f-fill">Fill form</button>
+                <button class="ct-btn ct-btn--ghost" type="button" id="f-scan-sample">Scan sample Rx</button>
               </div>
               <p class="small muted" id="f-dictate-note" aria-live="polite"></p>
+              <div id="f-vision-alert" aria-live="polite"></div>
             </div>
             <div class="ct-form-grid">
               ${field('med', 'Medicine', '<input class="ct-input" id="f-med" autocomplete="off">')}
@@ -112,12 +117,19 @@ export async function mount(root) {
   form.addEventListener('input', (e) => { if (e.target.closest('#f-days')) renderCourse(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); save(form); });
   el.querySelector('#f-fill').addEventListener('click', () => fillFrom(el.querySelector('#f-dictate').value));
+  el.querySelector('#f-scan-sample').addEventListener('click', () => {
+    const sample = el.querySelector('#f-dictate').value.trim() || 'Tab. Warfarin 5.0 mg after dinner for 14 days';
+    el.querySelector('#f-dictate').value = sample;
+    fillFrom(sample);
+  });
   el.querySelector('#f-dictate').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fillFrom(e.target.value); } });
   el.querySelector('#f-mic').addEventListener('click', dictate);
   el.addEventListener('click', (e) => { if (e.target.closest('button[data-retry]')) refresh(); });
 
   cfg = await config();
   if (!el) return;
+  const modeTag = el.querySelector('#desk-storage-mode');
+  if (modeTag && cfg.storage && cfg.storage.ephemeral) modeTag.hidden = false;
   const phone = el.querySelector('#f-phone');
   if (cfg.deskPhone && phone.value === SAMPLE_PHONE) { phone.defaultValue = cfg.deskPhone; phone.value = cfg.deskPhone; }
   el.querySelector('#f-lang').innerHTML = cfg.langs.map((l) => `<option value="${esc(l.code)}">${esc(l.name)} (${esc(l.nativeName)})${l.reviewed ? '' : ', under review'}</option>`).join('');
@@ -213,6 +225,7 @@ function renderCourse() {
 
 async function fillFrom(text) {
   const note = el.querySelector('#f-dictate-note');
+  const alertBox = el.querySelector('#f-vision-alert');
   if (!text || !text.trim()) { note.textContent = 'Say or type the prescription first.'; return; }
   const r = await post('/api/parse-rx', { text });
   const filled = [];
@@ -222,6 +235,14 @@ async function fillFrom(text) {
   if (r.slots.length) {
     el.querySelectorAll('#f-slots input').forEach((i) => { i.checked = r.slots.includes(i.value); });
     filled.push('meal slots');
+  }
+  const vItem = r.vision || {};
+  const highRisk = Boolean(vItem.high_risk_flag || /\b(warfarin|acitrom|insulin|heparin|methotrexate|digoxin|lithium|morphine|tramadol)\b/i.test(text) || /\b\d+\.0\s*mg\b/i.test(text));
+  const riskReason = vItem.high_risk_reason || 'Requires nurse verification before any dose calls are scheduled.';
+  if (alertBox) {
+    alertBox.innerHTML = highRisk
+      ? `<div class="ct-notice ct-notice--warn">${icon('alert')}<p class="small"><strong>High-risk medication flagged:</strong> ${esc(riskReason)}</p></div>`
+      : '';
   }
   note.textContent = filled.length ? `Filled ${filled.join(', ')} from "${text}". Please check before saving.` : `Could not read "${text}". Fill the form by hand.`;
   renderCourse();

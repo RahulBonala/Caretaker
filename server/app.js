@@ -17,6 +17,7 @@ const { detect: detectLang } = require('./langdetect');
 const keys = require('./adapters/keys');
 const sarvam = require('./adapters/sarvam');
 const llm = require('./adapters/llm');
+const vision = require('./adapters/vision');
 const twilio = require('./adapters/twilio');
 const phoneVoice = require('./adapters/phone-voice');
 
@@ -33,6 +34,24 @@ function createApp() {
     return html ? res.type('html').send(html) : next();
   });
   app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
+  // Audio fallback: if a language clip is not recorded yet, serve that language's sample or English clip (never 404).
+  app.get('/audio/:lang/:file', (req, res, next) => {
+    const code = String(req.params.lang || '').replace(/[^a-z]/gi, '').toLowerCase();
+    const file = path.basename(String(req.params.file || ''));
+    const baseName = file.replace(/\.(mp4|m4a|mp3|wav|ogg)$/i, '');
+    const audioRoot = path.join(__dirname, '..', 'public', 'audio');
+    const candidates = [
+      path.join(audioRoot, code, `${baseName}.mp4`),
+      path.join(audioRoot, code, 'sample.mp4'),
+      path.join(audioRoot, code, 'greeting.mp4'),
+      path.join(audioRoot, 'en', `${baseName}.mp4`),
+      path.join(audioRoot, 'en', 'greeting.mp4'),
+    ];
+    const found = candidates.find((p) => fs.existsSync(p));
+    if (!found) return next();
+    res.set('x-audio-fallback', 'true');
+    return res.sendFile(found);
+  });
   // A real address for each app screen, with that screen's title and description.
   app.get('/:screen', (req, res, next) => {
     const html = screens.screenPage(req.params.screen);
@@ -105,12 +124,17 @@ function createApp() {
     return out;
   };
   app.get('/api/config', (req, res) => res.json({ keys: keys.status(), twilioApiKey: keys.twilioApiKeyState(), langs: lang.publicInfo(), audio: audioClips(), slots: VALID_SLOTS, slotTimes: T.SLOT_TIMES,
-    maxRings: flow.MAX_RINGS, retryMinutes: flow.RETRY_MINUTES, voice: { mode: keys.voiceMode() }, deskPhone: keys.deskPhone() }));
+    maxRings: flow.MAX_RINGS, retryMinutes: flow.RETRY_MINUTES, voice: { mode: keys.voiceMode() }, deskPhone: keys.deskPhone(),
+    storage: { mode: store.SHARED ? 'shared' : 'ephemeral', shared: store.SHARED, ephemeral: !store.SHARED } }));
   app.get('/api/clock', (req, res) => res.json({ clock: db().clock, date: T.dateOf(db().clock), time: T.timeOf(db().clock), realTime: !!db().realTime }));
 
   // ---- patients and prescriptions
+  const RX_STATUS_ORDER = { active: 0, draft_unverified: 1, converted: 2, cancelled: 3 };
   function patientView(d, p) {
-    const rxs = d.prescriptions.filter((r) => r.patientId === p.id);
+    const rxs = d.prescriptions
+      .filter((r) => r.patientId === p.id)
+      .sort((a, b) => (RX_STATUS_ORDER[a.status || (a.verified ? 'active' : 'draft_unverified')] ?? 1)
+        - (RX_STATUS_ORDER[b.status || (b.verified ? 'active' : 'draft_unverified')] ?? 1));
     const next = flow.nextSlotFor(d, p.id);
     const rep = report(d, p.id);
     const latestQuote = rep && rep.quotes && rep.quotes[0] ? rep.quotes[0] : null;
@@ -256,31 +280,178 @@ function createApp() {
     if (!medicine) throw bad('Medicine is required');
     if (!slots.length) throw bad('Choose at least one meal slot');
     if (!(days >= 1 && days <= 365)) throw bad('Days must be between 1 and 365');
-    const rx = { id: M.nextId(d, 'rx'), patientId: p.id, medicine, dose: String(b.dose || '').trim(), slots, days,
-      relation: b.relation === 'before' ? 'before' : 'after', startDate: T.dateOf(d.clock), verified: false, createdAt: d.clock };
+    const dose = String(b.dose || '').trim();
+    const risk = vision.checkHighRisk(medicine, `${medicine} ${dose}`, dose.split(/\s+/)[0] || '', dose.split(/\s+/)[1] || 'mg');
+    const rx = { id: M.nextId(d, 'rx'), patientId: p.id, medicine, dose, slots, days,
+      relation: b.relation === 'before' ? 'before' : 'after', startDate: T.dateOf(d.clock),
+      verified: false, status: 'draft_unverified',
+      highRiskFlag: risk.high_risk_flag, highRiskReason: risk.high_risk_reason, needsReview: risk.high_risk_flag,
+      createdAt: d.clock };
     d.prescriptions.push(rx);
     return rx;
+  }));
+  // Scan a prescription image or text using the env-gated vision adapter (with deterministic fixture fallback).
+  // Always creates a draft_unverified prescription requiring nurse confirmation before any calls run.
+  app.post('/api/prescriptions/scan', async (req, res, next) => {
+    const b = req.body || {};
+    try {
+      req.scanResult = await vision.scanPrescription({ image: b.image, text: b.text, fixture: b.fixture });
+      next();
+    } catch (err) {
+      next(err);
+    }
+  }, act((req, d) => {
+    const b = req.body || {};
+    const p = b.patientId ? M.patient(d, b.patientId) : d.patients[0];
+    if (!p) throw bad('Patient not found');
+    const scanResult = req.scanResult || { mode: 'fixture', provider: 'deterministic-fixture', items: [], high_risk_flag: false, needs_review: true };
+    const item0 = scanResult.items[0] || vision.normalizeVisionItem({
+      drug_name: b.medicine || 'Amoxiclav',
+      raw_text: b.text || `${b.medicine || 'Amoxiclav'} ${b.dose || '625 mg'}`,
+      strength: '625',
+      unit: 'mg',
+      duration_days: Number(b.days) || 5,
+    });
+    const medicine = String(b.medicine || item0.drug_name || 'Amoxiclav').trim();
+    const dose = String(b.dose || (item0.strength ? `${item0.strength} ${item0.unit || 'mg'}`.trim() : '625 mg')).trim();
+    const rawSlots = Array.isArray(b.slots) && b.slots.length ? b.slots : vision.slotsFromItem(item0);
+    const slots = rawSlots.filter((s) => VALID_SLOTS.includes(s));
+    const finalSlots = slots.length ? slots : ['breakfast', 'dinner'];
+    const days = Math.max(1, Math.min(365, Math.round(Number(b.days || item0.duration_days || 5))));
+    const relation = b.relation === 'before' || item0.meal_timing === 'before' ? 'before' : 'after';
+    const highRiskReason = item0.high_risk_reason || (scanResult.items.find((x) => x.high_risk_reason) || {}).high_risk_reason || null;
+    const rx = {
+      id: M.nextId(d, 'rx'),
+      patientId: p.id,
+      medicine,
+      dose,
+      slots: finalSlots,
+      days,
+      relation,
+      startDate: T.dateOf(d.clock),
+      verified: false,
+      status: 'draft_unverified',
+      source: 'vision_scan',
+      scanImage: b.image ? String(b.image).slice(0, 50000) : null,
+      scannedAt: d.clock,
+      visionMode: scanResult.mode,
+      visionProvider: scanResult.provider,
+      visionItems: scanResult.items,
+      confidence: item0.confidence,
+      highRiskFlag: Boolean(scanResult.high_risk_flag || item0.high_risk_flag),
+      highRiskReason,
+      needsReview: Boolean(scanResult.needs_review || item0.needs_review),
+      createdAt: d.clock,
+    };
+    d.prescriptions.push(rx);
+    return {
+      ...rx,
+      prescription: rx,
+      items: scanResult.items,
+      mode: scanResult.mode,
+      provider: scanResult.provider,
+      high_risk_flag: rx.highRiskFlag,
+      high_risk_reason: rx.highRiskReason,
+      needs_review: rx.needsReview,
+    };
+  }));
+  // Cancel a prescription and wipe all future pending or postponed dose slots.
+  app.post('/api/prescriptions/:id/cancel', act((req, d) => {
+    const rx = M.rxOf(d, req.params.id);
+    if (!rx) throw Object.assign(new Error('Prescription not found'), { status: 404 });
+    rx.status = 'cancelled';
+    rx.verified = false;
+    rx.cancelledAt = d.clock;
+    rx.cancelledBy = String((req.body && req.body.by) || 'Nurse on duty');
+    let wipedSlots = 0;
+    for (const s of d.slots) {
+      if (s.prescriptionId === rx.id && (s.status === 'pending' || s.status === 'postponed')) {
+        s.status = 'cancelled';
+        delete s.callBack;
+        wipedSlots += 1;
+      }
+    }
+    return { ...courseStats(d, rx), id: rx.id, status: 'cancelled', cancelledAt: rx.cancelledAt, wipedSlots, prescription: rx };
+  }));
+  // Convert/clone an existing prescription into a new draft_unverified prescription requiring nurse confirmation.
+  app.post('/api/prescriptions/:id/convert', act((req, d) => {
+    const rx = M.rxOf(d, req.params.id);
+    if (!rx) throw Object.assign(new Error('Prescription not found'), { status: 404 });
+    const b = req.body || {};
+    const slots = Array.isArray(b.slots) ? b.slots.filter((s) => VALID_SLOTS.includes(s)) : [...rx.slots];
+    if (!slots.length) throw bad('Choose at least one meal slot');
+    const days = b.days !== undefined ? Math.round(Number(b.days)) : rx.days;
+    if (!(days >= 1 && days <= 365)) throw bad('Days must be between 1 and 365');
+    const medicine = String(b.medicine || rx.medicine || '').trim();
+    if (!medicine) throw bad('Medicine is required');
+    const dose = String(b.dose !== undefined ? b.dose : (rx.dose || '')).trim();
+    const risk = vision.checkHighRisk(medicine, `${medicine} ${dose}`, dose.split(/\s+/)[0] || '', dose.split(/\s+/)[1] || 'mg');
+    const draft = {
+      id: M.nextId(d, 'rx'),
+      patientId: rx.patientId,
+      medicine,
+      dose,
+      slots,
+      days,
+      relation: b.relation === 'before' ? 'before' : (b.relation === 'after' ? 'after' : (rx.relation || 'after')),
+      tablets: Number(b.tablets || rx.tablets) || 1,
+      tablet: b.medicine && b.medicine !== rx.medicine ? null : (rx.tablet || null),
+      startDate: T.dateOf(d.clock),
+      verified: false,
+      status: 'draft_unverified',
+      convertedFrom: rx.id,
+      highRiskFlag: risk.high_risk_flag,
+      highRiskReason: risk.high_risk_reason,
+      needsReview: true,
+      createdAt: d.clock,
+    };
+    d.prescriptions.push(draft);
+    return { ...draft, prescription: draft };
   }));
   // Which language is this text in? Used by "detect from voice" on the desk and in the patient app.
   app.post('/api/detect-language', (req, res) => {
     const r = detectLang((req.body || {}).text || '');
     res.json(r ? { ...r, name: lang.get(r.lang).name, nativeName: lang.get(r.lang).nativeName } : { lang: null });
   });
-  app.post('/api/parse-rx', (req, res) => res.json(parseRx((req.body || {}).text)));
+  app.post('/api/parse-rx', (req, res) => {
+    const text = (req.body || {}).text;
+    const parsed = parseRx(text);
+    const item = vision.parseMedicationLine(text);
+    res.json({ ...parsed, vision: item });
+  });
+  app.post('/api/triage/severity', (req, res) => res.json(intents.classifySeverity(req.body || {}, { lang: (req.body || {}).lang })));
 
-  // Only verified patients get slots.
+  // Only verified patients and verified prescriptions get slots. Accepts patientId or prescriptionId.
   app.post('/api/verify/:id', act((req, d) => {
-    const p = M.patient(d, req.params.id);
+    const byRx = M.rxOf(d, req.params.id);
+    const p = byRx ? M.patient(d, byRx.patientId) : M.patient(d, req.params.id);
     if (!p) throw bad('Patient not found');
     if (!p.consent || !p.consent.calls || !p.consent.stopInfo) throw bad('Consent is not recorded for this patient');
-    const rxs = d.prescriptions.filter((r) => r.patientId === p.id);
+    const rxs = byRx ? [byRx] : d.prescriptions.filter((r) => r.patientId === p.id && r.status !== 'cancelled');
     if (!rxs.length) throw bad('Add a prescription before verifying');
+    const nurse = String((req.body && req.body.nurse) || 'Nurse on duty');
     p.verified = true;
     p.verifiedAt = d.clock;
-    p.verifiedBy = String((req.body && req.body.nurse) || 'Nurse on duty');
+    p.verifiedBy = nurse;
     for (const rx of rxs) {
-      if (!rx.verified) {
+      if (!rx.verified || rx.status === 'draft_unverified') {
         rx.verified = true;
+        rx.status = 'active';
+        rx.verifiedAt = d.clock;
+        rx.verifiedBy = nurse;
+        rx.needsReview = false;
+        if (rx.convertedFrom) {
+          const prev = M.rxOf(d, rx.convertedFrom);
+          if (prev && prev.id !== rx.id) {
+            prev.status = 'converted';
+            for (const s of d.slots) {
+              if (s.prescriptionId === prev.id && (s.status === 'pending' || s.status === 'postponed')) {
+                s.status = 'cancelled';
+                delete s.callBack;
+              }
+            }
+          }
+        }
         // A course verified after today's last slot time starts tomorrow.
         const lastToday = T.at(rx.startDate, T.SLOT_TIMES[rx.slots[rx.slots.length - 1]]);
         if (lastToday < d.clock && rx.startDate === T.dateOf(d.clock)) rx.startDate = T.addDays(rx.startDate, 1);
@@ -289,7 +460,8 @@ function createApp() {
         for (const s of d.slots) if (s.prescriptionId === rx.id && s.due < d.clock) s.status = 'cancelled';
       }
     }
-    return patientView(d, p);
+    const view = patientView(d, p);
+    return byRx ? { ...view, prescription: byRx, status: byRx.status } : view;
   }));
 
   // ---- slots and calls
@@ -402,7 +574,7 @@ function createApp() {
     return m;
   }));
   app.get('/api/report/:patientId', (req, res) => {
-    const r = report(db(), req.params.patientId);
+    const r = report(db(), req.params.patientId, { view: req.query.view });
     if (!r) return res.status(404).json({ error: 'Patient not found' });
     if (req.query.view === 'family' && !r.patient.shareWithFamily) return res.status(403).json({ error: 'not shared', shared: false, patient: { id: r.patient.id, name: r.patient.name } });
     res.json(r);

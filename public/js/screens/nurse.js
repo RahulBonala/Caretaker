@@ -21,7 +21,10 @@ export async function mount(root) {
   <div class="ct-stack--lg">
     <div class="ct-row ct-row--between">
       <div><h1>Nurse board</h1><p class="muted">Verify new patients and call back anyone who needs a person.</p></div>
-      <button class="ct-btn ct-btn--danger" id="nb-reset" type="button">${icon('refresh')}Reset sample data</button>
+      <div class="ct-row">
+        <span class="ct-tag" id="nb-storage-mode" hidden>Ephemeral demo mode</span>
+        <button class="ct-btn ct-btn--danger" id="nb-reset" type="button">${icon('refresh')}Reset sample data</button>
+      </div>
     </div>
     <section class="ct-card" aria-labelledby="nb-m-title">
       <div class="ct-card__head"><h2 id="nb-m-title" class="ct-section-title">${icon('chart')}Measures</h2><p>All patients, live</p></div>
@@ -86,6 +89,12 @@ async function onClick(e) {
     } else if (act === 'verify') {
       await busy(b, () => post(`/api/verify/${id}`, { nurse: 'Nurse on duty' }));
       toast('Verified. Dose calls are scheduled.');
+    } else if (act === 'cancel-rx') {
+      await busy(b, () => post(`/api/prescriptions/${id}/cancel`, { by: 'Nurse on duty' }));
+      toast('Prescription cancelled and future slots wiped.');
+    } else if (act === 'convert-rx') {
+      await busy(b, () => post(`/api/prescriptions/${id}/convert`));
+      toast('Cloned to draft_unverified. Verify above before calls start.');
     } else if (act === 'given-reset') {
       await busy(b, () => api(`/api/prescriptions/${id}`, { method: 'PATCH', body: { tabletsGiven: null } }));
       toast('Tablets given: back to the full course');
@@ -121,6 +130,8 @@ export async function refresh() {
   if (!el || !el.querySelector('#nb-flags')) return;
   try {
     if (!cfg) cfg = await config();
+    const modeTag = el.querySelector('#nb-storage-mode');
+    if (modeTag && cfg.storage && cfg.storage.ephemeral) modeTag.hidden = false;
     const [m, flags, patients, misheard] = await Promise.all([
       api('/api/measures'),
       api(`/api/flags${showClosed ? '' : '?status=open'}`),
@@ -145,7 +156,7 @@ export async function refresh() {
     prevFlags = new Set(flags.map((f) => f.id));
     paint(el.querySelector('#nb-flags'), flags.length ? flags.map((f) => flagItem(f, newFlagIds.has(f.id), phoneByPid.get(f.patientId))).join('') : `<li>${empty('No open flags. Everyone is on track.')}</li>`, { fade: false });
 
-    const waiting = patients.filter((p) => !p.verified);
+    const waiting = patients.filter((p) => !p.verified || (p.prescriptions && p.prescriptions.some((r) => !r.verified || r.status === 'draft_unverified')));
     paint(el.querySelector('#nb-verify'), waiting.length ? `<ul class="ct-list">${waiting.map(verifyItem).join('')}</ul>` : empty('Nobody is waiting.', 'shield'));
 
     paint(el.querySelector('#nb-misheard'), misheard.length ? misheard.slice(0, 8).map((x) => `<li>
@@ -158,13 +169,19 @@ export async function refresh() {
     paint(el.querySelector('#nb-patients'), patients.filter((p) => p.verified).map((p) => {
       const l = cfg.langs.find((x) => x.code === p.lang);
       const rx = p.prescriptions[0];
-      const rowKey = `${p.nextDue}:${p.openFlags}:${p.shareWithFamily}:${rx ? rx.taken : 0}`;
+      const rowKey = `${p.nextDue}:${p.openFlags}:${p.shareWithFamily}:${rx ? `${rx.prescriptionId}:${rx.status}:${rx.taken}` : 0}`;
       const changed = prevPatients && prevPatients.has(p.id) && prevPatients.get(p.id) !== rowKey;
       nextPatients.set(p.id, rowKey);
+      const rxActions = rx && rx.status !== 'cancelled'
+        ? `<div class="ct-row"><button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="convert-rx" data-id="${esc(rx.prescriptionId)}">Convert to draft</button><button class="ct-btn ct-btn--ghost ct-btn--sm" type="button" data-act="cancel-rx" data-id="${esc(rx.prescriptionId)}">Cancel Rx</button></div>`
+        : '';
+      const courseCell = !rx ? 'None'
+        : rx.status === 'cancelled' ? `<span class="ct-status ct-status--missed">${icon('stop')}Cancelled (${esc(rx.medicine)})</span>`
+          : `${progress(rx.day, rx.days, `Day ${rx.day} of ${rx.days}`, `${rx.taken} doses confirmed`)}${rxActions}`;
       return `<tr class="${changed ? 'ct-row-changed' : ''}">
         <td data-label="Patient"><strong>${esc(p.name)}</strong>${p.age ? `, ${esc(p.age)}` : ''}<br><span class="small muted">${p.phoneType === 'keypad' ? 'Keypad phone' : 'Smartphone'}</span></td>
         <td data-label="Language">${esc(l ? l.name : p.lang)} ${langTag(l)}</td>
-        <td data-label="Course">${rx ? progress(rx.day, rx.days, `Day ${rx.day} of ${rx.days}`, `${rx.taken} doses confirmed`) : 'None'}</td>
+        <td data-label="Course">${courseCell}</td>
         <td data-label="Next call" class="tabular">${p.callsStopped ? 'Calls stopped' : p.nextDue ? esc(hm(p.nextDue)) : 'Course done'}</td>
         <td data-label="Open flags" class="tabular">${p.openFlags}</td>
         <td data-label="Family view"><label class="ct-check"><input type="checkbox" data-share="${esc(p.id)}" ${p.shareWithFamily ? 'checked' : ''}><span>Shared</span></label></td></tr>`;
@@ -220,8 +237,9 @@ function flagItem(f, isNew = false, phone = '') {
   const callLink = !closed && telHref
     ? `<a class="ct-btn ct-btn--secondary ct-btn--sm" href="${esc(telHref)}" aria-label="Call ${esc(f.patientName || 'patient')}">${icon('phone')}Call ${esc((f.patientName || 'patient').split(' ')[0])}</a>`
     : '';
+  const sevBadge = f.severity ? `<span class="ct-tag">${esc(f.severity)}</span>` : '';
   return `<li class="ct-flag-item ${f.type === 'urgent' && !closed ? 'ct-flag-item--urgent' : ''} ${closed ? 'ct-flag-item--closed' : ''}${isNew ? ' ct-flag-item--enter' : ''}">
-    <div class="ct-flag-item__head">${flagStatus(f)}<span class="ct-flag-item__name">${esc(f.patientName || '')}</span>${wait ? `<span class="ct-tag tabular">${esc(wait)}</span>` : ''}<span class="small muted">${when(f.createdAt)}</span></div>
+    <div class="ct-flag-item__head">${flagStatus(f)}${sevBadge}<span class="ct-flag-item__name">${esc(f.patientName || '')}</span>${wait ? `<span class="ct-tag tabular">${esc(wait)}</span>` : ''}<span class="small muted">${when(f.createdAt)}</span></div>
     <div class="ct-flag-item__body"><p>${esc(f.reason)}</p>${words}${why}${countFacts(f)}
       ${closed ? `<p class="small muted">${esc(f.note || 'Closed')} by ${esc(f.closedBy || 'nurse')}, ${when(f.closedAt)}</p>` : ''}</div>
     <div class="ct-flag-item__action">${closed ? '' : `${callLink}<button class="ct-btn ct-btn--secondary ct-btn--sm" type="button" data-act="close" data-id="${esc(f.id)}">${icon('check')}Called back</button>`}</div>
@@ -283,11 +301,14 @@ async function saveGiven(input) {
 
 function verifyItem(p) {
   const l = cfg.langs.find((x) => x.code === p.lang);
-  const rx = p.prescriptions[0];
+  const rx = (p.prescriptions || []).find((r) => !r.verified || r.status === 'draft_unverified') || p.prescriptions[0];
   const consentOk = p.consent && p.consent.calls && p.consent.stopInfo;
+  const riskBadge = rx && rx.highRiskFlag ? ` <span class="ct-status ct-status--urgent">${icon('alert')}High risk</span>` : '';
+  const riskNote = rx && rx.highRiskReason ? `<div class="small muted">${esc(rx.highRiskReason)}</div>` : '';
   return `<li><div class="ct-stack">
-      <div><strong>${esc(p.name)}</strong>${p.age ? `, ${esc(p.age)}` : ''}, ${esc(l ? l.name : p.lang)} ${langTag(l)}</div>
+      <div><strong>${esc(p.name)}</strong>${p.age ? `, ${esc(p.age)}` : ''}, ${esc(l ? l.name : p.lang)} ${langTag(l)}${riskBadge}</div>
       <div class="small">${rx ? `${esc(rx.medicine)} ${esc(rx.dose)}, ${esc(rx.slots.join(', '))}, ${rx.days} days` : 'No prescription'}</div>
+      ${riskNote}
       <div class="small muted">${consentOk ? `${icon('shield')} Consent recorded by ${esc(p.consent.recordedBy)}, ${when(p.consent.at)}` : 'Consent missing'}</div>
     </div>
     <button class="ct-btn ct-btn--primary" type="button" data-act="verify" data-id="${esc(p.id)}" ${consentOk && rx ? '' : 'disabled'}>Verify</button></li>`;

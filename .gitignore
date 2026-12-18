@@ -3,3 +3,5 @@ data
 .env
 public/fonts
 public/vendor
+.vercel
+.env*

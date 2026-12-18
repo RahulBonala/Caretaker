@@ -318,4 +318,62 @@ function saysTwo(r, code) {
   return words.some((w) => contains(m, w));
 }
 
-module.exports = { romanize, saidInEnglish, readCount, partOfDay, PART_TIMES, PARTS_OF_DAY, clearYes, TAKEN_MIN_CONFIDENCE, saysTwo, parse, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };
+// Deterministic clinical triage severity classification for patient replies and flags.
+// Never generates medical advice; only categorises urgency for nurse callback routing.
+const CRITICAL_SYMPTOM_RE = /\b(chest\s*pain|breath(?:ing|less)|shortness\s*of\s*breath|faint(?:ed|ing)?|unconscious|bleed(?:ing)?|blood|seizure|stroke|collapse|overdose|108|took\s*(?:three|four|3|4|5)\b|छाती\s*में\s*दर्द|सांस|बेहोश|खून|ఊపిరి|ఛాతీ\s*నొప్పి|స్పృహ|மூச்சு|நெஞ்சு\s*வலி|ಉಸಿರು|ಎದೆ\s*ನೋವು)/i;
+function classifySeverity(input = {}, opts = {}) {
+  const isStr = typeof input === 'string';
+  const text = isStr ? input : String(input.words || input.text || input.reason || '');
+  const langCode = (!isStr && input.lang) || opts.lang;
+  const parsed = (isStr || (!input.intent && text)) ? parse(text, { ...opts, lang: langCode }) : null;
+  const intent = (isStr ? parsed.intent : (input.intent || (parsed && parsed.intent))) || 'unclear';
+  const flagType = (!isStr && input.type) || null;
+
+  if (CRITICAL_SYMPTOM_RE.test(text) || intent === 'doubleDose' || intent === 'wrongMedicine') {
+    return {
+      severity: 'critical',
+      tier: 1,
+      urgent: true,
+      escalate: true,
+      intent,
+      reason: intent === 'doubleDose'
+        ? 'Potential overdose or double dose reported'
+        : intent === 'wrongMedicine'
+          ? 'Wrong medication reported'
+          : 'Critical symptom reported: immediate nurse callback and 108 advisory',
+    };
+  }
+  if (intent === 'unwell' || intent === 'wantPerson' || flagType === 'urgent') {
+    return {
+      severity: 'high',
+      tier: 2,
+      urgent: true,
+      escalate: true,
+      intent,
+      reason: 'Patient reported side effects, discomfort, or requested a nurse',
+    };
+  }
+  if (
+    ['stopped', 'question', 'optOut'].includes(intent)
+    || ['reading', 'question', 'stoppedEarly', 'notReachable', 'nurse', 'tabletCount'].includes(flagType)
+  ) {
+    return {
+      severity: 'medium',
+      tier: 3,
+      urgent: false,
+      escalate: true,
+      intent,
+      reason: 'Clinical follow-up or schedule exception requires nurse review',
+    };
+  }
+  return {
+    severity: 'low',
+    tier: 4,
+    urgent: false,
+    escalate: false,
+    intent,
+    reason: 'Routine adherence event',
+  };
+}
+
+module.exports = { classifySeverity, romanize, saidInEnglish, readCount, partOfDay, PART_TIMES, PARTS_OF_DAY, clearYes, TAKEN_MIN_CONFIDENCE, saysTwo, parse, normalize, contains, extractMinutes, PRIORITY, LABELS, MIN_CONFIDENCE, DEFAULT_MINUTES };

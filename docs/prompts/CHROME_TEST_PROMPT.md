@@ -128,3 +128,10 @@ Tamil, Kannada and Marathi (and Malayalam, Bengali, Gujarati, Punjabi and Odia) 
 2. One table of every real call: language, call, what I said, heard text, label, end, verdict.
 3. The Nurse board numbers for each language ("Doses logged without a yes" must be 0 every time).
 4. A short list of every ENGINE FAIL and HEARING MISS with the exact heard text, so the phrases can be added to the tests.
+
+## Step 3: Vision Triage, Prescription Lifecycle, and Privacy Checks (no phone needed)
+
+1. Open `#desk`. Confirm the header displays the `Ephemeral demo mode` tag when running without an external shared store.
+2. In the Prescription card on `#desk`, press `Scan sample Rx`. Confirm the form fills Warfarin 5.0 mg, dinner slot, 14 days, and shows the warning banner: `High-risk medication flagged: Requires nurse verification before any dose calls are scheduled.`
+3. Open `#nurse`. Confirm any scanned or converted `draft_unverified` prescription appears under `Waiting for verification` with a `High risk` pill when flagged, and generates zero dose slots until `Verify` is clicked.
+4. Trigger an urgent symptom call (such as U1 in Telugu: `vesukunna kani kallu tirugutunnai`), then open `#family` for Lakshmi Devi. Confirm `In Lakshmi's own words` and `Care team follow-ups` never leak private symptom transcripts (`kallu tirugutunnai`), while `#doctor` and `#nurse` retain the exact patient quote for clinical callback.

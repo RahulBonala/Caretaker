@@ -35,7 +35,9 @@ function tabletsGiven(rx) {
 }
 
 function addFlag(db, f) {
-  const flag = { id: nextId(db, 'flag'), status: 'open', createdAt: db.clock, closedAt: null, words: null, ...f };
+  const sev = f.severity || (f.type === 'urgent' ? (f.intent === 'doubleDose' || f.intent === 'wrongMedicine' ? 'critical' : 'high')
+    : ['reading', 'question', 'stoppedEarly', 'notReachable', 'nurse', 'tabletCount'].includes(f.type) ? 'medium' : 'low');
+  const flag = { id: nextId(db, 'flag'), status: 'open', severity: sev, createdAt: db.clock, closedAt: null, words: null, ...f };
   db.flags.push(flag);
   return flag;
 }

@@ -730,7 +730,7 @@ function renderPatientApp() {
           <div class="ct-card ct-stack">
             <strong>In ${esc(p.name.split(' ')[0])}'s own words</strong>
             <ul class="ct-list">
-              ${rep.quotes.slice(0, 4).map((q) => `<li><span><span class="ct-quote">${esc(q.words)}</span><br><span class="small muted">${when(q.at)}</span></span>${intentStatus(q.intent, q.label)}</li>`).join('') || `<li><span class="small muted">No spoken replies yet.</span></li>`}
+              ${rep.quotes.filter((q) => !['unwell', 'doubleDose', 'wrongMedicine', 'question'].includes(q.intent)).slice(0, 4).map((q) => `<li><span><span class="ct-quote">${esc(q.words)}</span><br><span class="small muted">${when(q.at)}</span></span>${intentStatus(q.intent, q.label)}</li>`).join('') || `<li><span class="small muted">No spoken replies yet.</span></li>`}
             </ul>
           </div>
         ` : ''}
